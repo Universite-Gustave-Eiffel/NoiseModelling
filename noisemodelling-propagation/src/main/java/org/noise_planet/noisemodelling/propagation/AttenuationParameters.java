@@ -290,4 +290,12 @@ public class AttenuationParameters {
         params.setTemperature(rs.getDouble("TEMPERATURE"));
         parametersPerPeriod.put(rs.getString("PERIOD"), params);
     }
+
+    public void setRadius(double radius) {
+        this.radius = radius;
+    }
+
+    public double getRadius() {
+        return radius;
+    }
 }
