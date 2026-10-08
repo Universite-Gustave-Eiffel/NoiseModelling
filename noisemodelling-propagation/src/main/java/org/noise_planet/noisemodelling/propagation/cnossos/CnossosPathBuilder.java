@@ -49,6 +49,7 @@ public class CnossosPathBuilder {
         // They all describe the same obstacle, so keep only the first cut point for each
         // ground point. The LinkedHashMap keeps the candidates in cut-point order.
         Map<Integer, Integer> candidateByGroundPoint = new LinkedHashMap<>();
+        double maxDeltaH = Double.NEGATIVE_INFINITY;
         for (int i0Cut = 1; i0Cut < cuts.size() - 1; i0Cut++) {
             // Reflection points are not terrain obstacles and must not create Rayleigh
             // diffraction points.
@@ -71,7 +72,7 @@ public class CnossosPathBuilder {
                     break;
                 }
             }
-            if (rcrit) {
+            if (rcrit && deltaH > maxDeltaH) {
                 rcrit = false;
                 //Add point path
 
@@ -133,6 +134,9 @@ public class CnossosPathBuilder {
                         }
                     }
 
+                    maxDeltaH = deltaH;
+                    segments.clear();
+                    points.clear();
                     segments.add(seg1);
                     segments.add(seg2);
 
