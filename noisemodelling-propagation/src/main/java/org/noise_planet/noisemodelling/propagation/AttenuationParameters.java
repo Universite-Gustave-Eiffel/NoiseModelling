@@ -291,11 +291,27 @@ public class AttenuationParameters {
         parametersPerPeriod.put(rs.getString("PERIOD"), params);
     }
 
-    public void setRadius(double radius) {
-        this.radius = radius;
+    public double getaMeteo() {
+        return aMeteo;
     }
 
-    public double getRadius() {
-        return radius;
+    public void setaMeteo(double aMeteo) {
+        this.aMeteo = aMeteo;
+    }
+
+    public double getbMeteo() {
+        return bMeteo;
+    }
+
+    public void setbMeteo(double bMeteo) {
+        this.bMeteo = bMeteo;
+    }
+
+    public double getZ0() {
+        return z0;
+    }
+
+    public void setZ0(double z0) {
+        this.z0 = z0;
     }
 }
