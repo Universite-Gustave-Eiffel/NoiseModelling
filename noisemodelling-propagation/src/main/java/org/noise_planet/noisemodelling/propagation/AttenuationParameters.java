@@ -314,4 +314,12 @@ public class AttenuationParameters {
     public void setZ0(double z0) {
         this.z0 = z0;
     }
+
+    public double getSegmentLengthRatio() {
+        return segmentLengthRatio;
+    }
+
+    public void setSegmentLengthRatio(double segmentLengthRatio) {
+        this.segmentLengthRatio = segmentLengthRatio;
+    }
 }
