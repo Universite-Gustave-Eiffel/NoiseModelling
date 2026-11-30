@@ -30,6 +30,10 @@
             <artifactId>jackson-databind</artifactId>
         </dependency>
         <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.orbisgis</groupId>
             <artifactId>h2gis</artifactId>
             <scope>test</scope>
@@ -50,7 +54,6 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-source-plugin</artifactId>
-                <version>3.0.1</version>
                 <executions>
                     <execution>
                         <id>attach-sources</id>
@@ -64,13 +67,12 @@
             <plugin>
                 <groupId>org.apache.felix</groupId>
                 <artifactId>maven-bundle-plugin</artifactId>
-                <version>5.1.1</version>
                 <extensions>true</extensions>
                 <configuration>
                     <instructions>
                         <Public-Package>org.noise_planet.noisemodelling.emission.*</Public-Package>
                         <Bundle-Vendor>UMRAE, Universite Gustave Eiffel, Cerema</Bundle-Vendor>
-                        <Import-Package>org.slf4j;version="[1.6.0,2)",!org.h2.*,*</Import-Package>
+                        <Import-Package>org.slf4j;version="[2.0.13,3)",*</Import-Package>
                         <Implementation-Build>${buildNumber}</Implementation-Build>
                     </instructions>
                 </configuration>

@@ -16,7 +16,10 @@ import org.noise_planet.noisemodelling.pathfinder.utils.geometry.Orientation;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import static java.lang.Math.*;
@@ -41,13 +44,21 @@ public class CnossosPathBuilder {
         Coordinate rcv = pts2D.getLast();
         CutPoint srcCut = cutProfile.getSource();
         CutPoint rcvCut = cutProfile.getReceiver();
+        // Several cut points can map to the same ground point: a wall top is followed by
+        // a ground effect and by the topography points that are hidden by the building.
+        // They all describe the same obstacle, so keep only the first cut point for each
+        // ground point. The LinkedHashMap keeps the candidates in cut-point order.
+        Map<Integer, Integer> candidateByGroundPoint = new LinkedHashMap<>();
         for (int i0Cut = 1; i0Cut < cuts.size() - 1; i0Cut++) {
-            // Skip reflection points — they are not terrain obstacles and should not
-            // create Rayleigh diffraction points
-            if(cuts.get(i0Cut) instanceof CutPointReflection) {
-                continue;
+            // Reflection points are not terrain obstacles and must not create Rayleigh
+            // diffraction points.
+            if(!(cuts.get(i0Cut) instanceof CutPointReflection)) {
+                candidateByGroundPoint.putIfAbsent(cut2DGroundIndex.get(i0Cut), i0Cut);
             }
-            int iO = cut2DGroundIndex.get(i0Cut);
+        }
+        for (Map.Entry<Integer, Integer> candidate : candidateByGroundPoint.entrySet()) {
+            int iO = candidate.getKey();
+            int i0Cut = candidate.getValue();
             Coordinate o = pts2DGround[iO];
 
             double dSO = src.distance(o);
@@ -188,22 +199,21 @@ public class CnossosPathBuilder {
      * Given the vertical cut profile (can be a single plane or multiple like a folding panel) return the multiple contribution ray paths
      * following Cnossos specification, or empty if there is no valid path.
      * @param cutProfile Vertical cut of a domain
-     * @param bodyBarrier True if there is a body barrier on the path
      * @param exactFrequencyArray Expected frequencies
      * @param gS Ground factor of the source area
      * @return The cnossos path or null
      */
-    public static List<CnossosPath> computeCnossosPathsFromCutProfile(CutProfile cutProfile , boolean bodyBarrier, List<Double> exactFrequencyArray, double gS) {
+    public static List<CnossosPath> computeCnossosPathsFromCutProfile(CutProfile cutProfile , List<Double> exactFrequencyArray, double gS) {
         List<CnossosPath> cnossosPaths = new ArrayList<>();
         if(cutProfile.profileType == CutProfile.PROFILE_TYPE.DIRECT ||
                 cutProfile.profileType == CutProfile.PROFILE_TYPE.REFLECTION) {
-            CnossosPath cnossosPath = computeCnossosPathFromCutProfile(cutProfile, bodyBarrier, exactFrequencyArray, gS, false);
+            CnossosPath cnossosPath = computeCnossosPathFromCutProfile(cutProfile, exactFrequencyArray, gS, false);
             if(cnossosPath != null) cnossosPaths.add(cnossosPath);
-            cnossosPath = computeCnossosPathFromCutProfile(cutProfile, bodyBarrier, exactFrequencyArray, gS, true);
+            cnossosPath = computeCnossosPathFromCutProfile(cutProfile, exactFrequencyArray, gS, true);
             if(cnossosPath != null) cnossosPaths.add(cnossosPath);
         } else if (cutProfile.profileType == CutProfile.PROFILE_TYPE.LEFT ||
                 cutProfile.profileType == CutProfile.PROFILE_TYPE.RIGHT) {
-            CnossosPath cnossosPath = computeCnossosPathFromCutProfile(cutProfile, bodyBarrier, exactFrequencyArray, gS, cutProfile.curvedPath);
+            CnossosPath cnossosPath = computeCnossosPathFromCutProfile(cutProfile, exactFrequencyArray, gS, cutProfile.curvedPath);
             if(cnossosPath != null) cnossosPaths.add(cnossosPath);
         }
         return cnossosPaths;
@@ -213,13 +223,12 @@ public class CnossosPathBuilder {
      * Given the vertical cut profile (can be a single plane or multiple like a folding panel) return the ray path
      * following Cnossos specification, or null if there is no valid path.
      * @param cutProfile Vertical cut of a domain
-     * @param bodyBarrier True if there is a body barrier on the path
      * @param exactFrequencyArray Expected frequencies
      * @param gS Ground factor of the source area
      * @param favourable Compute the favourable contribution for the provided profile
      * @return The cnossos path or null
      */
-    public static CnossosPath computeCnossosPathFromCutProfile(CutProfile cutProfile , boolean bodyBarrier, List<Double> exactFrequencyArray, double gS, boolean favourable) {
+    public static CnossosPath computeCnossosPathFromCutProfile(CutProfile cutProfile , List<Double> exactFrequencyArray, double gS, boolean favourable) {
         if(favourable &&
                 (cutProfile.profileType == CutProfile.PROFILE_TYPE.LEFT ||
                         cutProfile.profileType == CutProfile.PROFILE_TYPE.RIGHT)
@@ -451,7 +460,6 @@ public class CnossosPathBuilder {
             if (i != hullPointsIndices.size() - 1) {
                 PointPath pt = points.getLast();
                 pt.type = DIFH;
-                pt.bodyBarrier = bodyBarrier;
                 if(cutPt1 instanceof CutPointWall) {
                     pt.alphaWall = ((CutPointWall) cutPt1).wallAlpha;
                 }
@@ -496,7 +504,12 @@ public class CnossosPathBuilder {
                 cnossosPath.delta = segments.getFirst().d + cnossosPath.e + segments.getLast().d - distance;
             } else {
                 segments.addAll(rayleighSegments);
-                points.addAll(1, rayleighPoints);
+                // Rayleigh points are produced from the cut points and are not ordered
+                // with the reflection points already in the list. Sort once by profile
+                // distance and remove adjacent duplicates instead of inserting each
+                // point at a computed index.
+                points.addAll(rayleighPoints);
+                sortAndDedupePoints(points);
             }
             return cnossosPath;
         }
@@ -580,6 +593,31 @@ public class CnossosPathBuilder {
         return cnossosPath;
     }
 
+
+    /**
+     * Sort a point list by distance along the profile and remove adjacent duplicates.
+     * <p>
+     * Two points are duplicates only when they have the same type and the same profile
+     * position. Points of different types are kept even when they share a position.
+     * </p>
+     * @param points Point list to sort and deduplicate in place
+     */
+    static void sortAndDedupePoints(List<PointPath> points) {
+        points.sort(Comparator.comparingDouble(point -> point.coordinate.x));
+        int writeIndex = 0;
+        for (PointPath point : points) {
+            if (writeIndex == 0 || !isSamePoint(points.get(writeIndex - 1), point)) {
+                points.set(writeIndex++, point);
+            }
+        }
+        if (writeIndex < points.size()) {
+            points.subList(writeIndex, points.size()).clear();
+        }
+    }
+
+    private static boolean isSamePoint(PointPath first, PointPath second) {
+        return first.type == second.type && first.coordinate.equals2D(second.coordinate);
+    }
 
     /**
      * Compute the orientation from a source orientation and two coordinates

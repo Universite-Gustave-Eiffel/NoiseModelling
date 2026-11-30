@@ -12,11 +12,11 @@ package org.noise_planet.noisemodelling.propagation;
 import org.noise_planet.noisemodelling.pathfinder.PathFinderProcessor;
 import org.noise_planet.noisemodelling.pathfinder.PathFinder;
 import org.noise_planet.noisemodelling.pathfinder.path.MirrorReceiversCompute;
+import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPointReceiver;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutProfile;
 import org.noise_planet.noisemodelling.pathfinder.utils.AcousticIndicatorsFunctions;
 
 import java.util.*;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Receive vertical cut plane, compute the attenuation corresponding to this plane
@@ -53,8 +53,11 @@ public class AttenuationVisitor implements PathFinderProcessor {
         propagationModel.initialize();
         multiThreadParent.cutProfileCount.addAndGet(1);
         final SceneWithAttenuation scene = multiThreadParent.scene;
-        if(scene.getCloseReceiverReflectionWallDistance() > 0
-                && cutProfile.hasCloseReflectionBeforeReceiver(scene.getCloseReceiverReflectionWallDistance())) {
+        CutPointReceiver receiver = cutProfile.getReceiver();
+        double closeReflectionWallDistance = receiver == null ? 0 :
+                scene.getCloseReceiverReflectionWallDistance(receiver.receiverPk);
+        if(closeReflectionWallDistance > 0
+                && cutProfile.hasCloseReflectionBeforeReceiver(closeReflectionWallDistance)) {
             return PathSearchStrategy.CONTINUE;
         }
         // Push attenuation for each period
@@ -78,8 +81,7 @@ public class AttenuationVisitor implements PathFinderProcessor {
     }
 
     @Override
-    public void startReceiver(PathFinder.ReceiverPointInfo receiver, Collection<PathFinder.SourcePointInfo> sourceList,
-                              AtomicInteger cutProfileCount) {
+    public void startReceiver(PathFinder.ReceiverPointInfo receiver, Collection<PathFinder.SourcePointInfo> sourceList) {
 
     }
 
@@ -89,12 +91,12 @@ public class AttenuationVisitor implements PathFinderProcessor {
      * @param scene Geometrical information about the propagation scene
      * @param cutProfile Geometrical cross-section
      * @param period Period identifier
-     * @param AttenuationParameters parameters of the propagation computation
+     * @param attenuationParameters parameters of the propagation computation
      */
     private void processAndStoreAttenuation(SceneWithAttenuation scene, CutProfile cutProfile,
-                                            String period, AttenuationParameters AttenuationParameters) {
+                                            String period, AttenuationParameters attenuationParameters) {
         List<AttenuationOutput> attenuationList = propagationModel.computeAttenuation(scene, cutProfile,
-                AttenuationParameters,multiThreadParent.exportAttenuationMatrix);
+                attenuationParameters,multiThreadParent.exportAttenuationMatrix);
         for (AttenuationOutput attenuationOutput : attenuationList) {
             double[] aGlobalMeteo = attenuationOutput.getaGlobal();
             if (aGlobalMeteo != null && aGlobalMeteo.length > 0) {

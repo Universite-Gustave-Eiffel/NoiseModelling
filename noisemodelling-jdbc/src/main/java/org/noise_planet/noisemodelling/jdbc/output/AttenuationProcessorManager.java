@@ -18,7 +18,6 @@ import org.noise_planet.noisemodelling.propagation.PropagationModelFactory;
 import org.noise_planet.noisemodelling.propagation.cnossos.CnossosPropagationModelFactory;
 
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Creates, for each thread (range of receivers) an instance of AttenuationProcessor.
@@ -30,7 +29,6 @@ public class AttenuationProcessorManager implements PathFinderProcessorManager {
     public NoiseMapDatabaseParameters noiseMapDatabaseParameters = new NoiseMapDatabaseParameters();
     public AtomicBoolean exitWhenDone = new AtomicBoolean(false);
     public AtomicBoolean aborted = new AtomicBoolean(false);
-    public AtomicInteger cutProfileCount = new AtomicInteger();
     public PropagationModelFactory propagationModelFactory;
 
     /**

@@ -35,6 +35,8 @@ public class NoiseMapWritingManager implements NoiseMapWritingManagerFactory {
     NoiseMapByReceiverMaker noiseMapByReceiverMaker;
     ThreadPool postProcessingThreadPool = new ThreadPool();
     Future<Boolean> noiseMapWriterFuture;
+    Future<?> profilerThreadFuture;
+    PropagationModelCreator propagationModelCreator = new CnossosPropagationModelCreator();
 
     /**
      * Constructor for NoiseMapWritingManager objects.
@@ -71,6 +73,7 @@ public class NoiseMapWritingManager implements NoiseMapWritingManagerFactory {
             profilerThread.addMetric(new ReceiverStatsMetric());
             profilerThread.setWriteInterval(noiseMapDatabaseParameters.CSVProfilerWriteInterval);
             profilerThread.setFlushInterval(noiseMapDatabaseParameters.CSVProfilerWriteInterval);
+            noiseMapByReceiverMaker.setProfilerThread(profilerThread);
         }
     }
 
@@ -83,7 +86,7 @@ public class NoiseMapWritingManager implements NoiseMapWritingManagerFactory {
         exitWhenDone.set(false);
         if(profilerThread != null) {
             profilerThread.addMetric(new ProgressMetric(progressLogger));
-            postProcessingThreadPool.submit(profilerThread);
+            profilerThreadFuture = postProcessingThreadPool.submit(profilerThread);
         }
         try {
             noiseMapWriter.init();
@@ -103,6 +106,12 @@ public class NoiseMapWritingManager implements NoiseMapWritingManagerFactory {
         try {
             if(noiseMapWriterFuture != null) {
                 noiseMapWriterFuture.get();
+            }
+            if(profilerThread != null) {
+                profilerThread.stop();
+                if(profilerThreadFuture != null) {
+                    profilerThreadFuture.get();
+                }
             }
         } catch (Exception e) {
             throw new SQLException(e);

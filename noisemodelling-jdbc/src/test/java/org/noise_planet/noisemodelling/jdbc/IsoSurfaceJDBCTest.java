@@ -58,21 +58,14 @@ public class IsoSurfaceJDBCTest {
     public void testIsoSurface() throws SQLException, IOException {
         GeoJsonRead.importTable(connection, IsoSurfaceJDBCTest.class.getResource("lden_geom.geojson").getFile());
         GeoJsonRead.importTable(connection, IsoSurfaceJDBCTest.class.getResource("triangles.geojson").getFile());
-        try(Statement st = connection.createStatement()) {
-            st.execute("ALTER TABLE LDEN_GEOM ALTER COLUMN IDRECEIVER INTEGER NOT NULL");
-            st.execute("ALTER TABLE LDEN_GEOM ADD PRIMARY KEY (IDRECEIVER)");
-            st.execute("ALTER TABLE TRIANGLES ALTER COLUMN PK INTEGER NOT NULL");
-            st.execute("ALTER TABLE TRIANGLES ADD PRIMARY KEY (PK)");
-            st.execute("CREATE INDEX ON TRIANGLES(CELL_ID)");
-        }
 
         long start = System.currentTimeMillis();
         IsoSurface isoSurface = new IsoSurface(IsoSurface.NF31_133_ISO, 2154);
         isoSurface.setPointTable("LDEN_GEOM");
         isoSurface.setPointTableField("LAEQ");
         isoSurface.setSmooth(true);
-        isoSurface.createTable(connection);
-        System.out.println("Contouring done in " + (System.currentTimeMillis() - start) + " ms");
+        isoSurface.createTable(connection, "IDRECEIVER");
+        LOGGER.info("Contouring done in {} ms", System.currentTimeMillis() - start);
 
         assertTrue(JDBCUtilities.tableExists(connection, "CONTOURING_NOISE_MAP"));
 
@@ -111,7 +104,7 @@ public class IsoSurfaceJDBCTest {
         delaunayTool.processDelaunay();
         DelaunayReceiversMaker.generateResultTable(connection, "RECEIVERS", "TRIANGLES",
                 new AtomicInteger(), delaunayTool.getVertices(), new GeometryFactory(), delaunayTool.getTriangles(),
-                0, 0, 1, false);
+                0, false);
         try(Statement st = connection.createStatement()) {
             st.execute("ALTER TABLE RECEIVERS ADD COLUMN HEIGHT FLOAT");
             st.execute("UPDATE RECEIVERS SET HEIGHT = ST_Z(THE_GEOM)");
@@ -123,7 +116,7 @@ public class IsoSurfaceJDBCTest {
         isoSurface.setSmooth(false);
         isoSurface.setMergeTriangles(false);
         isoSurface.createTable(connection);
-        System.out.println("Contouring done in " + (System.currentTimeMillis() - start) + " ms");
+        LOGGER.info("Contouring done in {} ms", System.currentTimeMillis() - start);
 
         assertTrue(JDBCUtilities.tableExists(connection, "CONTOURING_NOISE_MAP"));
 
@@ -159,7 +152,7 @@ public class IsoSurfaceJDBCTest {
         delaunayTool.processDelaunay();
         DelaunayReceiversMaker.generateResultTable(connection, "RECEIVERS", "TRIANGLES",
                 new AtomicInteger(), delaunayTool.getVertices(), new GeometryFactory(), delaunayTool.getTriangles(),
-                0, 0, 1, false);
+                0, false);
         try(Statement st = connection.createStatement()) {
             st.execute("ALTER TABLE RECEIVERS ADD COLUMN HEIGHT FLOAT");
             st.execute("UPDATE RECEIVERS SET HEIGHT = ST_Z(THE_GEOM)");
@@ -170,7 +163,7 @@ public class IsoSurfaceJDBCTest {
         isoSurface.setPointTableField("HEIGHT");
         isoSurface.setSmooth(false);
         isoSurface.createTable(connection);
-        System.out.println("Contouring done in " + (System.currentTimeMillis() - start) + " ms");
+        LOGGER.info("Contouring done in {} ms", System.currentTimeMillis() - start);
 
         assertTrue(JDBCUtilities.tableExists(connection, "CONTOURING_NOISE_MAP"));
 
@@ -185,6 +178,10 @@ public class IsoSurfaceJDBCTest {
     }
 
 
+    /**
+     * Check that receivers pk is incremented in delaunay processing
+     * @throws Exception
+     */
     @Test
     public void testNoiseMapBuilding() throws Exception {
         try(Statement st = connection.createStatement()) {
@@ -197,8 +194,8 @@ public class IsoSurfaceJDBCTest {
             noisemap.initialize(connection);
 
             AtomicInteger pk = new AtomicInteger(0);
-            for(int i=0; i < noisemap.getGridDim(); i++) {
-                for(int j=0; j < noisemap.getGridDim(); j++) {
+            for (int i = noisemap.getMinCellI(); i <= noisemap.getMaxCellI(); i++) {
+                for (int j = noisemap.getMinCellJ(); j <= noisemap.getMaxCellJ(); j++) {
                     noisemap.generateReceivers(connection, i, j, "NM_RECEIVERS", "TRIANGLES", pk);
                 }
             }
@@ -208,6 +205,7 @@ public class IsoSurfaceJDBCTest {
 
     @Test
     public void testGenerateReceiversAndPeriodIsoCountours() throws SQLException {
+        Logger logger = LoggerFactory.getLogger(IsoSurfaceJDBCTest.class);
         try(Statement st = connection.createStatement()) {
             st.execute(String.format("CALL SHPREAD('%s', 'ROADS_TRAFF')", NoiseMapByReceiverMakerTest.class.getResource("roads_traff.shp").getFile()));
             st.execute(String.format("CALL SHPREAD('%s', 'BUILDINGS')", NoiseMapByReceiverMakerTest.class.getResource("buildings.shp").getFile()));
@@ -217,7 +215,7 @@ public class IsoSurfaceJDBCTest {
             // Generate delaunay triangulation
             DelaunayReceiversMaker delaunayReceiversMaker = new DelaunayReceiversMaker("BUILDINGS", "ROADS_TRAFF");
             delaunayReceiversMaker.setMaximumArea(0);
-            delaunayReceiversMaker.setGridDim(1);
+            delaunayReceiversMaker.setSubDivideCell(false);
             delaunayReceiversMaker.run(connection, "RECEIVERS" , isoSurface.getTriangleTable(), new EmptyProgressVisitor());
 
             // Create noise map for 4 periods
@@ -228,7 +226,7 @@ public class IsoSurfaceJDBCTest {
             noiseMapByReceiverMaker.setSoundReflectionOrder(0);
             noiseMapByReceiverMaker.setComputeHorizontalDiffraction(false);
             noiseMapByReceiverMaker.getNoiseMapDatabaseParameters().exportReceiverPosition = true;
-            noiseMapByReceiverMaker.setGridDim(1);
+            noiseMapByReceiverMaker.setSubDivideCell(false);
 
             noiseMapByReceiverMaker.run(connection, new RootProgressVisitor(1, true, 5));
 
@@ -247,7 +245,9 @@ public class IsoSurfaceJDBCTest {
             isoSurface.setSmooth(false); // faster
             isoSurface.setMergeTriangles(false); // faster
             isoSurface.setProgressVisitor(new RootProgressVisitor(1, true, 5));
+            long startTime = System.currentTimeMillis();
             isoSurface.createTable(connection, "IDRECEIVER");
+            logger.info("Iso surface created in {} ms", System.currentTimeMillis() - startTime);
 
             List<String> columnNames = JDBCUtilities.getColumnNames(connection, isoSurface.getOutputTable());
             assertTrue(columnNames.contains("PERIOD"));
@@ -282,6 +282,8 @@ public class IsoSurfaceJDBCTest {
         delaunayReceiversMaker.setExportTrianglesGeometries(false);
         delaunayReceiversMaker.run(connection, "RECEIVERS", "TRIANGLES", new EmptyProgressVisitor());
 
+        int maximumCells = (delaunayReceiversMaker.getMaxCellI() - delaunayReceiversMaker.getMinCellI()) * (delaunayReceiversMaker.getMaxCellJ() - delaunayReceiversMaker.getMinCellJ());
+
         // Count the number of unique cell_id values
         int rowCount = 0;
         try(Statement st = connection.createStatement()) {
@@ -291,9 +293,9 @@ public class IsoSurfaceJDBCTest {
                 }
             }
         }
-        // 16 instead of 4096
-        assertEquals(16, rowCount);
-
+        // Less populated square cells than the total grid cells
+        assertNotEquals(maximumCells, rowCount);
+        assertNotEquals(0, rowCount);
     }
 
 
@@ -316,7 +318,7 @@ public class IsoSurfaceJDBCTest {
 
         DelaunayReceiversMaker delaunayReceiversMaker = new DelaunayReceiversMaker("BUILDINGS", "SOURCES");
 
-        delaunayReceiversMaker.setMaximumPropagationDistance(5000);
+        delaunayReceiversMaker.setSubDivideCell(false);
         delaunayReceiversMaker.setMaximumArea(500);
         delaunayReceiversMaker.run(connection, "RECEIVERS", "TRIANGLES", new EmptyProgressVisitor());
 

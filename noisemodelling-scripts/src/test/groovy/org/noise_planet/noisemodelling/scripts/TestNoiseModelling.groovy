@@ -18,11 +18,17 @@ import org.h2gis.functions.io.shp.SHPRead
 import org.h2gis.utilities.JDBCUtilities
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import org.noise_planet.noisemodelling.jdbc.NoiseMapByReceiverMaker
 import org.noise_planet.noisemodelling.jdbc.NoiseMapDatabaseParameters
+import org.noise_planet.noisemodelling.jdbc.input.DefaultTableLoader
+import org.noise_planet.noisemodelling.propagation.DutchFavourableProbabilityFactory
+import org.noise_planet.noisemodelling.scripts.Geometric_Tools.Set_Height
 import org.noise_planet.noisemodelling.scripts.Import_and_Export.Import_File
 import org.noise_planet.noisemodelling.scripts.NoiseModelling.*
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
+
+import java.sql.SQLException
 
 import static org.junit.jupiter.api.Assertions.*
 /**
@@ -81,7 +87,7 @@ class TestNoiseModelling extends JdbcTestCase {
 
         def fieldNames = JDBCUtilities.getColumnNames(connection, "LW_RAILWAY")
 
-        def expected = ["PK_SECTION","THE_GEOM","DIR_ID","GS","HZD50","HZD63","HZD80","HZD100","HZD125",
+        def expected = ["PK_SECTION","THE_GEOM","DIR_ID","GS","HRAIL","CREF","HZD50","HZD63","HZD80","HZD100","HZD125",
                         "HZD160","HZD200","HZD250","HZD315","HZD400","HZD500","HZD630","HZD800","HZD1000","HZD1250",
                         "HZD1600","HZD2000","HZD2500","HZD3150","HZD4000","HZD5000","HZD6300","HZD8000","HZD10000",
                         "HZE50","HZE63","HZE80","HZE100","HZE125","HZE160","HZE200","HZE250","HZE315","HZE400",
@@ -111,6 +117,39 @@ class TestNoiseModelling extends JdbcTestCase {
                 NoiseMapDatabaseParameters.DEFAULT_RECEIVERS_LEVEL_TABLE_NAME+" WHERE PERIOD = 'D'")
 
         assertEquals(688, receiversCount[0]["CPT"] as Integer)
+
+        //Testing octave band output
+        sql.execute("DROP TABLE IF EXISTS LW_RAILWAY_TERTS")
+        sql.execute("CREATE TABLE LW_RAILWAY_TERTS AS SELECT * FROM LW_RAILWAY")
+        sql.execute("DROP TABLE LW_RAILWAY")
+
+        new Railway_Emission_from_Traffic().exec(connection,
+                ["tableRailwayTraffic": "RAIL_TRAFFIC",
+                 "tableRailwayTrack": "RAIL_SECTIONS",
+                 "octaveOutput": "TRUE"
+                ])
+
+        // Test columns
+        def fieldNamesOctave = JDBCUtilities.getColumnNames(connection, "LW_RAILWAY")
+        def expectedOctave = ["PK_SECTION","THE_GEOM","DIR_ID","GS","HRAIL","CREF","HZD63","HZD125","HZD250",
+                              "HZD500","HZD1000","HZD2000","HZD4000","HZD8000","HZE63","HZE125","HZE250","HZE500",
+                              "HZE1000","HZE2000","HZE4000","HZE8000","HZN63","HZN125","HZN250","HZN500","HZN1000",
+                              "HZN2000","HZN4000","HZN8000", "PK"]
+        assertArrayEquals(expectedOctave.toArray(new String[expectedOctave.size()]),
+                fieldNamesOctave.toArray(new String[fieldNamesOctave.size()]))
+
+        // Test rows
+        def tertsSize = sql.rows("SELECT COUNT(*) CPT FROM LW_RAILWAY_TERTS")
+        def octaveSize = sql.rows("SELECT COUNT(*) CPT FROM LW_RAILWAY")
+        assertEquals(tertsSize[0]["CPT"] as Integer, octaveSize[0]["CPT"] as Integer)
+
+        // Test content
+        def tertsbands = sql.rows("SELECT * FROM LW_RAILWAY_TERTS WHERE PK=1")
+        def octaveLevel = sql.rows("SELECT * FROM LW_RAILWAY WHERE PK=1 ")
+        def expectedOctaveLevel = 10*Math.log10(10**(tertsbands[0]["HZD50"]/10) +
+                10**(tertsbands[0]["HZD63"]/10)  +
+                10**(tertsbands[0]["HZD80"]/10))
+        assertEquals(expectedOctaveLevel, octaveLevel[0]["HZD63"] as double, 0.001)
     }
 
     @Test
@@ -178,6 +217,41 @@ class TestNoiseModelling extends JdbcTestCase {
     }
 
     @Test
+    void testAtmosphericSettingsNoSources() {
+
+
+        assertFalse(JDBCUtilities.tableExists(connection, "SOURCES_ATMOSPHERIC"))
+
+        new Atmospheric_Template().exec(connection, [:])
+
+        assertTrue(JDBCUtilities.tableExists(connection, "SOURCES_ATMOSPHERIC"))
+
+        List<String> periods = JDBCUtilities.getUniqueFieldValues(connection, "SOURCES_ATMOSPHERIC", "PERIOD")
+
+        ["D", "E", "N"].forEach {
+            assertTrue(periods.contains(it))
+        }
+    }
+
+
+    @Test
+    void testAtmosphericSettingsNoSourcesDutch() {
+
+
+        assertFalse(JDBCUtilities.tableExists(connection, "SOURCES_ATMOSPHERIC"))
+
+        new Atmospheric_Template().exec(connection, ["confDutchFraction": true])
+
+        assertTrue(JDBCUtilities.tableExists(connection, "SOURCES_ATMOSPHERIC"))
+
+        def gotWindRose = JDBCUtilities.getUniqueFieldValues(connection, "SOURCES_ATMOSPHERIC", "WINDROSE")
+
+        assertTrue(gotWindRose.contains("DutchD"))
+        assertTrue(gotWindRose.contains("DutchE"))
+        assertTrue(gotWindRose.contains("DutchN"))
+    }
+
+    @Test
     void testNoiseEmissionFromPeriod() {
         new Import_File().exec(connection,
                 ["pathFile" : TestNoiseModelling.getResource("ROADS2.shp").getPath()])
@@ -215,11 +289,82 @@ class TestNoiseModelling extends JdbcTestCase {
         LOGGER.info(Arrays.toString(fieldNames.toArray()))
     }
 
+
+    /**
+     * Test the generation and the parsing of the favourable propagation settings for the Netherlands
+     * @throws SQLException
+     * @throws IOException
+     */
+    @Test
+    void testAtmosphericSettingsDutch() throws SQLException, IOException {
+
+        new Import_File().exec(connection,
+                ["pathFile" : TestNoiseModelling.getResource("ROADS2.shp").getPath()])
+
+        new Import_File().exec(connection,
+                ["pathFile" : TestNoiseModelling.getResource("receivers.shp").getPath(),
+                 "inputSRID": "2154",
+                 "tableName": "receivers"])
+        // Create SOURCES_EMISSION table by splitting the LW_ROADS table old format period to separate lines
+
+        Sql sql = new Sql(connection)
+        sql.execute("DROP TABLE IF EXISTS SOURCES_EMISSION")
+        sql.execute("CREATE TABLE SOURCES_EMISSION AS SELECT PK AS IDSOURCE, 'D' AS PERIOD," +
+                " TV_D as TV, HV_D as HV, LV_SPD_D as LV_SPD, HV_SPD_D as HV_SPD," +
+                " PVMT AS PVMT FROM ROADS2")
+        sql.execute("INSERT INTO SOURCES_EMISSION SELECT PK AS IDSOURCE, 'E' AS PERIOD," +
+                " TV_E as TV, HV_E as HV, LV_SPD_E as LV_SPD, HV_SPD_E as HV_SPD," +
+                " PVMT AS PVMT FROM ROADS2")
+        sql.execute("INSERT INTO SOURCES_EMISSION SELECT PK AS IDSOURCE, 'N' AS PERIOD," +
+                " TV_N as TV, HV_N as HV, LV_SPD_N as LV_SPD, HV_SPD_N as HV_SPD," +
+                " PVMT AS PVMT FROM ROADS2")
+
+        // Convert to road emission
+        String res = new Road_Emission_from_Traffic().exec(connection,
+                ["tableRoads": "SOURCES_EMISSION"]).result
+
+        // Check result table
+        assertEquals("LW_ROADS", res)
+
+        new Atmospheric_Template().exec(connection, ["tableSourcesEmission": "LW_ROADS", "confDutchFraction": true])
+
+        assertTrue(JDBCUtilities.tableExists(connection, "SOURCES_ATMOSPHERIC"))
+
+        def gotWindRose = JDBCUtilities.getUniqueFieldValues(connection, "SOURCES_ATMOSPHERIC", "WINDROSE")
+
+        assertTrue(gotWindRose.contains("DutchD"))
+        assertTrue(gotWindRose.contains("DutchE"))
+        assertTrue(gotWindRose.contains("DutchN"))
+
+        NoiseMapByReceiverMaker noiseMap = new NoiseMapByReceiverMaker("BUILDINGS",
+                "LW_ROADS", "RECEIVERS");
+
+        noiseMap.getSceneInputSettings().setPeriodAtmosphericSettingsTableName("SOURCES_ATMOSPHERIC")
+
+        noiseMap.initialize(connection);
+
+        DefaultTableLoader tableLoader = (DefaultTableLoader)noiseMap.getTableLoader()
+
+        assertTrue(tableLoader.cnossosParametersPerPeriod.containsKey("D"))
+        assertTrue(tableLoader.cnossosParametersPerPeriod.containsKey("E"))
+        assertTrue(tableLoader.cnossosParametersPerPeriod.containsKey("N"))
+
+        assertInstanceOf(DutchFavourableProbabilityFactory.DProbabilityGenerator.class ,tableLoader.cnossosParametersPerPeriod.get("D").getWindRose())
+        assertInstanceOf(DutchFavourableProbabilityFactory.ENProbabilityGenerator.class ,tableLoader.cnossosParametersPerPeriod.get("E").getWindRose())
+        assertInstanceOf(DutchFavourableProbabilityFactory.ENProbabilityGenerator.class ,tableLoader.cnossosParametersPerPeriod.get("N").getWindRose())
+
+    }
+
     @Test
     void testRaysTableAndLineSourceSpacingRatio() {
-        String RAYS_TABLE = "RAYS"
         Double LINE_SOURCE_RATIO = 4.0
-        Integer EXPECTED_NB_RAYS = 125716
+
+        def parameters = ["tableBuilding"             : "BUILDINGS",
+                          "tableSources"              : "LW_ROADS",
+                          "tableReceivers"            : "RECEIVERS",
+                          "confReflOrder"             : 0,
+                          "confDiffVertical"          : false,
+                          "confDiffHorizontal"        : true]
 
         new Import_File().exec(connection,
                 ["pathFile" : TestNoiseModelling.getResource("ROADS2.shp").getPath()])
@@ -240,19 +385,72 @@ class TestNoiseModelling extends JdbcTestCase {
         Sql sql = new Sql(connection)
 
         new Noise_level_from_source().exec(connection,
-                ["tableBuilding"             : "BUILDINGS",
-                 "tableSources"              : "LW_ROADS",
-                 "tableReceivers"            : "RECEIVERS",
-                 "confRaysName"              : RAYS_TABLE,
-                 "confLineSourceSpacingRatio": LINE_SOURCE_RATIO,
-                 "confReflOrder"             : 0,
-                 "confDiffVertical"          : false,
-                 "confDiffHorizontal"        : false])
+                parameters)
 
-        assertTrue(JDBCUtilities.tableExists(connection, RAYS_TABLE))
-        int raysCount = sql.firstRow("SELECT COUNT(*) CPT FROM " + RAYS_TABLE)["CPT"] as Integer
-        LOGGER.info("number or rays with confLineSourceSpacingRatio = " + LINE_SOURCE_RATIO + " : " + raysCount)
-        assertEquals(raysCount, EXPECTED_NB_RAYS)
+        sql.execute("ALTER TABLE ${NoiseMapDatabaseParameters.DEFAULT_RECEIVERS_LEVEL_TABLE_NAME} RENAME TO " +
+                "REFERENCE_RECEIVERS;" as String)
+
+        parameters["confLineSourceSpacingRatio"] = LINE_SOURCE_RATIO
+
+        new Noise_level_from_source().exec(connection, parameters)
+
+        // Check if changing line space ratio does not change the noise level much
+        def diffMax = sql.firstRow("SELECT AVG(ABS(a.LAEQ - b.LAEQ)) diffres FROM REFERENCE_RECEIVERS a," +
+                "${NoiseMapDatabaseParameters.DEFAULT_RECEIVERS_LEVEL_TABLE_NAME} b WHERE a.IDRECEIVER = b.IDRECEIVER AND a.PERIOD = b.PERIOD")[0] as Double
+
+        assertEquals(0, diffMax, 1.0)
     }
 
+    /**
+     * Check noise level stay the same with the receivers extent reduced to one receiver
+     */
+    @Test
+    void testMinimalEnvelopeReceivers() {
+
+        def parameters = ["tableBuilding"             : "BUILDINGS",
+                          "tableSources"              : "LW_ROADS",
+                          "tableReceivers"            : "RECEIVERS",
+                          "confReflOrder"             : 0,
+                          "confDiffVertical"          : false,
+                          "confDiffHorizontal"        : true,
+                          confMaxSrcDist : 150]
+
+        new Import_File().exec(connection,
+                ["pathFile" : TestNoiseModelling.getResource("ROADS2.shp").getPath()])
+
+        new Road_Emission_from_Traffic().exec(connection,
+                ["tableRoads": "ROADS2"])
+
+        new Import_File().exec(connection,
+                ["pathFile" : TestNoiseModelling.getResource("buildings.shp").getPath(),
+                 "inputSRID": "2154",
+                 "tableName": "buildings"])
+
+        new Import_File().exec(connection,
+                ["pathFile" : TestNoiseModelling.getResource("receivers.shp").getPath(),
+                 "inputSRID": "2154",
+                 "tableName": "receivers"])
+
+        new Set_Height().exec(connection, [tableName: "RECEIVERS", height: 4, ])
+
+        Sql sql = new Sql(connection)
+
+        new Noise_level_from_source().exec(connection,
+                parameters)
+
+        sql.execute("ALTER TABLE ${NoiseMapDatabaseParameters.DEFAULT_RECEIVERS_LEVEL_TABLE_NAME} RENAME TO " +
+                "REFERENCE_RECEIVERS;" as String)
+
+        // Now keep only one receiver
+
+        sql.execute("DELETE FROM RECEIVERS WHERE PK <> 419" as String)
+
+        new Noise_level_from_source().exec(connection, parameters)
+
+        // Check if the extent change does not change the evaluated noise level
+        def diffMax = sql.firstRow("SELECT MAX(ABS(a.LAEQ - b.LAEQ)) diffres FROM REFERENCE_RECEIVERS a," +
+                "${NoiseMapDatabaseParameters.DEFAULT_RECEIVERS_LEVEL_TABLE_NAME} b WHERE a.IDRECEIVER = b.IDRECEIVER AND a.PERIOD = b.PERIOD")[0] as Double
+
+        assertEquals(0, diffMax, 0.1)
+    }
 }
