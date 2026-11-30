@@ -34,7 +34,6 @@ public final class ThreadPathFinder implements Callable<Boolean> {
      * @param receivers Receivers to process, this queue will be consumed by this instance
      * @param propagationProcess Propagation process instance
      * @param visitor Keep track of the computation progress and cancellation
-     * @param dataOut Output data instance
      * @param data Input data
      */
     public ThreadPathFinder(ConcurrentLinkedDeque<Integer> receivers, PathFinder propagationProcess,
