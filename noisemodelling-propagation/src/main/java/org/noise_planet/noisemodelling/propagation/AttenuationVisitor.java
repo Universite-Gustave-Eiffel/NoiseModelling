@@ -77,7 +77,7 @@ public class AttenuationVisitor implements PathFinderProcessor {
 
     @Override
     public PathSearchStrategy onNewRcvSrc(PathFinder.SourcePointInfo src, PathFinder.ReceiverPointInfo rcv, MirrorReceiversCompute receiverMirrorIndex, PathFinder propagationProcess) {
-        return propagationProcess.cnossosRcvSrcPropagation(src, rcv, this, receiverMirrorIndex);
+        return propagationModel.callRcvSrcPropagationMethod(src,rcv, receiverMirrorIndex, propagationProcess, this);
     }
 
     @Override
