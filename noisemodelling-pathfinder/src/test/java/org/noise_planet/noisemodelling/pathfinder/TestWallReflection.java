@@ -118,13 +118,13 @@ public class TestWallReflection {
         MirrorReceiversCompute receiverMirrorIndex = new MirrorReceiversCompute(buildWalls, receiver,
                 inputData.reflexionOrder, inputData.maxSrcDist, inputData.maxRefDist);
 
-        DefaultCutPlaneVisitor defaultCutPlaneVisitor = new DefaultCutPlaneVisitor(true, inputData);
+        DefaultPathFinderProcessor defaultCutPlaneVisitor = new DefaultPathFinderProcessor(true, inputData);
 
         // Must not throw even if the reflection point is the source position
         computeRays.computeReflexion(new PathFinder.ReceiverPointInfo(1, 1, receiver),
                 new PathFinder.SourcePointInfo(1, 1, inputData.sourceGeometries.get(0).getCoordinate(), 1.0,
                         new Orientation()), receiverMirrorIndex, defaultCutPlaneVisitor,
-                CutPlaneVisitor.PathSearchStrategy.CONTINUE);
+                PathFinderProcessor.PathSearchStrategy.CONTINUE);
 
         // The degenerate reflection is ignored, no reflection path is expected
         assertTrue(defaultCutPlaneVisitor.cutProfiles.isEmpty());
@@ -380,7 +380,7 @@ public class TestWallReflection {
         scene.reflexionOrder = 2;
         scene.maxSrcDist = 500;
         scene.maxRefDist = 50;
-        DefaultCutPlaneVisitor visitor = new DefaultCutPlaneVisitor(true);
+        DefaultPathFinderProcessor visitor = new DefaultPathFinderProcessor(true);
         PathFinder pathFinder = new PathFinder(scene);
         pathFinder.setThreadCount(1);
         pathFinder.run(visitor);

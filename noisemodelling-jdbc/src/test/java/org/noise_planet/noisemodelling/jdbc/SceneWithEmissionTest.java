@@ -699,7 +699,7 @@ public class SceneWithEmissionTest {
         scene.defaultCnossosParameters.setHumidity(HUMIDITY);
         scene.defaultCnossosParameters.setTemperature(TEMPERATURE);
 
-        AttenuationOutputMultiThread output = new AttenuationOutputMultiThread(scene);
+        AttenuationProcessorManager output = new AttenuationProcessorManager(scene);
         output.noiseMapDatabaseParameters.setExportRaysMethod(
                 NoiseMapDatabaseParameters.ExportRaysMethods.TO_RAYS_TABLE);
         output.noiseMapDatabaseParameters.setExportAttenuationMatrix(true);

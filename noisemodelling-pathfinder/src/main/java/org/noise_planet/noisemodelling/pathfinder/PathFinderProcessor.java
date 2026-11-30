@@ -70,8 +70,7 @@ public interface PathFinderProcessor {
      * @param receiver        Receiver information
      * @param sourceList      All sources in the range of this receiver sorted by the distance from the receiver
      */
-    void startReceiver(PathFinder.ReceiverPointInfo receiver, Collection<PathFinder.SourcePointInfo> sourceList,
-                       AtomicInteger cutProfileCount);
+    void startReceiver(PathFinder.ReceiverPointInfo receiver, Collection<PathFinder.SourcePointInfo> sourceList);
 
     /**
      * Called when no more propagation paths will be pushed for this receiver identifier

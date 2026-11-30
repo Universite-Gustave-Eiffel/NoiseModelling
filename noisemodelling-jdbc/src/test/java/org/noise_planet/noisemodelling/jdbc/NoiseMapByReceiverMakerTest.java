@@ -41,6 +41,7 @@ import org.noise_planet.noisemodelling.pathfinder.profilebuilder.GroundAbsorptio
 import org.noise_planet.noisemodelling.pathfinder.utils.geometry.Orientation;
 import org.noise_planet.noisemodelling.propagation.cnossos.CnossosAttenuationOutput;
 import org.noise_planet.noisemodelling.propagation.cnossos.PointPath;
+import org.noise_planet.noisemodelling.propagation.template.TemplatePropagationModelFactory;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -1155,7 +1156,7 @@ public class NoiseMapByReceiverMakerTest {
                 }
             }
             // Assertions
-            assertEquals(2 , attenuationOutputs.size());
+            assertEquals(6 , attenuationOutputs.size());
             assertEquals("custom", attenuationOutputs.getFirst().meteoType.getMeteoType());
         }
     }

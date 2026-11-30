@@ -12,6 +12,7 @@ import org.noise_planet.noisemodelling.pathfinder.utils.profiler.ProfilerThread;
 import org.noise_planet.noisemodelling.pathfinder.utils.profiler.ProgressMetric;
 import org.noise_planet.noisemodelling.pathfinder.utils.profiler.ReceiverStatsMetric;
 import org.noise_planet.noisemodelling.propagation.PropagationModelFactory;
+import org.noise_planet.noisemodelling.propagation.cnossos.CnossosPropagationModelFactory;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -36,7 +37,7 @@ public class NoiseMapWritingManager implements NoiseMapWritingManagerFactory {
     ThreadPool postProcessingThreadPool = new ThreadPool();
     Future<Boolean> noiseMapWriterFuture;
     Future<?> profilerThreadFuture;
-    PropagationModelCreator propagationModelCreator = new CnossosPropagationModelCreator();
+    PropagationModelFactory propagationModelCreator = new CnossosPropagationModelFactory();
 
     /**
      * Constructor for NoiseMapWritingManager objects.
