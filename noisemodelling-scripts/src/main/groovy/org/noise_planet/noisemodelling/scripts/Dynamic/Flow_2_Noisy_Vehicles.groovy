@@ -572,7 +572,7 @@ class Vehicle {
 
             RoadVehicleCnossosvarParameters rsParametersDynamic = new RoadVehicleCnossosvarParameters(
                     speed * 3.6, 0, vehicle_type, 0,  true, 1, id      )
-            rsParametersDynamic.setRoadSurface("DEF")
+            rsParametersDynamic.setRoadSurface("REF")
             rsParametersDynamic.setTemperature(temperature)
             rsParametersDynamic.setFrequency(freqs[i])
             // remove lw_correction
@@ -773,7 +773,7 @@ class IndividualVehicleEmissionProcessData {
         int kk = 0
         for (f in list) {
             int acc = 0
-            String RoadSurface = "DEF"
+            String RoadSurface = "REF"
             boolean Stud = false
             int acc_type = 1
             double LwStd = 1

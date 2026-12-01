@@ -301,7 +301,7 @@ class VehicleEmissionProcessData {
         int kk = 0
         for (f in list) {
             int acc = 0
-            String RoadSurface = "DEF"
+            String RoadSurface = "REF"
             boolean Stud = false
             String veh_type = "1"
             int acc_type = 1

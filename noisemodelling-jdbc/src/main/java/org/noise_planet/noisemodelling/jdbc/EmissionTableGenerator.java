@@ -98,7 +98,7 @@ public class EmissionTableGenerator {
         double wavPerHour = 0;
         double wbvPerHour = 0;
         double temperature = 20.0;
-        String roadSurface = "DEF";
+        String roadSurface = "REF";
         double tsStud = 0;
         double pmStud = 0;
         double junctionDistance = 100; // no acceleration of deceleration changes with dist >= 100
