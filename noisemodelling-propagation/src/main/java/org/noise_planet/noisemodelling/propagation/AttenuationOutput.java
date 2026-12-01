@@ -9,7 +9,6 @@
 
 package org.noise_planet.noisemodelling.propagation;
 
-
 import org.locationtech.jts.geom.LineString;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutProfile;
 

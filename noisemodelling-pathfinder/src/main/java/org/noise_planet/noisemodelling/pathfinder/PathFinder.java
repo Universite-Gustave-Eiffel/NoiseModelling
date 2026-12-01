@@ -11,7 +11,6 @@ package org.noise_planet.noisemodelling.pathfinder;
 
 import org.apache.commons.math3.geometry.euclidean.threed.Line;
 import org.apache.commons.math3.geometry.euclidean.threed.Plane;
-import org.apache.commons.math3.util.IntegerSequence;
 import org.h2gis.api.EmptyProgressVisitor;
 import org.h2gis.api.ProgressVisitor;
 import org.locationtech.jts.algorithm.*;
@@ -38,7 +37,6 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -212,33 +210,35 @@ public class PathFinder {
             if (!processedLineSources.contains(srcIndex)) {
                 processedLineSources.add(srcIndex);
                 Geometry source = data.sourceGeometries.get(srcIndex);
-                if (source instanceof Point) {
-                    Coordinate ptpos = source.getCoordinate();
-                    if (ptpos.distance(receiverPointInfo.getCoordinates()) < data.maxSrcDist) {
-                        Orientation orientation = null;
-                        if(data.sourcesPk.size() > srcIndex) {
-                            orientation = data.sourceOrientation.get(data.sourcesPk.get(srcIndex));
-                        }
-                        if(orientation == null) {
-                            orientation = new Orientation(0,0, 0);
-                        }
-                        long sourcePk = srcIndex;
-                        if(srcIndex < data.sourcesPk.size()) {
-                            sourcePk = data.sourcesPk.get(srcIndex);
-                        }
-                        sourceList.add(new SourcePointInfo(srcIndex, sourcePk, ptpos, 1., orientation));
-                    }
-                } else if (source instanceof LineString) {
-                    addLineSource((LineString) source, receiverPointInfo.getCoordinates(), srcIndex, sourceList);
-                } else if (source instanceof MultiLineString) {
-                    for (int id = 0; id < source.getNumGeometries(); id++) {
-                        Geometry subGeom = source.getGeometryN(id);
-                        if (subGeom instanceof LineString) {
-                            addLineSource((LineString) subGeom, receiverPointInfo.getCoordinates(), srcIndex, sourceList);
+                switch (source) {
+                    case Point ignored -> {
+                        Coordinate ptpos = source.getCoordinate();
+                        if (ptpos.distance(receiverPointInfo.getCoordinates()) < data.maxSrcDist) {
+                            Orientation orientation = null;
+                            if (data.sourcesPk.size() > srcIndex) {
+                                orientation = data.sourceOrientation.get(data.sourcesPk.get(srcIndex));
+                            }
+                            if (orientation == null) {
+                                orientation = new Orientation(0, 0, 0);
+                            }
+                            long sourcePk = srcIndex;
+                            if (srcIndex < data.sourcesPk.size()) {
+                                sourcePk = data.sourcesPk.get(srcIndex);
+                            }
+                            sourceList.add(new SourcePointInfo(srcIndex, sourcePk, ptpos, 1., orientation));
                         }
                     }
-                } else {
-                    throw new IllegalArgumentException(
+                    case LineString lineString ->
+                            addLineSource(lineString, receiverPointInfo.getCoordinates(), srcIndex, sourceList);
+                    case MultiLineString ignored -> {
+                        for (int id = 0; id < source.getNumGeometries(); id++) {
+                            Geometry subGeom = source.getGeometryN(id);
+                            if (subGeom instanceof LineString) {
+                                addLineSource((LineString) subGeom, receiverPointInfo.getCoordinates(), srcIndex, sourceList);
+                            }
+                        }
+                    }
+                    default -> throw new IllegalArgumentException(
                             String.format("Sound source %s geometry are not supported", source.getGeometryType()));
                 }
             }
@@ -332,8 +332,8 @@ public class PathFinder {
     }
 
     /**
-     * Calculation of the propagation between the given source and receiver. The result is registered in the given
-     * output.
+     * Calculation of the propagation between the given source and receiver according to CNOSSOS-EU
+     * methodology. The result is registered in the given output.
      * @param src     Source point.
      * @param rcv     Receiver point.
      * @param dataOut Output.
@@ -687,7 +687,7 @@ public class PathFinder {
 
     /**
      * Add points to the main profile, the last point is before the reflection on the wall
-     * @param sourceOrReceiverPoint The point location recognised as a reflection point (currently is categorized as source or receiver)
+     * @param sourceOrReceiverPoint The point location recognized as a reflection point (currently is categorized as source or receiver)
      * @param mainProfileCutPoints The profile to add reflection point
      * @param mirrorReceiver Associated mirror receiver
      */
@@ -788,7 +788,7 @@ public class PathFinder {
                 continue;
             }
             // Compute direct path between source and first reflection point, add profile to the data
-            CutProfile segmentCutProfile = data.profileBuilder.getProfile(src.position, rayPath.get(0).getReflectionPosition(),
+            CutProfile segmentCutProfile = data.profileBuilder.getProfile(src.position, rayPath.getFirst().getReflectionPosition(),
                     data.defaultGroundAttenuation, !data.computeVerticalDiffraction);
             if(!segmentCutProfile.isFreeField() && !data.computeVerticalDiffraction) {
                 // (maybe there is a blocking building/dem, and we disabled diffraction)
@@ -815,7 +815,7 @@ public class PathFinder {
                     validReflection = false;
                     break;
                 }
-                insertReflectionPointAttributes(segmentCutProfile.cutPoints.get(0), mainProfileCutPoints, firstPoint);
+                insertReflectionPointAttributes(segmentCutProfile.cutPoints.getFirst(), mainProfileCutPoints, firstPoint);
 
                 mainProfileCutPoints.addAll(segmentCutProfile.cutPoints.subList(1, segmentCutProfile.cutPoints.size() - 1));
             }
@@ -823,13 +823,13 @@ public class PathFinder {
                 continue;
             }
             // Compute direct path between receiver and last reflection point, add profile to the data
-            segmentCutProfile = data.profileBuilder.getProfile(rayPath.get(rayPath.size() - 1).getReflectionPosition(),
+            segmentCutProfile = data.profileBuilder.getProfile(rayPath.getLast().getReflectionPosition(),
                     rcv.position, data.defaultGroundAttenuation, !data.computeVerticalDiffraction);
             if(!segmentCutProfile.isFreeField() && !data.computeVerticalDiffraction) {
                 // (maybe there is a blocking building/dem, and we disabled diffraction)
                 continue;
             }
-            insertReflectionPointAttributes(segmentCutProfile.cutPoints.get(0), mainProfileCutPoints, rayPath.get(rayPath.size() - 1));
+            insertReflectionPointAttributes(segmentCutProfile.cutPoints.getFirst(), mainProfileCutPoints, rayPath.getLast());
             mainProfileCutPoints.addAll(segmentCutProfile.cutPoints.subList(1, segmentCutProfile.cutPoints.size()));
 
             // A valid propagation path as been found (without looking at occlusion)
@@ -854,10 +854,10 @@ public class PathFinder {
     public static double splitLineStringIntoPoints(LineString geom, double segmentSizeConstraint,
                                                    List<Coordinate> pts) {
         // If the linear sound source length is inferior to half the distance between the nearest point of the sound
-        // source and the receiver then it can be modelled as a single point source
+        // source and the receiver then it can be modeled as a single point source
         double geomLength = geom.getLength();
         if (geomLength < segmentSizeConstraint) {
-            // Return mid point
+            // Return mid-point
             Coordinate[] points = geom.getCoordinates();
             double segmentLength = 0;
             final double targetSegmentSize = geomLength / 2.0; // take middle point
@@ -884,7 +884,7 @@ public class PathFinder {
             Coordinate[] points = geom.getCoordinates();
             double segmentLength = 0.;
 
-            // Mid point of segmented line source
+            // Mid-point of segmented line source
             Coordinate midPoint = null;
             for (int i = 0; i < points.length - 1; i++) {
                 Coordinate a = points[i];
@@ -932,11 +932,10 @@ public class PathFinder {
 
     /**
      * Compute li to equation 4.1 NMPB 2008 (June 2009)
-     * @param source
-     * @param receiverCoord
-     * @param srcIndex
-     * @param sourceList
-     * @return
+     * @param source source line
+     * @param receiverCoord coordinate of the receiver
+     * @param srcIndex index of the source
+     * @param sourceList list of source points info
      */
     private void addLineSource(LineString source, Coordinate receiverCoord, int srcIndex, List<SourcePointInfo> sourceList) {
         ArrayList<Coordinate> pts = new ArrayList<>();
@@ -1030,10 +1029,6 @@ public class PathFinder {
         public SourcePointInfo() {
         }
 
-        /**
-         * @param sourcePrimaryKey
-         * @param position
-         */
         public SourcePointInfo(int sourceIndex, long sourcePrimaryKey, Coordinate position, double li,
                                Orientation orientation) {
             this.sourceIndex = sourceIndex;

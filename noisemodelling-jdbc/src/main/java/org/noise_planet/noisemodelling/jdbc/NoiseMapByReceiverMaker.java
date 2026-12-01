@@ -17,7 +17,6 @@ import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Envelope;
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.geom.PrecisionModel;
-import org.locationtech.jts.index.strtree.STRtree;
 import org.locationtech.jts.io.WKTWriter;
 import org.noise_planet.noisemodelling.jdbc.input.DefaultTableLoader;
 import org.noise_planet.noisemodelling.jdbc.input.SceneDatabaseInputSettings;
@@ -31,6 +30,7 @@ import org.noise_planet.noisemodelling.pathfinder.path.Scene;
 import org.noise_planet.noisemodelling.pathfinder.utils.documents.KMLDocument;
 import org.noise_planet.noisemodelling.pathfinder.utils.profiler.ProfilerThread;
 import org.noise_planet.noisemodelling.propagation.PropagationModelCreator;
+import org.noise_planet.noisemodelling.propagation.cnossos.CnossosPropagationModelCreator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -57,10 +57,11 @@ public class NoiseMapByReceiverMaker extends GridMapMaker {
     public AtomicBoolean aborted = new AtomicBoolean(false);
     private final NoiseMapDatabaseParameters noiseMapDatabaseParameters = new NoiseMapDatabaseParameters();
     private IComputeRaysOutFactory computeRaysOutFactory;
-    private Logger logger = LoggerFactory.getLogger(NoiseMapByReceiverMaker.class);
+    private final Logger logger = LoggerFactory.getLogger(NoiseMapByReceiverMaker.class);
     private int threadCount = 0;
     private ProfilerThread profilerThread;
     public String exportKmlName = "cell_%d_%d.kml";
+    public PropagationModelCreator propagationModel = new CnossosPropagationModelCreator();
 
     SceneDatabaseInputSettings sceneDatabaseInputSettings = new SceneDatabaseInputSettings();
     /** the maximum number of image receivers to generate per receiver */
@@ -215,10 +216,9 @@ public class NoiseMapByReceiverMaker extends GridMapMaker {
      * @param skipReceivers Do not process the receivers primary keys in this set and once included add the new receivers primary in it
      * @return Data input for cell evaluation
      * @throws SQLException SQL exception instance
-     * @throws IOException IO exception instance
      */
     public SceneWithEmission prepareCell(Connection connection, CellIndex cellIndex,
-                                         Set<Long> skipReceivers) throws SQLException, IOException {
+                                         Set<Long> skipReceivers) throws SQLException {
 
         Envelope cellEnvelope = getCellEnv(cellIndex);
 
@@ -262,7 +262,7 @@ public class NoiseMapByReceiverMaker extends GridMapMaker {
         }
 
         logger.info("Collect all receivers in order to localize populated cells");
-        String geometryField = geometryFields.get(0);
+        String geometryField = geometryFields.getFirst();
 
         Map<CellIndex, Integer> cellIndices = new HashMap<>();
 
@@ -315,7 +315,7 @@ public class NoiseMapByReceiverMaker extends GridMapMaker {
      * @param progression Progression info
      * @param skipReceivers Do not process the receivers primary keys in this set and once included add the new receivers primary in it
      * @return Output data instance for this cell
-     * @throws SQLException Sql exception instance
+     * @throws SQLException SQL exception instance
      */
     public CutPlaneVisitorFactory evaluateCell(Connection connection, CellIndex cellIndex,
                                         ProgressVisitor progression, Set<Long> skipReceivers) throws SQLException, IOException {
@@ -327,12 +327,11 @@ public class NoiseMapByReceiverMaker extends GridMapMaker {
         }
 
         if(verbose) {
-            logger.info(String.format("This computation area contains %d receivers %d sound sources and %d buildings",
-                    scene.receivers.size(), scene.sourceGeometries.size(),
-                    scene.profileBuilder.getBuildingCount()));
+            logger.info("This computation area contains {} receivers {} sound sources and {} buildings",
+                    scene.receivers.size(), scene.sourceGeometries.size(), scene.profileBuilder.getBuildingCount());
         }
 
-        CutPlaneVisitorFactory computeRaysOut = computeRaysOutFactory.create(scene);
+        CutPlaneVisitorFactory computeRaysOut = computeRaysOutFactory.create(scene, propagationModel);
 
         PathFinder computeRays = new PathFinder(scene, progression);
 
@@ -459,7 +458,7 @@ public class NoiseMapByReceiverMaker extends GridMapMaker {
         void initialize(Connection connection, NoiseMapByReceiverMaker noiseMapByReceiverMaker) throws SQLException;
 
         /**
-         * Called on each sub-domain in order to create cell input data.
+         * Called on each subdomain in order to create cell input data.
          *
          * @param connection          Active connection
          * @param cellIndex           Active cell covering the computation
@@ -467,5 +466,13 @@ public class NoiseMapByReceiverMaker extends GridMapMaker {
          * @return Scene to feed the data
          */
         SceneWithEmission create(Connection connection, CellIndex cellIndex, Set<Long> skipReceivers) throws SQLException;
+    }
+
+    /**
+     * Setter for the propagation model to be used
+     * @param propagationModel Propagation model creator
+     */
+    public void setPropagationModel(PropagationModelCreator propagationModel) {
+        this.propagationModel = propagationModel;
     }
 }

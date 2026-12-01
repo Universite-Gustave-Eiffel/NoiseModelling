@@ -32,8 +32,10 @@ import static org.noise_planet.noisemodelling.pathfinder.utils.AcousticIndicator
 
 
 /**
- * Managed by a single thread, process all incoming vertical profile, compute attenuation and push on appropriate stack
- * for exporting result values in a thread safe way. It processes the receiver one at a time.
+ * Launch the PropagationModel's methods to compute the attenuation
+ * and push on appropriate stack for exporting result values in a thread
+ * safe way. An instance is created for each receiver and is managed by a
+ * single thread.
  */
 public class AttenuationOutputSingleThread implements CutPlaneVisitor {
     private static final int UNKNOWN_SOURCE_ID = -1;
@@ -251,8 +253,7 @@ public class AttenuationOutputSingleThread implements CutPlaneVisitor {
      */
     @Override
     public PathSearchStrategy onNewCutPlane(CutProfile cutProfile) {
-        // Create a PropagationModel instance
-        propagationModel = multiThread.propagationModelCreator.create();
+        propagationModel.initialize();
         PathSearchStrategy strategy = PathSearchStrategy.CONTINUE;
         multiThread.resultsCache.cutProfileCount.addAndGet(1);
         final SceneWithEmission scene = multiThread.sceneWithEmission;
@@ -401,7 +402,7 @@ public class AttenuationOutputSingleThread implements CutPlaneVisitor {
     }
 
     /**
-     * Adds Cnossos paths to a concurrent stack while maintaining the maximum stack size.
+     * Adds attenuation computation outputs to a concurrent stack while maintaining the maximum stack size.
      * @param stack Stack to feed
      * @param data rays
      */

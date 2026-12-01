@@ -9,10 +9,6 @@
 
 package org.noise_planet.noisemodelling.propagation.cnossos;
 
-import org.locationtech.jts.geom.Coordinate;
-import org.noise_planet.noisemodelling.pathfinder.PathFinder;
-import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPointReceiver;
-import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPointSource;
 import org.noise_planet.noisemodelling.propagation.*;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutProfile;
 
@@ -20,8 +16,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * CNOSSOS P2P propagation model
- * Note : the instances of the class are thread-safe.
+ * CNOSSOS propagation model
+ * Note : the instances of the class must be thread-safe.
  * @author Martin Glesser
  */
 public class CnossosPropagationModel implements PropagationModel {
@@ -31,6 +27,15 @@ public class CnossosPropagationModel implements PropagationModel {
      * Constructor for CnossosPropagationModel objects
      */
     public CnossosPropagationModel(){}
+
+    /**
+     * Initialize the list of Cnossos paths each time a new cut profile
+     * is detected
+     */
+    @Override
+    public void initialize() {
+        cnossosPaths = new ArrayList<>();
+    }
 
     /**
      * Compute the attenuation for a list of paths

@@ -9,20 +9,15 @@
 
 package org.noise_planet.noisemodelling.propagation.template;
 
-import org.noise_planet.noisemodelling.pathfinder.PathFinder;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutProfile;
-import org.noise_planet.noisemodelling.propagation.AttenuationParameters;
-import org.noise_planet.noisemodelling.propagation.PropagationModel;
-import org.noise_planet.noisemodelling.propagation.SceneWithAttenuation;
-import org.noise_planet.noisemodelling.propagation.AttenuationOutput;
-import org.noise_planet.noisemodelling.propagation.cnossos.CnossosPath;
+import org.noise_planet.noisemodelling.propagation.*;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Template of propagation model. To be used as a basis
- * for new P2P model implementation.
+ * for new propagation model implementation.
  * @author Martin Glesser
  */
 public class TemplatePropagationModel implements PropagationModel {
@@ -31,6 +26,14 @@ public class TemplatePropagationModel implements PropagationModel {
      * Constructor for TemplatePropagationModel objects
      */
     public TemplatePropagationModel(){}
+
+    /**
+     * Initialize the attenuation computation each time a new cut plane is detected
+     */
+    @Override
+    public void initialize() {
+
+    }
 
     /**
      * Compute the attenuation for a given cut-profile
@@ -46,8 +49,10 @@ public class TemplatePropagationModel implements PropagationModel {
                                                       boolean isExportAttenuationMatrix) {
         // Attenuation computation here
         List<AttenuationOutput> attenuationOutputs = new ArrayList<>();
-        AttenuationOutput attenuationOutput = new AttenuationOutput(cutProfile);
-        attenuationOutput.aGlobal = new double[]{0};
+        AttenuationOutput attenuationOutput = new AttenuationOutput(cutProfile); // Store propagation path
+        attenuationOutput.setMeteoType(MeteoType.CUSTOM); // Store meteo type
+        attenuationOutput.aGlobal = new double[]{0, 0, 0, 0, 0, 0, 0, 0};
+        attenuationOutput.lineString = cutProfile.getPropagationPath();
         attenuationOutputs.add(attenuationOutput);
         //
         return attenuationOutputs;

@@ -41,6 +41,7 @@ import org.noise_planet.noisemodelling.pathfinder.profilebuilder.GroundAbsorptio
 import org.noise_planet.noisemodelling.pathfinder.utils.geometry.Orientation;
 import org.noise_planet.noisemodelling.propagation.cnossos.CnossosAttenuationOutput;
 import org.noise_planet.noisemodelling.propagation.cnossos.PointPath;
+import org.noise_planet.noisemodelling.propagation.template.TemplatePropagationModelCreator;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -131,8 +132,8 @@ public class NoiseMapByReceiverMakerTest {
         SceneWithEmission scene = noiseMapByReceiverMaker.prepareCell(connection, cellIndex, new HashSet<>());
         assertEquals(capacity, scene.mirrorReceiverCapacity);
 
-        Coordinate receiver = scene.receivers.get(0);
-        Coordinate source = scene.sourceGeometries.get(0).getCoordinate();
+        Coordinate receiver = scene.receivers.getFirst();
+        Coordinate source = scene.sourceGeometries.getFirst().getCoordinate();
         Envelope receiverEnvelope = new Envelope(receiver);
         receiverEnvelope.expandBy(scene.maxSrcDist);
         List<Wall> walls = scene.profileBuilder.getWallsIn(receiverEnvelope);
@@ -241,7 +242,7 @@ public class NoiseMapByReceiverMakerTest {
     }
 
     /**
-     * Check if the altitude of the roofs of buildings are well read from the geometry, ignoring the HEIGHT field of the buildings table
+     * Check if the altitude of the roofs of buildings are well-read from the geometry, ignoring the HEIGHT field of the buildings table
      */
     @Test
     public void testBuildingsAltitudeFromBuildingsGeometry() throws Exception {
@@ -271,7 +272,7 @@ public class NoiseMapByReceiverMakerTest {
 
     /**
      * Check if ground surface are split according to {@link GridMapMaker#groundSurfaceSplitSideLength}
-     * @throws Exception
+     * @throws Exception if the SQL query fails
      */
     @Test
     public void testGroundSurface() throws Exception {
@@ -328,7 +329,7 @@ public class NoiseMapByReceiverMakerTest {
             }
         }
         sb.append(") AS select ");
-        sb.append(values.toString());
+        sb.append(values);
         return sb.toString();
     }
 
@@ -347,6 +348,20 @@ public class NoiseMapByReceiverMakerTest {
 
     }
 
+    /**
+     * Deserialize AttenuationOutput object.
+     *
+     * @param json The serialized AttenuationOutput
+     * @return Deserialized AttenuationOutput object
+     * @throws JsonProcessingException if the deserialization fails
+     */
+    public static AttenuationOutput jsonToAttenuationOutput(String json) throws JsonProcessingException {
+        ObjectMapper mapper = new ObjectMapper();
+        mapper.addMixIn(Coordinate.class, CoordinateMixin.class);
+        mapper.registerModule(new JtsModule());
+        return mapper.readValue(json, AttenuationOutput.class);
+
+    }
 
     @Test
     public void testPointDirectivity() throws Exception {
@@ -776,7 +791,7 @@ public class NoiseMapByReceiverMakerTest {
 
     /**
      * Place a point source into a building to check if the source is still computed but a warning will be logged
-     * @throws Exception
+     * @throws Exception if SQL query fails
      */
     @Test
     public void testSourceInBuilding() throws Exception {
@@ -820,8 +835,8 @@ public class NoiseMapByReceiverMakerTest {
             List<AttenuationOutput> attenuationOutputs = new ArrayList<>();
             try(ResultSet rs = st.executeQuery("SELECT IDRECEIVER, PATH FROM " + parameters.raysTable + " WHERE PERIOD='D' ORDER BY IDRECEIVER")) {
                 while (rs.next()) {
-                    CnossosAttenuationOutput attenuationOutput = jsonToCnossosAttenuationOutput(rs.getString("PATH"));
-                    attenuationOutputs.add(attenuationOutput);
+                    CnossosAttenuationOutput cnossosPath = jsonToCnossosAttenuationOutput(rs.getString("PATH"));
+                    attenuationOutputs.add(cnossosPath);
                 }
             }
             // Diffraction over the walls of the building, but no direct path
@@ -844,7 +859,7 @@ public class NoiseMapByReceiverMakerTest {
      * Uses a simple programmatic geometry: source line at x=0.5, screen at x=3, receiver at x=25.
      */
     @Test
-    public void testBodyBarrierRailJDBC() throws SQLException, IOException {
+    public void testBodyBarrierRailJDBC() throws SQLException {
         // Create a simple LW source table with one source line at x=0.5
         // Columns: PK, THE_GEOM, GS, HRAIL, + frequency columns for D/E/N periods
         StringBuilder createSql = new StringBuilder();
@@ -860,16 +875,13 @@ public class NoiseMapByReceiverMakerTest {
         connection.createStatement().execute(createSql.toString());
 
         // Insert a source line at x=0.5, z=0.68 (ROLLING: 0.5m above rail at 0.18m), from y=-10 to y=10
-        StringBuilder insertSql = new StringBuilder();
-        insertSql.append("INSERT INTO LW_RAILWAY VALUES(1, ");
-        insertSql.append("ST_SetSRID(ST_GeomFromText('LINESTRING Z(0.5 -10 0.68, 0.5 10 0.68)'), 2154)");
-        insertSql.append(", 1, 0.0, 0.18, 0.0");
-        // Set 90 dB for all frequencies and periods
-        for (int i = 0; i < 3 * frequencies.length; i++) {
-            insertSql.append(", 90.0");
-        }
-        insertSql.append(")");
-        connection.createStatement().execute(insertSql.toString());
+        String insertSql = "INSERT INTO LW_RAILWAY VALUES(1, " +
+                "ST_SetSRID(ST_GeomFromText('LINESTRING Z(0.5 -10 0.68, 0.5 10 0.68)'), 2154)" +
+                ", 1, 0.0, 0.18, 0.0" +
+                // Set 90 dB for all frequencies and periods
+                ", 90.0".repeat(3 * frequencies.length) +
+                ")";
+        connection.createStatement().execute(insertSql);
 
         // Create a screen wall at x=3, height 2.5, g=0 (reflective)
         connection.createStatement().execute(
@@ -894,7 +906,7 @@ public class NoiseMapByReceiverMakerTest {
         DefaultTableLoader loaderNoBody = (DefaultTableLoader) noiseMapNoBody.getTableLoader();
         List<String> frequenciesFields = loaderNoBody.frequencyArray.stream()
                 .map(frequency -> noiseMapNoBody.getFrequencyFieldPrepend() + frequency)
-                .collect(Collectors.toList());
+                .toList();
 
         double[] levelsNoBody;
         try (ResultSet rs = connection.createStatement().executeQuery("SELECT * FROM "
@@ -970,7 +982,7 @@ public class NoiseMapByReceiverMakerTest {
         DefaultTableLoader loaderDefault = (DefaultTableLoader) noiseMapDefault.getTableLoader();
         List<String> freqFields = loaderDefault.frequencyArray.stream()
                 .map(f -> noiseMapDefault.getFrequencyFieldPrepend() + f)
-                .collect(Collectors.toList());
+                .toList();
 
         double[] levelsDefault;
         try (ResultSet rs = connection.createStatement().executeQuery("SELECT * FROM "
@@ -1033,7 +1045,7 @@ public class NoiseMapByReceiverMakerTest {
         RailWayLWGeom v = railWayLWIterator.next();
         assertNotNull(v);
         List<LineString> geometries = v.getRailWayLWGeometry();
-        assertEquals(geometries.size(),2);
+        assertEquals(2, geometries.size());
 
         SHPRead.importTable(connection, TableLoaderTest.class.getResource("PropaRail/Recepteurs.shp").getFile());
         SHPRead.importTable(connection, TableLoaderTest.class.getResource("PropaRail/Buildings.shp").getFile());
@@ -1080,6 +1092,68 @@ public class NoiseMapByReceiverMakerTest {
                 }
             }
             assertNotEquals(0, numberOfPropagationLinesWithDeltaBodyScreen, "No propagation lines found with a gain from Train Body/Wall");
+        }
+    }
+
+    /**
+     * Example of test for a propagation model through jdbc.
+     * Source, receiver and building on the side
+     * S            R
+     *     -----
+     *     |   |
+     *     -----
+     *
+     * @throws Exception if SQL query fails
+     */
+    @Test
+    public void testTemplatePropagationModel() throws Exception {
+        try (Statement st = connection.createStatement()) {
+            // create building table
+            st.execute("CREATE TABLE BUILDINGS(pk serial PRIMARY KEY, the_geom GEOMETRY(POLYGON), height real)");
+            st.execute("INSERT INTO BUILDINGS values (0, 'SRID=2154; POLYGON ((348222 6683040, 348265 6683028, 348253 6682985, 348211 6682997, 348222 6683040))', 20)");
+
+
+            // create source point direction east->90°
+            st.execute(createSource(new GeometryFactory(new PrecisionModel(), 2154).createPoint(new Coordinate(348162.758, 6683091.962,1.0 )),
+                    91, new Orientation(90,0,0),0));
+            //st.execute("insert into ROADS_GEOM values (201, 'SRID=2154; POINTZ (348203.511 6683058.790 1)', 91, new Orientation(90,0,0),0)");
+            // st.execute("SHOW COLUMNS FROM ROADS_GEOM");
+
+            // create receiver(s)
+            st.execute("create table receivers(id serial PRIMARY KEY, the_geom GEOMETRY(POINTZ))");
+            st.execute("insert into receivers values (100, 'SRID=2154; POINTZ (348340.937 6683042.522 1)')");
+            // st.execute("insert into receivers values (101, 'SRID=2154; POINTZ (348280.239 6683041.543 1)')");
+
+            // create the noise map computation object
+            NoiseMapByReceiverMaker noiseMapByReceiverMaker = new NoiseMapByReceiverMaker("BUILDINGS",
+                    "ROADS_GEOM", "RECEIVERS");
+            noiseMapByReceiverMaker.setPropagationModel(new TemplatePropagationModelCreator());
+            noiseMapByReceiverMaker.setComputeHorizontalDiffraction(false);
+            noiseMapByReceiverMaker.setComputeVerticalDiffraction(true);
+            noiseMapByReceiverMaker.setSoundReflectionOrder(1);
+            noiseMapByReceiverMaker.setMaximumPropagationDistance(1000);
+            noiseMapByReceiverMaker.setHeightField("HEIGHT");
+            noiseMapByReceiverMaker.getNoiseMapDatabaseParameters().exportRaysMethod = NoiseMapDatabaseParameters.ExportRaysMethods.TO_RAYS_TABLE;
+            noiseMapByReceiverMaker.getNoiseMapDatabaseParameters().raysTable = "RAYS";
+            noiseMapByReceiverMaker.getNoiseMapDatabaseParameters().exportAttenuationOutput = true;
+            noiseMapByReceiverMaker.getNoiseMapDatabaseParameters().exportAttenuationMatrix = true;
+            noiseMapByReceiverMaker.getNoiseMapDatabaseParameters().mergeSources = false;
+
+            // Run noise map computation
+            noiseMapByReceiverMaker.run(connection, new EmptyProgressVisitor());
+
+            // Extract results
+            NoiseMapDatabaseParameters parameters = noiseMapByReceiverMaker.getNoiseMapDatabaseParameters();
+            List<AttenuationOutput> attenuationOutputs = new ArrayList<>();
+            try(ResultSet rs = st.executeQuery("SELECT IDRECEIVER, PATH FROM " + parameters.raysTable + " ORDER BY IDRECEIVER")) {
+                while (rs.next()) {
+                    AttenuationOutput attenuationOutput = jsonToAttenuationOutput(rs.getString("PATH"));
+                    attenuationOutputs.add(attenuationOutput);
+                }
+            }
+            // Assertions
+            assertEquals(6 , attenuationOutputs.size());
+            assertEquals("custom", attenuationOutputs.getFirst().meteoType.getMeteoType());
         }
     }
 }

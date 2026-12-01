@@ -35,6 +35,8 @@ public class AttenuationVisitor implements CutPlaneVisitor {
     public AttenuationVisitor(AttenuationComputeOutput multiThreadParent) {
         this.multiThreadParent = multiThreadParent;
         this.keepRays = multiThreadParent.exportPaths;
+        // Create a PropagationModel instance
+        propagationModel = multiThreadParent.propagationModelCreator.create();
     }
 
     /**
@@ -47,8 +49,7 @@ public class AttenuationVisitor implements CutPlaneVisitor {
      */
     @Override
     public PathSearchStrategy onNewCutPlane(CutProfile cutProfile) {
-        // Create a PropagationModel instance
-        propagationModel = multiThreadParent.propagationModelCreator.create();
+        propagationModel.initialize();
         multiThreadParent.cutProfileCount.addAndGet(1);
         final SceneWithAttenuation scene = multiThreadParent.scene;
         CutPointReceiver receiver = cutProfile.getReceiver();
