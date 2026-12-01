@@ -215,8 +215,10 @@ def exec(Connection connection, Map input) {
  */
 class VehicleEmissionProcessData {
 
+    double temperature = 20
 
     void setDynamicEmissionTable(String tablename, Sql sql, String tableFormat,Double temperature) throws SQLException {
+        this.temperature = temperature
 
         //////////////////////
         // Import file text
@@ -245,7 +247,7 @@ class VehicleEmissionProcessData {
 
                     int timestep = (int) row[3]
                     // in SUMO, the speed is in m.s-1, we need to convert it in km.h-1
-                    double[] carLevel = getCarsLevel(speed*3.6, id_veh,temperature)
+                    double[] carLevel = getCarsLevel(speed*3.6, id_veh)
                     sql.withBatch(100, qry) { ps ->
                         ps.addBatch(timestep as String, the_geom as Geometry,
                                 carLevel[0] as Double, carLevel[1] as Double, carLevel[2] as Double,
@@ -276,7 +278,7 @@ class VehicleEmissionProcessData {
                 int timestep = (int) row[3]
 
                 // in SYMUVIA, the speed is in km.h-1
-                double[] carLevel = getCarsLevel(speed, id_veh,temperature)
+                double[] carLevel = getCarsLevel(speed, id_veh)
                 sql.withBatch(100, qry) { ps ->
                     ps.addBatch(timestep as String, the_geom as Geometry,
                             carLevel[0] as Double, carLevel[1] as Double, carLevel[2] as Double,
@@ -294,7 +296,7 @@ class VehicleEmissionProcessData {
 
     }
 
-    double[] getCarsLevel(double speed, def id_veh,double temperature) throws SQLException {
+    double[] getCarsLevel(double speed, def id_veh) throws SQLException {
         double[] res_LV = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
         def list = [63, 125, 250, 500, 1000, 2000, 4000, 8000]
 
