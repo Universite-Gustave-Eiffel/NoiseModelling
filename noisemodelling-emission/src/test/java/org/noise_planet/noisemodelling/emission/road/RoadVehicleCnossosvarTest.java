@@ -48,7 +48,7 @@ public class RoadVehicleCnossosvarTest {
         int wbv_per_hour = 0;
         int FreqParam = 500;
         double Temperature = 15;
-        String RoadSurface = "REF";
+        String RoadSurface = "DEF";
         double Pm_stud = 0.;
         double Ts_stud = 0.;
         double Junc_dist = 200;
@@ -87,7 +87,7 @@ public class RoadVehicleCnossosvarTest {
         int acc = 1;
         int FreqParam = 500;
         double Temperature = 0;
-        String RoadSurface = "REF";
+        String RoadSurface = "DEF";
         boolean Stud = true;
         double Junc_dist = 200;
         int Junc_type = 1;
@@ -113,7 +113,7 @@ public class RoadVehicleCnossosvarTest {
         int acc = 1;
         int FreqParam = 500;
         double Temperature = 0;
-        String RoadSurface = "REF";
+        String RoadSurface = "DEF";
         boolean Stud = false;
         double Junc_dist = 200;
         int Junc_type = 1;
