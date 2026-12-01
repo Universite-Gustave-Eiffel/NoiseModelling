@@ -234,7 +234,7 @@ public class RoadCnossosTest {
             double[] lw = new double[3];
             for (int way = 1; way <= 3; way++) {
                 RoadCnossosParameters rsParameters = new RoadCnossosParameters(50, 50, 50, 50, 50, 900, 100, 100, 0, 0,
-                        freq, 20, "DEF", 0, 0, 200, 1);
+                        freq, 20, "REF", 0, 0, 200, 1);
                 rsParameters.setSlopePercentage(6);
                 rsParameters.setWay(way);
                 lw[way - 1] = RoadCnossos.evaluate(rsParameters);
