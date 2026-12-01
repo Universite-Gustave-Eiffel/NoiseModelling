@@ -169,7 +169,8 @@ def exec(Connection connection, input) {
                 "ALTER TABLE VEHICLES_PROBA ALTER COLUMN HGV_DENS_D double;" )
 
         IndividualVehicleEmissionProcessData probabilisticProcessData = new IndividualVehicleEmissionProcessData()
-        probabilisticProcessData.setDynamicEmissionTable("VEHICLES_PROBA", sql,temperature)
+        probabilisticProcessData.setTemperature(temperature)
+        probabilisticProcessData.setDynamicEmissionTable("VEHICLES_PROBA", sql)
 
 
         // random number > Vehicle or not / Light of Heavy
@@ -240,6 +241,7 @@ def exec(Connection connection, input) {
                         rs.getInt('HGV_D'),
                         rs.getDouble('HGV_SPD_D')
                 )
+                road.setTemperature(temperature)
 
                 sql.query("SELECT * FROM SOURCES_GEOM WHERE ROAD_ID = " + road.id, { ResultSet result2 ->
                     SpatialResultSet rs2 = result2.unwrap(SpatialResultSet.class)
@@ -253,7 +255,7 @@ def exec(Connection connection, input) {
 
 
                 for (double time = 0; time < duration; time += timestep) {
-                    road.move(time, duration,temperature)
+                    road.move(time, duration)
 
                     for (SourcePoint source in road.source_points) {
                         if (source.levels[0]> 0.0){
@@ -380,17 +382,23 @@ class Road {
         }
     }
 
-    void move(double time, double max_time,Double temperature) {
+    void setTemperature(double temperature) {
+        for (Vehicle vehicle : vehicles) {
+            vehicle.temperature = temperature
+        }
+    }
+
+    void move(double time, double max_time) {
         resetSourceLevels()
         for (Vehicle vehicle in vehicles) {
             vehicle.move(time, max_time)
             if (vehicle.exists) {
-                updateSourceLevels(vehicle,temperature)
+                updateSourceLevels(vehicle)
             }
         }
     }
 
-    void updateSourceLevels(Vehicle vehicle,Double temperature) {
+    void updateSourceLevels(Vehicle vehicle) {
         SourcePoint closest = null
         SourcePoint secondary_closest = null
         Coordinate vehicle_point = getPoint(vehicle.getPosition())
@@ -415,7 +423,7 @@ class Road {
                 secondary_distance = dist
             }
         }
-        double[] vehicle_levels = vehicle.getLw(temperature)
+        double[] vehicle_levels = vehicle.getLw()
         double primary_weight = 1.0
         double secondary_weight = 0.0
         if (secondary_closest != null) {
@@ -506,6 +514,7 @@ class Vehicle {
     boolean backward = false
 
     double lw_correction = 0.0
+    double temperature = 20
 
     static int getNextId() {
         last_id++
@@ -559,7 +568,7 @@ class Vehicle {
         return position % max_position;
     }
 
-    double[] getLw(Double temperature) {
+    double[] getLw() {
         int[] freqs = [63, 125, 250, 500, 1000, 2000, 4000, 8000];
         double[] result = new double[freqs.length];
         if (!exists) {
@@ -742,6 +751,8 @@ class DisplacedNegativeExponentialDistribution extends HeadwayDistribution {
  */
 class IndividualVehicleEmissionProcessData {
 
+    double temperature = 20
+
     Map<Integer, Double> SPEED_LV = new HashMap<>()
     Map<Integer, Double> SPEED_HV = new HashMap<>()
     Map<Integer, Double> LV = new HashMap<>()
@@ -767,7 +778,7 @@ class IndividualVehicleEmissionProcessData {
         return LEVEL_NO_VEHICLE
     }
 
-    static double[] vehicleSpectrum(double speed, String veh_type,Double temperature) {
+    double[] vehicleSpectrum(double speed, String veh_type) {
         def list = [63, 125, 250, 500, 1000, 2000, 4000, 8000]
         double[] result = new double[list.size()]
         int kk = 0
@@ -808,7 +819,11 @@ class IndividualVehicleEmissionProcessData {
         nCars = SPEED_LV.size()
         return nCars
     }
-    void setDynamicEmissionTable(String tablename, Sql sql,Double temperature) {
+    void setTemperature(double temperature) {
+        this.temperature = temperature
+    }
+
+    void setDynamicEmissionTable(String tablename, Sql sql) {
         //////////////////////
         // Import file text
         //////////////////////
@@ -823,8 +838,8 @@ class IndividualVehicleEmissionProcessData {
         }
         double[] noVehicle = new double[8]
         for (Integer pk : SPEED_LV.keySet()) {
-            double[] lv = vehicleSpectrum(SPEED_LV.get(pk), "1",temperature)
-            double[] hv = vehicleSpectrum(SPEED_HV.get(pk), "3",temperature)
+            double[] lv = vehicleSpectrum(SPEED_LV.get(pk), "1")
+            double[] hv = vehicleSpectrum(SPEED_HV.get(pk), "3")
             LEVEL_LV_ONLY.put(pk, combineSpectrums(lv, noVehicle))
             LEVEL_HV_ONLY.put(pk, combineSpectrums(noVehicle, hv))
             LEVEL_LV_AND_HV.put(pk, combineSpectrums(lv, hv))

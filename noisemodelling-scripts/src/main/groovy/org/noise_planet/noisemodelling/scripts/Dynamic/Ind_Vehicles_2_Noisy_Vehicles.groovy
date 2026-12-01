@@ -142,7 +142,8 @@ def exec(Connection connection, Map input) {
     String primaryKeyColumnName = nameAndIndex.first()
 
     VehicleEmissionProcessData vehicleEmissionProcessData = new VehicleEmissionProcessData();
-    vehicleEmissionProcessData.setDynamicEmissionTable(vehicles_table_name, sql, tableFormat,temperature)
+    vehicleEmissionProcessData.setTemperature(temperature)
+    vehicleEmissionProcessData.setDynamicEmissionTable(vehicles_table_name, sql, tableFormat)
 
     sql.execute("drop table if exists SOURCES_EMISSION_DUPLICATES;")
 
@@ -217,8 +218,11 @@ class VehicleEmissionProcessData {
 
     double temperature = 20
 
-    void setDynamicEmissionTable(String tablename, Sql sql, String tableFormat,Double temperature) throws SQLException {
+    void setTemperature(double temperature) {
         this.temperature = temperature
+    }
+
+    void setDynamicEmissionTable(String tablename, Sql sql, String tableFormat) throws SQLException {
 
         //////////////////////
         // Import file text
