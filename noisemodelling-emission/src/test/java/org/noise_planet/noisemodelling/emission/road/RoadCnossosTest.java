@@ -273,6 +273,11 @@ public class RoadCnossosTest {
 
 
     @Test
+    public void testDefaultTemperature() {
+        assertEquals(20., new RoadCnossosParameters().getTemperature(), EPSILON_TEST1);
+    }
+
+    @Test
     public void TGlobalBP() throws IOException {
         double lv_speed = 50;
         int lv_per_hour = 3747;
