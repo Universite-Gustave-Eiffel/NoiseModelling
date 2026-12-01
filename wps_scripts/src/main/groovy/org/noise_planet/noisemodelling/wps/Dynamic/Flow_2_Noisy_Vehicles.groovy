@@ -433,13 +433,6 @@ class Road {
             line_segments.add(new LineSegment(coordinates[i-1], coordinates[i]));
         }
 
-        /*for (String vehicle_type: [
-                Vehicle.LIGHT_VEHICLE_TYPE, Vehicle.MEDIUM_VEHICLE_TYPE, Vehicle.HEAVY_VEHICLE_TYPE,
-                Vehicle.MOPEDS_VEHICLE_TYPE, Vehicle.MOTORCYCLE_VEHICLE_TYPE
-        ]) {
-            lw_corr_generators.put(vehicle_type, new LwCorrectionGenerator(vehicle_type, 1.0, "meanEn"))
-        }*/
-
         double start
         DisplacedNegativeExponentialDistribution distribution = new DisplacedNegativeExponentialDistribution(lv, 1, seed, duration)
         start = 0
