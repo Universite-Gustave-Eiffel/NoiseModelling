@@ -60,7 +60,7 @@ public class AttenuationComputeOutputTemplateTest {
         //Define propagation model and compute attenuation
         PropagationModel propagationModel = new TemplatePropagationModel();
         List<AttenuationOutput> outputs = propagationModel.computeAttenuation(sceneWithAttenuation, cutProfile,
-                sceneWithAttenuation.defaultCnossosParameters, false);
+                false);
         double[] attenuation = outputs.getFirst().getaGlobal();
 
         //Assertion

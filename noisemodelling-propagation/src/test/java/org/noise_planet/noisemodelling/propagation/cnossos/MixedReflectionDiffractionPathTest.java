@@ -19,24 +19,21 @@ import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPoint;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPointReflection;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutProfile;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.ProfileBuilder;
-import org.noise_planet.noisemodelling.propagation.AttenuationParameters;
 import org.noise_planet.noisemodelling.propagation.SceneWithAttenuation;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Regression tests for the geometry of propagation paths. A path can mix a reflection
- * and diffractions; the produced point list must stay sorted by distance along the
+ * and diffraction; the produced point list must stay sorted by distance along the
  * profile so that {@link CnossosPath#asGeom()} builds a continuous polyline.
  */
 class MixedReflectionDiffractionPathTest {
@@ -49,7 +46,7 @@ class MixedReflectionDiffractionPathTest {
      * reproduces exactly the three duplicated 308.37 m Rayleigh points followed by the
      * 398.13 m one and the 286.69 m reflection point.
      */
-    private static final List<Double> EXACT_FREQUENCIES = Arrays.asList(500.0);
+    private static final List<Double> EXACT_FREQUENCIES = List.of(500.0);
 
     private static CutProfile loadProfile(URL url) throws IOException {
         assertNotNull(url, "Missing cut profile resource");
@@ -67,8 +64,8 @@ class MixedReflectionDiffractionPathTest {
         List<PointPath> points = path.getPointList();
         assertNotNull(points);
         assertTrue(points.size() >= 2, "A path must contain at least the source and the receiver");
-        assertEquals(PointPath.POINT_TYPE.SRCE, points.get(0).type);
-        assertEquals(PointPath.POINT_TYPE.RECV, points.get(points.size() - 1).type);
+        assertEquals(PointPath.POINT_TYPE.SRCE, points.getFirst().type);
+        assertEquals(PointPath.POINT_TYPE.RECV, points.getLast().type);
         double lastDistance = Double.NEGATIVE_INFINITY;
         for (PointPath point : points) {
             assertTrue(point.coordinate.x >= lastDistance,
@@ -121,9 +118,7 @@ class MixedReflectionDiffractionPathTest {
         for (int i = 0; i < lineString.getNumPoints(); i++) {
             Coordinate vertex = lineString.getCoordinateN(i);
             CutPoint nearest = cutProfile.cutPoints.stream()
-                    .min((a, b) -> Double.compare(
-                            a.getCoordinate().distance(vertex),
-                            b.getCoordinate().distance(vertex)))
+                    .min(Comparator.comparingDouble(a -> a.getCoordinate().distance(vertex)))
                     .orElseThrow();
             assertTrue(vertex.z >= nearest.getzGround() - COORDINATE_TOLERANCE,
                     "Vertex " + i + " (z=" + vertex.z + ") is below the ground (zGround="
@@ -144,9 +139,9 @@ class MixedReflectionDiffractionPathTest {
         List<Integer> reflectionIndices = java.util.stream.IntStream.range(0, points.size())
                 .filter(i -> points.get(i).type == PointPath.POINT_TYPE.REFL)
                 .boxed()
-                .collect(Collectors.toList());
+                .toList();
         assertEquals(1, reflectionIndices.size(), "The path must contain exactly one reflection");
-        int reflectionIndex = reflectionIndices.get(0);
+        int reflectionIndex = reflectionIndices.getFirst();
         assertTrue(reflectionIndex > 0, "The reflection must be after the source");
         for (int i = 0; i < points.size(); i++) {
             if (points.get(i).type == PointPath.POINT_TYPE.DIFH
@@ -161,12 +156,11 @@ class MixedReflectionDiffractionPathTest {
         // The three duplicated cut points of the same wall must produce a single point
         List<PointPath> diffractionPoints = points.stream()
                 .filter(p -> p.type == PointPath.POINT_TYPE.DIFH_RCRIT)
-                .collect(Collectors.toList());
+                .toList();
         assertEquals(2, diffractionPoints.size(), "Duplicate Rayleigh diffraction points must be removed");
         for (int i = 1; i < diffractionPoints.size(); i++) {
-            assertTrue(!diffractionPoints.get(i).coordinate.equals2D(
-                            diffractionPoints.get(i - 1).coordinate),
-                    "Rayleigh diffraction points must not be duplicated");
+            assertFalse(diffractionPoints.get(i).coordinate.equals2D(
+                    diffractionPoints.get(i - 1).coordinate), "Rayleigh diffraction points must not be duplicated");
         }
 
         LineString lineString = path.asGeom();
@@ -261,7 +255,7 @@ class MixedReflectionDiffractionPathTest {
         // At 1000 Hz only the 308.37 m obstacle is selected. The cut points 29, 30 and
         // 31 (wall, ground effect and hidden topography) describe that same obstacle.
         CnossosPath path = CnossosPathBuilder.computeCnossosPathFromCutProfile(cutProfile,
-                Arrays.asList(1000.0), cutProfile.getSource().groundCoefficient, false);
+                List.of(1000.0), cutProfile.getSource().groundCoefficient, false);
         assertNotNull(path);
         assertEquals(4, path.getPointList().size());
         assertEquals(2, path.getSegmentList().size(),
@@ -283,11 +277,12 @@ class MixedReflectionDiffractionPathTest {
 
         ProfileBuilder profileBuilder = new ProfileBuilder().finishFeeding();
         SceneWithAttenuation scene = new SceneWithAttenuation(profileBuilder);
-        AttenuationParameters parameters = new AttenuationParameters(
-                Arrays.asList(1000), Arrays.asList(1000.0), Arrays.asList(0.0));
+        scene.defaultCnossosParameters.setFrequencies(
+                List.of(1000), List.of(1000.0), List.of(0.0)
+        );
         CnossosAttenuationOutput output = new CnossosAttenuationOutput(cutProfile);
         output.propagationPath = path;
-        AttenuationCnossos.computeCnossosAttenuation(parameters, scene, output, true);
+        AttenuationCnossos.computeCnossosAttenuation(scene, output, true);
         assertEquals(-2.2219091447950743, output.aBoundary.aGroundSO[0], 1e-6);
         assertEquals(-1.8137505079371063, output.aBoundary.aGroundOR[0], 1e-6);
     }
@@ -312,7 +307,7 @@ class MixedReflectionDiffractionPathTest {
         List<PointPath.POINT_TYPE> typesAtTen = points.stream()
                 .filter(point -> point.coordinate.x == 10)
                 .map(point -> point.type)
-                .collect(Collectors.toList());
+                .toList();
         assertTrue(typesAtTen.contains(PointPath.POINT_TYPE.REFL));
         assertEquals(1, typesAtTen.stream()
                 .filter(type -> type == PointPath.POINT_TYPE.DIFH_RCRIT).count());

@@ -42,12 +42,11 @@ public class CnossosPropagationModel implements PropagationModel {
      *
      * @param scene Geometrical information about the propagation scene
      * @param cutProfile Geometrical cross-section
-     * @param attenuationParameters parameters of the computation
      * @param isExportAttenuationMatrix if true, store intermediate values in attenuationOutput for debugging purpose
      * @return List of AttenuationOutput objects [favorable, homogeneous]
      */
     public List<AttenuationOutput> computeAttenuation(SceneWithAttenuation scene, CutProfile cutProfile,
-                                      AttenuationParameters attenuationParameters, boolean isExportAttenuationMatrix) {
+                                      boolean isExportAttenuationMatrix) {
         // Compute favorable and homogeneous propagation paths
         if (cnossosPaths.isEmpty()) {
             double gs = scene.getSourceGs(cutProfile.getSource().sourcePk);
@@ -59,7 +58,7 @@ public class CnossosPropagationModel implements PropagationModel {
         for (CnossosPath cnossosPath : cnossosPaths){
             CnossosAttenuationOutput attenuationOutput = new CnossosAttenuationOutput(cutProfile);
             attenuationOutput.propagationPath = cnossosPath;
-            AttenuationCnossos.computeCnossosAttenuation(attenuationParameters, scene, attenuationOutput,
+            AttenuationCnossos.computeCnossosAttenuation(scene, attenuationOutput,
                     isExportAttenuationMatrix);
             attenuationOutput.setLineString(cnossosPath.asGeom());
             if (cnossosPath.isFavourable()){

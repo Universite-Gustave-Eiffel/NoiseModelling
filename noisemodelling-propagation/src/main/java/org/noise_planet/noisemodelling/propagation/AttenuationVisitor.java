@@ -63,12 +63,10 @@ public class AttenuationVisitor implements CutPlaneVisitor {
         if(!multiThreadParent.scene.cnossosParametersPerPeriod.isEmpty()) {
             for (Map.Entry<String, AttenuationParameters> cnossosParametersEntry :
                     multiThreadParent.scene.cnossosParametersPerPeriod.entrySet()) {
-                processAndStoreAttenuation(scene, cutProfile, cnossosParametersEntry.getKey(),
-                        cnossosParametersEntry.getValue());
+                processAndStoreAttenuation(scene, cutProfile, cnossosParametersEntry.getKey());
             }
         } else {
-            processAndStoreAttenuation(scene, cutProfile, "",
-                    multiThreadParent.scene.defaultCnossosParameters);
+            processAndStoreAttenuation(scene, cutProfile, "");
         }
 
         return PathSearchStrategy.CONTINUE;
@@ -85,12 +83,11 @@ public class AttenuationVisitor implements CutPlaneVisitor {
      * @param scene Geometrical information about the propagation scene
      * @param cutProfile Geometrical cross-section
      * @param period Period identifier
-     * @param attenuationParameters parameters of the propagation computation
      */
     private void processAndStoreAttenuation(SceneWithAttenuation scene, CutProfile cutProfile,
-                                            String period, AttenuationParameters attenuationParameters) {
+                                            String period) {
         List<AttenuationOutput> attenuationList = propagationModel.computeAttenuation(scene, cutProfile,
-                attenuationParameters,multiThreadParent.exportAttenuationMatrix);
+                multiThreadParent.exportAttenuationMatrix);
         for (AttenuationOutput attenuationOutput : attenuationList) {
             double[] aGlobalMeteo = attenuationOutput.getaGlobal();
             if (aGlobalMeteo != null && aGlobalMeteo.length > 0) {

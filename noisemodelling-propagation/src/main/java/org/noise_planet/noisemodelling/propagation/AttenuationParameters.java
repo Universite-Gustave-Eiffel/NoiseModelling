@@ -9,8 +9,6 @@
 package org.noise_planet.noisemodelling.propagation;
 
 import org.h2gis.utilities.JDBCUtilities;
-import org.locationtech.jts.algorithm.Angle;
-import org.locationtech.jts.geom.Coordinate;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.ProfileBuilder;
 import org.noise_planet.noisemodelling.pathfinder.utils.AcousticIndicatorsFunctions;
 
@@ -39,7 +37,7 @@ public class AttenuationParameters {
     protected List<Integer> freq_lvl;
     protected List<Double> freq_lvl_exact;
     protected List<Double> freq_lvl_a_weighting;
-    /** Temperature in celsius */
+    /** Temperature in Celsius */
     public double temperature = 15;
     /**
      * Represents the default speed of sound in air under standard conditions, measured in meters per second.
@@ -68,10 +66,10 @@ public class AttenuationParameters {
     public boolean prime2520 = false; // choose to use prime values to compute eq. 2.5.20
     /** probability occurrence favourable condition */
     public FavourableProbability windRose  = new DiscreteFavourableProbability();
+
     public AttenuationParameters() {
         this(false);
     }
-
 
     public AttenuationParameters(boolean thirdOctave) {
         if(!thirdOctave) {
@@ -90,7 +88,6 @@ public class AttenuationParameters {
 
     /**
      * Copy constructor
-     * @param other
      */
     public AttenuationParameters(AttenuationParameters other) {
         this.freq_lvl = other.freq_lvl;
@@ -108,19 +105,6 @@ public class AttenuationParameters {
         this.gDisc = other.gDisc;
         this.prime2520 = other.prime2520;
         this.windRose = other.windRose;
-    }
-
-    /**
-     * @param freq_lvl Frequency values for column names
-     * @param freq_lvl_exact Exact frequency values for computations
-     * @param freq_lvl_a_weighting A weighting values
-     */
-    public AttenuationParameters(List<Integer> freq_lvl, List<Double> freq_lvl_exact,
-                                 List<Double> freq_lvl_a_weighting) {
-        this.freq_lvl = Collections.unmodifiableList(freq_lvl);
-        this.freq_lvl_exact = Collections.unmodifiableList(freq_lvl_exact);
-        this.freq_lvl_a_weighting = Collections.unmodifiableList(freq_lvl_a_weighting);
-        init();
     }
 
     protected void init() {
@@ -145,6 +129,19 @@ public class AttenuationParameters {
         freq_lvl_exact = new ArrayList<>();
         freq_lvl_a_weighting = new ArrayList<>();
         ProfileBuilder.initializeFrequencyArrayFromReference(freq_lvl, freq_lvl_exact, freq_lvl_a_weighting);
+        init();
+    }
+
+    /**
+     * @param freq_lvl Frequency values for column names
+     * @param freq_lvl_exact Exact frequency values for computations
+     * @param freq_lvl_a_weighting A weighting values
+     */
+    public void setFrequencies(List<Integer> freq_lvl, List<Double> freq_lvl_exact,
+                                 List<Double> freq_lvl_a_weighting) {
+        this.freq_lvl = Collections.unmodifiableList(freq_lvl);
+        this.freq_lvl_exact = Collections.unmodifiableList(freq_lvl_exact);
+        this.freq_lvl_a_weighting = Collections.unmodifiableList(freq_lvl_a_weighting);
         init();
     }
 
@@ -246,7 +243,7 @@ public class AttenuationParameters {
     }
 
     /**
-     * @param temperature Temperature in ° celsius
+     * @param temperature Temperature in ° Celsius
      */
     public AttenuationParameters setTemperature(double temperature) {
         this.temperature = temperature;
@@ -266,7 +263,7 @@ public class AttenuationParameters {
     }
 
     /**
-     * get the atmospheric attenuation coefficient in dB/km at the nominal centre frequency for each frequency band, in accordance with ISO 9613-1.
+     * get the atmospheric attenuation coefficient in dB/km at the nominal center frequency for each frequency band, in accordance with ISO 9613-1.
      * @return alpha_atmo
      */
     public double[] getAlpha_atmo() {
@@ -325,7 +322,7 @@ public class AttenuationParameters {
         double P_ref = 101.325;         //Reference atmospheric P = 101.325 kPa
         double P_rel = (pressure / 1e3) / P_ref;       //Relative pressure
 
-        //Get Molecular Concentration of water vapour
+        //Get Molecular Concentration of water vapor
         double P_sat_over_P_ref = Math.pow(10,((-6.8346 * Math.pow((T_01 / T_kel), 1.261)) + 4.6151));
         double H = humidity * (P_sat_over_P_ref/P_rel); 		// h from ISO 9613-1, Annex B, B.1
 
@@ -359,7 +356,7 @@ public class AttenuationParameters {
         // Sound celerity
         double cson = computeCelerity(tempKelvin);
 
-        // Calculation of the molar fraction of water vapour
+        // Calculation of the molar fraction of water vapor
         double C = -6.8346 * Math.pow(K01 / tempKelvin, 1.261) + 4.6151;
         double Ps = Pref * Math.pow(10., C);
         double hmol = humidity * (Ps / Pref) * (pressure / Pref);

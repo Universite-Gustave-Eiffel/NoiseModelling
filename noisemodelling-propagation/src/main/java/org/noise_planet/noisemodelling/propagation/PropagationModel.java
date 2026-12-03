@@ -32,12 +32,10 @@ public interface PropagationModel {
      *
      * @param scene Geometrical information about the propagation scene
      * @param cutProfile Geometrical cross-section
-     * @param attenuationParameters parameters of the computation
 
      * @param isExportAttenuationMatrix if true, store intermediate values in AttenuationOutput for debugging purpose
      * @return List of AttenuationOutput objects (some propagation models return several AttenuationOutput per cutProfile)
      */
     List<AttenuationOutput> computeAttenuation(SceneWithAttenuation scene, CutProfile cutProfile,
-                                      AttenuationParameters attenuationParameters,
                                       boolean isExportAttenuationMatrix);
 }
