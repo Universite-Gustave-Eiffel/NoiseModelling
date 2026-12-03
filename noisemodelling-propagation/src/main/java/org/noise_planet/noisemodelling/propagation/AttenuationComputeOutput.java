@@ -117,4 +117,8 @@ public class AttenuationComputeOutput implements CutPlaneVisitorFactory {
     public synchronized long getCellComputed() {
         return cellComputed.get();
     }
+
+    public void setPropagationModelCreator(PropagationModelCreator propagationModelCreator) {
+        this.propagationModelCreator = propagationModelCreator;
+    }
 }

@@ -13,6 +13,7 @@ import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutProfile;
 import org.noise_planet.noisemodelling.propagation.*;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -51,7 +52,9 @@ public class TemplatePropagationModel implements PropagationModel {
         List<AttenuationOutput> attenuationOutputs = new ArrayList<>();
         AttenuationOutput attenuationOutput = new AttenuationOutput(cutProfile); // Store propagation path
         attenuationOutput.setMeteoType(MeteoType.CUSTOM); // Store meteo type
-        attenuationOutput.aGlobal = new double[]{0, 0, 0, 0, 0, 0, 0, 0};
+        double[] attenuation = new double[scene.defaultCnossosParameters.getFrequencies().size()];
+        Arrays.fill(attenuation, 0);
+        attenuationOutput.aGlobal = attenuation;
         attenuationOutput.lineString = cutProfile.getPropagationPath();
         attenuationOutputs.add(attenuationOutput);
         //
