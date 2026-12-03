@@ -518,7 +518,12 @@ public class CutProfile {
     @JsonIgnore
     public LineString getPropagationPath() {
         GeometryFactory geometryFactory = new GeometryFactory();
-        Coordinate[] coordinates = getCutPoints().stream().map(CutPoint::getCoordinate).toArray(Coordinate[]::new);
-        return geometryFactory.createLineString(coordinates);
+        List<Coordinate> coordinates = new ArrayList<>(List.of());
+        for( CutPoint cutPoint : this.getCutPoints() ){
+            if( !(cutPoint instanceof CutPointGroundEffect) && !(cutPoint instanceof CutPointTopography) ){
+                coordinates.add(cutPoint.getCoordinate());
+            }
+        }
+        return geometryFactory.createLineString(coordinates.toArray(Coordinate[]::new));
     }
 }
