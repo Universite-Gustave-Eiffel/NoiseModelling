@@ -86,6 +86,13 @@ inputs = [
                    description: 'Number of seconds to compute (INTEGER).',
                    default    : 60,
                    type       : Integer.class],
+        confTemperature         : [
+                name       : 'Temperature',
+                title      : 'Air temperature',
+                description: '&#127777; Air temperature (°C)',
+                default    : 20,
+                type       : Double.class
+        ]
 ]
 
 outputs = [
@@ -131,6 +138,7 @@ def exec(Connection connection, input) {
     if (input['method']) {
         method = input['method'] as String
     }
+    double temperature = input.getOrDefault("confTemperature",20.0) as Double
 
     String sources_table_name = input['tableRoads']
     // do it case-insensitive
@@ -161,6 +169,7 @@ def exec(Connection connection, input) {
                 "ALTER TABLE VEHICLES_PROBA ALTER COLUMN HGV_DENS_D double;" )
 
         IndividualVehicleEmissionProcessData probabilisticProcessData = new IndividualVehicleEmissionProcessData()
+        probabilisticProcessData.setTemperature(temperature)
         probabilisticProcessData.setDynamicEmissionTable("VEHICLES_PROBA", sql)
 
 
@@ -232,6 +241,7 @@ def exec(Connection connection, input) {
                         rs.getInt('HGV_D'),
                         rs.getDouble('HGV_SPD_D')
                 )
+                road.setTemperature(temperature)
 
                 sql.query("SELECT * FROM SOURCES_GEOM WHERE ROAD_ID = " + road.id, { ResultSet result2 ->
                     SpatialResultSet rs2 = result2.unwrap(SpatialResultSet.class)
@@ -372,6 +382,12 @@ class Road {
         }
     }
 
+    void setTemperature(double temperature) {
+        for (Vehicle vehicle : vehicles) {
+            vehicle.temperature = temperature
+        }
+    }
+
     void move(double time, double max_time) {
         resetSourceLevels()
         for (Vehicle vehicle in vehicles) {
@@ -498,6 +514,7 @@ class Vehicle {
     boolean backward = false
 
     double lw_correction = 0.0
+    double temperature = 20
 
     static int getNextId() {
         last_id++
@@ -564,7 +581,8 @@ class Vehicle {
 
             RoadVehicleCnossosvarParameters rsParametersDynamic = new RoadVehicleCnossosvarParameters(
                     speed * 3.6, 0, vehicle_type, 0,  true, 1, id      )
-            rsParametersDynamic.setRoadSurface("DEF")
+            rsParametersDynamic.setRoadSurface("REF")
+            rsParametersDynamic.setTemperature(temperature)
             rsParametersDynamic.setFrequency(freqs[i])
             // remove lw_correction
             result[i] = RoadVehicleCnossosvar.evaluate(rsParametersDynamic) + lw_correction;
@@ -733,6 +751,8 @@ class DisplacedNegativeExponentialDistribution extends HeadwayDistribution {
  */
 class IndividualVehicleEmissionProcessData {
 
+    double temperature = 20
+
     Map<Integer, Double> SPEED_LV = new HashMap<>()
     Map<Integer, Double> SPEED_HV = new HashMap<>()
     Map<Integer, Double> LV = new HashMap<>()
@@ -758,19 +778,20 @@ class IndividualVehicleEmissionProcessData {
         return LEVEL_NO_VEHICLE
     }
 
-    static double[] vehicleSpectrum(double speed, String veh_type) {
+    double[] vehicleSpectrum(double speed, String veh_type) {
         def list = [63, 125, 250, 500, 1000, 2000, 4000, 8000]
         double[] result = new double[list.size()]
         int kk = 0
         for (f in list) {
             int acc = 0
-            String RoadSurface = "DEF"
+            String RoadSurface = "REF"
             boolean Stud = false
             int acc_type = 1
             double LwStd = 1
             int VehId = 10
 
             RoadVehicleCnossosvarParameters rsParameters = new RoadVehicleCnossosvarParameters(speed, acc, veh_type, acc_type, Stud, LwStd, VehId)
+            rsParameters.setTemperature(temperature)
             rsParameters.setRoadSurface(RoadSurface)
             rsParameters.setSlopePercentage(0)
             rsParameters.setFrequency(f)
@@ -798,6 +819,10 @@ class IndividualVehicleEmissionProcessData {
         nCars = SPEED_LV.size()
         return nCars
     }
+    void setTemperature(double temperature) {
+        this.temperature = temperature
+    }
+
     void setDynamicEmissionTable(String tablename, Sql sql) {
         //////////////////////
         // Import file text

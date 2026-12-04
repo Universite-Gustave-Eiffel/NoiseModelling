@@ -57,6 +57,22 @@ public class RoadCnossos {
     }
 
     /**
+     * Resolve a pavement identifier against the selected coefficient catalogue.
+     * The reference surface was renamed from {@code DEF} to {@code REF}; keep
+     * accepting the old identifier for existing traffic tables.
+     * @param roadSurface pavement identifier
+     * @param fileVersion coefficient version
+     * @return an identifier available in the selected catalogue
+     */
+    private static String resolveRoadSurface(String roadSurface, int fileVersion) {
+        JsonNode roads = getCnossosData(fileVersion).get("roads");
+        if (roads.get(roadSurface) == null && "DEF".equals(roadSurface)) {
+            return "REF";
+        }
+        return roadSurface;
+    }
+
+    /**
      * Get "a" road surface coefficient (also called spectrum) for a frequency value
      * @param Freq Frequency in Hz (octave band)
      * @param vehCat Vehicle category (1,2,3,4a,4b,5)
@@ -95,8 +111,10 @@ public class RoadCnossos {
             default:
                 Freq_ind = 0;
         }
-        if (getCnossosData(fileVersion).get("roads").get(roadSurface)==null)  throw new IOException("Error : the pavement "+roadSurface + " doesn't exist in the database.");
-        return getCnossosData(fileVersion).get("roads").get(roadSurface).get("ref").get(vehCat).get("spectrum").get(Freq_ind).doubleValue();
+        String surface = resolveRoadSurface(roadSurface, fileVersion);
+        JsonNode roads = getCnossosData(fileVersion).get("roads");
+        if (roads.get(surface) == null) throw new IOException("Error : the pavement " + roadSurface + " doesn't exist in the database.");
+        return roads.get(surface).get("ref").get(vehCat).get("spectrum").get(Freq_ind).doubleValue();
     }
 
     /**
@@ -108,7 +126,8 @@ public class RoadCnossos {
      * @return a Road Coeff
      */
     public static Double getB_RoadSurfaceCoeff(String vehCat, String roadSurface, int fileVersion) { //CNOSSOS-EU_Road_Catalogue_Final - 01April2014.xlsx - https://circabc.europa.eu/webdav/CircaBC/env/noisedir/Library/Public/cnossos-eu/Final_methods%26software
-        return getCnossosData(fileVersion).get("roads").get(roadSurface).get("ref").get(vehCat).get("ßm").doubleValue();
+        String surface = resolveRoadSurface(roadSurface, fileVersion);
+        return getCnossosData(fileVersion).get("roads").get(surface).get("ref").get(vehCat).get("ßm").doubleValue();
     }
 
     /**
