@@ -59,7 +59,7 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
     /**
      * Define attenuation settings to apply for each period
      */
-    public Map<String, AttenuationParameters> cnossosParametersPerPeriod = new HashMap<>();
+    public Map<String, AttenuationParameters> attenuationParametersPerPeriod = new HashMap<>();
     public AttenuationParameters defaultParameters;
 
     public static final int DEFAULT_FETCH_SIZE = 300;
@@ -183,7 +183,7 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
             loadAtmosphericTableSettings(connection, inputSettings.periodAtmosphericSettingsTableName);
         }
         // apply expected frequency to each atmospheric data
-        for(AttenuationParameters parameters : cnossosParametersPerPeriod.values()) {
+        for(AttenuationParameters parameters : attenuationParametersPerPeriod.values()) {
             parameters.setFrequencies(frequencyArray);
         }
         // Load source directivity
@@ -203,7 +203,7 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
              ResultSet resultSet = statement.executeQuery(query)) {
             while (resultSet.next()) {
                 // Placeholder for processing the results
-                AttenuationParameters.readFromDatabase(resultSet, cnossosParametersPerPeriod);
+                AttenuationParameters.readFromDatabase(resultSet, attenuationParametersPerPeriod);
             }
         }
     }
@@ -243,8 +243,8 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
      * @return a map where the keys represent the time periods (e.g., "D", "E", "N") as strings,
      *         and the values are instances of {@link AttenuationParameters} representing the corresponding parameters.
      */
-    public Map<String, AttenuationParameters> getCnossosParametersPerPeriod() {
-        return cnossosParametersPerPeriod;
+    public Map<String, AttenuationParameters> getAttenuationParametersPerPeriod() {
+        return attenuationParametersPerPeriod;
     }
 
     public int getFetchSize() {
@@ -292,9 +292,9 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
         profileBuilder.setFrequencyArray(frequencyArray);
         SceneWithEmission scene = new SceneWithEmission(profileBuilder, noiseMapByReceiverMaker.getSceneInputSettings());
         scene.setDirectionAttributes(directionAttributes);
-        scene.cnossosParametersPerPeriod = cnossosParametersPerPeriod;
-        scene.defaultCnossosParameters = defaultParameters;
-        scene.periodSet.addAll(cnossosParametersPerPeriod.keySet());
+        scene.attenuationParametersPerPeriod = attenuationParametersPerPeriod;
+        scene.defaultParameters = defaultParameters;
+        scene.periodSet.addAll(attenuationParametersPerPeriod.keySet());
 
         // //////////////////////////////////////////////////////
         // feed freeFieldFinder for fast intersection query

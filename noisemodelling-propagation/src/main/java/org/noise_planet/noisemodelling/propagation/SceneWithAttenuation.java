@@ -57,15 +57,15 @@ public class SceneWithAttenuation extends Scene {
     public static final String CREF_DATABASE_FIELD = "CREF";
 
     /**
-     * If {@link #cnossosParametersPerPeriod} is empty, attenuation visitor will use this default settings and output
+     * If {@link #attenuationParametersPerPeriod} is empty, attenuation visitor will use this default settings and output
      * empty period
      */
-    public AttenuationParameters defaultCnossosParameters = new AttenuationParameters();
+    public AttenuationParameters defaultParameters = new AttenuationParameters();
 
     /**
      * Define attenuation settings to apply for each period
      */
-    public Map<String, AttenuationParameters> cnossosParametersPerPeriod = new HashMap<>();
+    public Map<String, AttenuationParameters> attenuationParametersPerPeriod = new HashMap<>();
 
     /**
      * Keep a known set of all periods of the simulation
@@ -75,7 +75,7 @@ public class SceneWithAttenuation extends Scene {
 
     public SceneWithAttenuation(ProfileBuilder profileBuilder) {
         super(profileBuilder);
-        defaultCnossosParameters.setFrequencies(profileBuilder.frequencyArray);
+        defaultParameters.setFrequencies(profileBuilder.frequencyArray);
     }
 
     public SceneWithAttenuation() {

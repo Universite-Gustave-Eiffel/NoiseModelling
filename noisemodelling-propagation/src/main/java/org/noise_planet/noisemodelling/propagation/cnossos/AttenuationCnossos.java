@@ -606,7 +606,7 @@ public class AttenuationCnossos {
      */
     public static void computeCnossosAttenuation(SceneWithAttenuation scene,
                                                  CnossosAttenuationOutput attenuationOutput, boolean exportAttenuationMatrix) {
-        AttenuationParameters data = scene.defaultCnossosParameters;
+        AttenuationParameters data = scene.defaultParameters;
         CnossosPath cnossosPath = attenuationOutput.propagationPath;
         // cache frequencies
         double[] frequencies = new double[0];

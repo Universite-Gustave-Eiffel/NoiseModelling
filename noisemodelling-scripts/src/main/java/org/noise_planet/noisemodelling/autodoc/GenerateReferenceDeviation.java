@@ -109,7 +109,7 @@ public class GenerateReferenceDeviation {
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
 
-        scene.defaultCnossosParameters = attData;
+        scene.defaultParameters = attData;
 
         //Out and computation settings
         AttenuationComputeOutput propDataOut = new AttenuationComputeOutput(true, true, scene);

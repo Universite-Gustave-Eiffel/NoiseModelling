@@ -60,10 +60,10 @@ public class AttenuationVisitor implements CutPlaneVisitor {
             return PathSearchStrategy.CONTINUE;
         }
         // Push attenuation for each period
-        if(!multiThreadParent.scene.cnossosParametersPerPeriod.isEmpty()) {
-            for (Map.Entry<String, AttenuationParameters> cnossosParametersEntry :
-                    multiThreadParent.scene.cnossosParametersPerPeriod.entrySet()) {
-                processAndStoreAttenuation(scene, cutProfile, cnossosParametersEntry.getKey());
+        if(!multiThreadParent.scene.attenuationParametersPerPeriod.isEmpty()) {
+            for (Map.Entry<String, AttenuationParameters> attenuationParametersEntry :
+                    multiThreadParent.scene.attenuationParametersPerPeriod.entrySet()) {
+                processAndStoreAttenuation(scene, cutProfile, attenuationParametersEntry.getKey());
             }
         } else {
             processAndStoreAttenuation(scene, cutProfile, "");

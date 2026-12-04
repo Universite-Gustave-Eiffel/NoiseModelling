@@ -55,8 +55,8 @@ public class AttenuationComputeOutputTemplateTest {
                 .finishFeeding();
         SceneWithAttenuation sceneWithAttenuation = new SceneWithAttenuation(profileBuilder);
         sceneWithAttenuation.sourceGs.put(-1L, 0.5);
-        sceneWithAttenuation.defaultCnossosParameters.setHumidity(HUMIDITY);
-        sceneWithAttenuation.defaultCnossosParameters.setTemperature(TEMPERATURE);
+        sceneWithAttenuation.defaultParameters.setHumidity(HUMIDITY);
+        sceneWithAttenuation.defaultParameters.setTemperature(TEMPERATURE);
         //Define propagation model and compute attenuation
         PropagationModel propagationModel = new TemplatePropagationModel();
         List<AttenuationOutput> outputs = propagationModel.computeAttenuation(sceneWithAttenuation, cutProfile,
@@ -86,7 +86,7 @@ public class AttenuationComputeOutputTemplateTest {
         AttenuationParameters attData = new AttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
-        scene.defaultCnossosParameters = attData;
+        scene.defaultParameters = attData;
         return scene;
     }
 

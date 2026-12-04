@@ -147,7 +147,7 @@ public class SceneWithEmissionTest {
     }
 
     private static AttenuationParameters createPeriodParameters(SceneWithEmission scene, FavourableProbability favourableProbability) {
-        AttenuationParameters parameters = new AttenuationParameters(scene.defaultCnossosParameters);
+        AttenuationParameters parameters = new AttenuationParameters(scene.defaultParameters);
         parameters.setHumidity(HUMIDITY);
         parameters.setTemperature(TEMPERATURE);
         parameters.setWindRose(favourableProbability);
@@ -432,7 +432,7 @@ public class SceneWithEmissionTest {
         scene.setComputeVerticalDiffraction(true);
         scene.maxSrcDist = 2000;
 
-        AttenuationParameters attData = scene.defaultCnossosParameters;
+        AttenuationParameters attData = scene.defaultParameters;
         attData.setHumidity(70);
         attData.setTemperature(10);
 
@@ -570,8 +570,8 @@ public class SceneWithEmissionTest {
 
         scene.maxSrcDist = 2000;
 
-        scene.defaultCnossosParameters.setHumidity(70);
-        scene.defaultCnossosParameters.setTemperature(10);
+        scene.defaultParameters.setHumidity(70);
+        scene.defaultParameters.setTemperature(10);
 
         PathFinder computeRays = new PathFinder(scene);
         computeRays.setThreadCount(1);
@@ -599,10 +599,10 @@ public class SceneWithEmissionTest {
         scene.setComputeVerticalDiffraction(false);
         scene.setReflexionOrder(0);
         scene.maxSrcDist = 500;
-        scene.defaultCnossosParameters.setHumidity(HUMIDITY);
-        scene.defaultCnossosParameters.setTemperature(TEMPERATURE);
-        scene.cnossosParametersPerPeriod.put("T0", createPeriodParameters(scene, new DiscreteFavourableProbability()));
-        scene.cnossosParametersPerPeriod.put("T1", createPeriodParameters(scene, new DiscreteFavourableProbability(0)));
+        scene.defaultParameters.setHumidity(HUMIDITY);
+        scene.defaultParameters.setTemperature(TEMPERATURE);
+        scene.attenuationParametersPerPeriod.put("T0", createPeriodParameters(scene, new DiscreteFavourableProbability()));
+        scene.attenuationParametersPerPeriod.put("T1", createPeriodParameters(scene, new DiscreteFavourableProbability(0)));
 
         scene.addSource(1L, factory.createPoint(new Coordinate(5, 0, 0.05)));
         scene.addSourceEmission(1L, "T0", createFlatSpectrum(builder, 120.0));
@@ -650,10 +650,10 @@ public class SceneWithEmissionTest {
         scene.setReflexionOrder(1);
         scene.maxSrcDist = 500;
         scene.maxRefDist = 500;
-        scene.defaultCnossosParameters.setHumidity(HUMIDITY);
-        scene.defaultCnossosParameters.setTemperature(TEMPERATURE);
-        scene.cnossosParametersPerPeriod.put("T0", createPeriodParameters(scene, new DiscreteFavourableProbability()));
-        scene.cnossosParametersPerPeriod.put("T1", createPeriodParameters(scene, new DiscreteFavourableProbability(0)));
+        scene.defaultParameters.setHumidity(HUMIDITY);
+        scene.defaultParameters.setTemperature(TEMPERATURE);
+        scene.attenuationParametersPerPeriod.put("T0", createPeriodParameters(scene, new DiscreteFavourableProbability()));
+        scene.attenuationParametersPerPeriod.put("T1", createPeriodParameters(scene, new DiscreteFavourableProbability(0)));
 
         scene.addSource(1L, factory.createPoint(new Coordinate(2.5, 8, 0.1)));
         scene.addSourceEmission(1L, "T0", createFlatSpectrum(profileBuilder, 120.0));
@@ -696,8 +696,8 @@ public class SceneWithEmissionTest {
         scene.maxSrcDist = 50.0;
         scene.setComputeHorizontalDiffraction(false);
         scene.setComputeVerticalDiffraction(false);
-        scene.defaultCnossosParameters.setHumidity(HUMIDITY);
-        scene.defaultCnossosParameters.setTemperature(TEMPERATURE);
+        scene.defaultParameters.setHumidity(HUMIDITY);
+        scene.defaultParameters.setTemperature(TEMPERATURE);
 
         AttenuationOutputMultiThread output = new AttenuationOutputMultiThread(scene);
         output.noiseMapDatabaseParameters.setExportRaysMethod(
@@ -798,8 +798,8 @@ public class SceneWithEmissionTest {
         scene.setReflexionOrder(0);
         scene.maxSrcDist = 800;
 
-        scene.defaultCnossosParameters.setHumidity(70);
-        scene.defaultCnossosParameters.setTemperature(15);
+        scene.defaultParameters.setHumidity(70);
+        scene.defaultParameters.setTemperature(15);
 
         AttenuationOutputMultiThread outPoints = new AttenuationOutputMultiThread(scene);
         outPoints.noiseMapDatabaseParameters.setMaximumError(0);

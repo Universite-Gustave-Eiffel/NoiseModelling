@@ -265,9 +265,9 @@ public class AttenuationOutputSingleThread implements CutPlaneVisitor {
         long sourcePk = source.sourcePk == -1 ? source.id : source.sourcePk;
         if(scene.wjSources.isEmpty()) {
             // No emission push only attenuation for each period
-            if(!scene.cnossosParametersPerPeriod.isEmpty()) {
+            if(!scene.attenuationParametersPerPeriod.isEmpty()) {
                 for (Map.Entry<String, AttenuationParameters> propagationParametersEntry :
-                        scene.cnossosParametersPerPeriod.entrySet()) {
+                        scene.attenuationParametersPerPeriod.entrySet()) {
                     strategy = processAndStoreAttenuation(cutProfile, propagationParametersEntry.getKey(),
                             new double[0], sourcePk);
                 }
@@ -282,7 +282,7 @@ public class AttenuationOutputSingleThread implements CutPlaneVisitor {
                 for (SceneWithEmission.PeriodEmission periodEmission : emissions) {
                     String period = periodEmission.period;
                     // look for specific atmospheric settings for this period
-                    if(scene.cnossosParametersPerPeriod.containsKey(period)) {
+                    if(scene.attenuationParametersPerPeriod.containsKey(period)) {
                         strategy = processAndStoreAttenuation(cutProfile, period, periodEmission.emission, sourcePk);
                     } else {
                         strategy = processAndStoreAttenuation(cutProfile, period, periodEmission.emission, sourcePk,
@@ -349,8 +349,8 @@ public class AttenuationOutputSingleThread implements CutPlaneVisitor {
                     for (SceneWithEmission.PeriodEmission periodEmission : emissions) {
                         // Use period-specific attenuation settings when available so the remaining-power
                         // budget matches the actual period being evaluated by the maxError algorithm.
-                        AttenuationParameters parameters = scene.cnossosParametersPerPeriod.getOrDefault(
-                                periodEmission.period, scene.defaultCnossosParameters);
+                        AttenuationParameters parameters = scene.attenuationParametersPerPeriod.getOrDefault(
+                                periodEmission.period, scene.defaultParameters);
                         double[] attenuationPerPeriod = attenuationByParameters.get(parameters);
                         if(attenuationPerPeriod == null) {
                             attenuationPerPeriod = minimalDirectFieldAttenuation(sourcePointInfo, receiver, parameters);

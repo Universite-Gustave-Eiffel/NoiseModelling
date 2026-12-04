@@ -480,9 +480,9 @@ public class NoiseMapByReceiverMakerTest {
             eveningSettings.setTemperature(18);
             AttenuationParameters nightSettings = new AttenuationParameters();
             nightSettings.setTemperature(16);
-            defaultTableLoader.cnossosParametersPerPeriod.put("D", daySettings);
-            defaultTableLoader.cnossosParametersPerPeriod.put("E", eveningSettings);
-            defaultTableLoader.cnossosParametersPerPeriod.put("N", nightSettings);
+            defaultTableLoader.attenuationParametersPerPeriod.put("D", daySettings);
+            defaultTableLoader.attenuationParametersPerPeriod.put("E", eveningSettings);
+            defaultTableLoader.attenuationParametersPerPeriod.put("N", nightSettings);
 
             noiseMapByReceiverMaker.run(connection, new EmptyProgressVisitor());
 
@@ -556,9 +556,9 @@ public class NoiseMapByReceiverMakerTest {
             eveningSettings.setTemperature(18);
             AttenuationParameters nightSettings = new AttenuationParameters();
             nightSettings.setTemperature(16);
-            defaultTableLoader.cnossosParametersPerPeriod.put("D", daySettings);
-            defaultTableLoader.cnossosParametersPerPeriod.put("E", eveningSettings);
-            defaultTableLoader.cnossosParametersPerPeriod.put("N", nightSettings);
+            defaultTableLoader.attenuationParametersPerPeriod.put("D", daySettings);
+            defaultTableLoader.attenuationParametersPerPeriod.put("E", eveningSettings);
+            defaultTableLoader.attenuationParametersPerPeriod.put("N", nightSettings);
 
             noiseMapByReceiverMaker.run(connection, new EmptyProgressVisitor());
 

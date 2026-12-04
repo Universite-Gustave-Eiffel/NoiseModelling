@@ -277,7 +277,7 @@ class MixedReflectionDiffractionPathTest {
 
         ProfileBuilder profileBuilder = new ProfileBuilder().finishFeeding();
         SceneWithAttenuation scene = new SceneWithAttenuation(profileBuilder);
-        scene.defaultCnossosParameters.setFrequencies(
+        scene.defaultParameters.setFrequencies(
                 List.of(1000), List.of(1000.0), List.of(0.0)
         );
         CnossosAttenuationOutput output = new CnossosAttenuationOutput(cutProfile);
