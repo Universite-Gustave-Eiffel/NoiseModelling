@@ -121,6 +121,76 @@ public class Orientation {
 
 
     /**
+     * Compute the orientation of a point source belonging to a line source. The user YAW, PITCH
+     * and ROLL are applied in the frame of the line segment instead of the world frame:
+     * <ul>
+     *     <li>YAW rotates the emission direction around the segment local up axis, a value of 0
+     *     keeps the direction of the segment and positive values turn clockwise;</li>
+     *     <li>PITCH rotates the emission direction around the segment lateral axis, a positive
+     *     value raises the direction;</li>
+     *     <li>ROLL is kept as the rotation around the emission direction.</li>
+     * </ul>
+     * @param segmentDirection Direction of the segment the point source lies on, not necessarily normalized
+     * @param userOrientation User provided yaw, pitch and roll
+     * @return The resulting orientation of the point source
+     */
+    public static Orientation fromSegmentDirection(Vector3D segmentDirection, Orientation userOrientation) {
+        Vector3D forward = segmentDirection.normalize();
+        if (forward.length() == 0) {
+            // Degenerate (zero length) segment, the direction is unknown
+            return new Orientation(userOrientation.yaw, userOrientation.pitch, userOrientation.roll);
+        }
+        Vector3D worldUp = new Vector3D(0, 0, 1);
+        Vector3D up;
+        if (Math.abs(forward.dot(worldUp)) > 0.999) {
+            // Vertical segment, use north as the local up reference
+            up = new Vector3D(0, 1, 0);
+        } else {
+            // Local up: most vertical direction perpendicular to the segment
+            up = cross(cross(forward, worldUp).normalize(), forward).normalize();
+        }
+        // Yaw is clockwise so that 0 points to the end of the segment
+        Vector3D direction = rotateAroundAxis(forward, up, Math.toRadians(-userOrientation.yaw));
+        // Recompute the lateral axis after the yaw so that pitch always raises the direction
+        Vector3D lateral = cross(direction, up);
+        if (lateral.length() < 1e-9) {
+            lateral = cross(direction, new Vector3D(0, 1, 0));
+        }
+        if (lateral.length() > 0) {
+            direction = rotateAroundAxis(direction, lateral.normalize(), Math.toRadians(userOrientation.pitch));
+        }
+        return fromVector(direction, userOrientation.roll);
+    }
+
+    private static Vector3D cross(Vector3D a, Vector3D b) {
+        return new Vector3D(
+                a.getY() * b.getZ() - a.getZ() * b.getY(),
+                a.getZ() * b.getX() - a.getX() * b.getZ(),
+                a.getX() * b.getY() - a.getY() * b.getX());
+    }
+
+    private static Vector3D rotateAroundAxis(Vector3D vector, Vector3D axis, double angle) {
+        double kx = axis.getX();
+        double ky = axis.getY();
+        double kz = axis.getZ();
+        double vx = vector.getX();
+        double vy = vector.getY();
+        double vz = vector.getZ();
+        double cos = Math.cos(angle);
+        double sin = Math.sin(angle);
+        double kDotV = kx * vx + ky * vy + kz * vz;
+        // Rodrigues' rotation formula: v cos + (k x v) sin + k (k . v) (1 - cos)
+        double cx = ky * vz - kz * vy;
+        double cy = kz * vx - kx * vz;
+        double cz = kx * vy - ky * vx;
+        return new Vector3D(
+                vx * cos + cx * sin + kx * kDotV * (1 - cos),
+                vy * cos + cy * sin + ky * kDotV * (1 - cos),
+                vz * cos + cz * sin + kz * kDotV * (1 - cos));
+    }
+
+
+    /**
      * Compare two orientations
      * @param o
      * @return

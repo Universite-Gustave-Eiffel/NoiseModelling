@@ -927,12 +927,9 @@ public class PathFinder {
                 Orientation orientation;
                 if(data.sourcesPk.size() > srcIndex && data.sourceOrientation.containsKey(data.sourcesPk.get(srcIndex))) {
                     // If the line source already provide an orientation then alter the line orientation
-                    orientation = data.sourceOrientation.get(data.sourcesPk.get(srcIndex));
-                    orientation = Orientation.fromVector(
-                            Orientation.rotate(new Orientation(orientation.yaw, orientation.pitch, 0),
-                                    v.normalize()), orientation.roll);
+                    orientation = Orientation.fromSegmentDirection(v, data.sourceOrientation.get(data.sourcesPk.get(srcIndex)));
                 } else {
-                    orientation = Orientation.fromVector(Orientation.rotate(new Orientation(0,0,0), v.normalize()), 0);
+                    orientation = Orientation.fromSegmentDirection(v, new Orientation(0, 0, 0));
                 }
                 long sourcePk = srcIndex;
                 if(srcIndex < data.sourcesPk.size()) {

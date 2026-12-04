@@ -196,6 +196,43 @@ public class TestPathFinder {
         }
     }
 
+    /**
+     * The user PITCH must also be applied on east-west lines. The previous world axis rotation
+     * left it unchanged because the segment was parallel to the pitch axis.
+     *
+     * @throws ParseException
+     */
+    @Test
+    public void TestLineSourceUserPitchOnEastLine() throws ParseException {
+        Scene scene = new ProfileBuilderDecorator(new ProfileBuilder().finishFeeding())
+                .addReceiver(50, 50, 4)
+                .build();
+        scene.addSource(1L, new WKTReader().read("LINESTRING (0 0 0.05, 100 0 0.05)"), new Orientation(0, 30, 0));
+        for (CutProfile cutProfile : computeCutProfiles(scene)) {
+            Orientation orientation = cutProfile.getSource().orientation;
+            assertEquals(90, orientation.yaw, 1e-6);
+            assertEquals(30, orientation.pitch, 1e-6);
+        }
+    }
+
+    /**
+     * The user PITCH must be applied for every horizontal heading, not only north-south lines.
+     *
+     * @throws ParseException
+     */
+    @Test
+    public void TestLineSourceUserPitchOnDiagonalLine() throws ParseException {
+        Scene scene = new ProfileBuilderDecorator(new ProfileBuilder().finishFeeding())
+                .addReceiver(50, 50, 4)
+                .build();
+        scene.addSource(1L, new WKTReader().read("LINESTRING (0 0 0.05, 100 100 0.05)"), new Orientation(0, 30, 0));
+        for (CutProfile cutProfile : computeCutProfiles(scene)) {
+            Orientation orientation = cutProfile.getSource().orientation;
+            assertEquals(45, orientation.yaw, 1e-6);
+            assertEquals(30, orientation.pitch, 1e-6);
+        }
+    }
+
     private static List<CutProfile> computeCutProfiles(Scene scene) {
         DefaultCutPlaneVisitor propDataOut = new DefaultCutPlaneVisitor(true);
         PathFinder computeRays = new PathFinder(scene);
