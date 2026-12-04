@@ -70,7 +70,14 @@ inputs = [
                 title : 'Keep source geometries without emission value',
                 description :'Do not delete source geometries that does not contain any emission value. Default to true, it reduce the computation time when evaluating the attenuation',
                 default: true, 
-                type: Boolean.class]
+                type: Boolean.class],
+        confTemperature         : [
+                name       : 'Temperature',
+                title      : 'Air temperature',
+                description: '&#127777; Air temperature (°C)',
+                default    : 20,
+                type       : Double.class
+        ]
 ]
 
 outputs = [
@@ -116,6 +123,7 @@ def exec(Connection connection, Map input) {
     if (input['keepNoEmissionGeoms']) {
         removeGeomsNoEmission = !input['keepNoEmissionGeoms']
     }
+    double temperature = input.getOrDefault("confTemperature",20.0) as Double
 
 
     // do it case-insensitive
@@ -134,6 +142,7 @@ def exec(Connection connection, Map input) {
     String primaryKeyColumnName = nameAndIndex.first()
 
     VehicleEmissionProcessData vehicleEmissionProcessData = new VehicleEmissionProcessData();
+    vehicleEmissionProcessData.setTemperature(temperature)
     vehicleEmissionProcessData.setDynamicEmissionTable(vehicles_table_name, sql, tableFormat)
 
     sql.execute("drop table if exists SOURCES_EMISSION_DUPLICATES;")
@@ -207,6 +216,11 @@ def exec(Connection connection, Map input) {
  */
 class VehicleEmissionProcessData {
 
+    double temperature = 20
+
+    void setTemperature(double temperature) {
+        this.temperature = temperature
+    }
 
     void setDynamicEmissionTable(String tablename, Sql sql, String tableFormat) throws SQLException {
 
@@ -293,7 +307,7 @@ class VehicleEmissionProcessData {
         int kk = 0
         for (f in list) {
             int acc = 0
-            String RoadSurface = "DEF"
+            String RoadSurface = "REF"
             boolean Stud = false
             String veh_type = "1"
             int acc_type = 1
@@ -307,6 +321,7 @@ class VehicleEmissionProcessData {
             }
 
             RoadVehicleCnossosvarParameters rsParameters = new RoadVehicleCnossosvarParameters(speed, acc, veh_type, acc_type, Stud, LwStd, VehId)
+            rsParameters.setTemperature(temperature)
             rsParameters.setRoadSurface(RoadSurface)
             rsParameters.setSlopePercentage(0)
             rsParameters.setFrequency(f)
