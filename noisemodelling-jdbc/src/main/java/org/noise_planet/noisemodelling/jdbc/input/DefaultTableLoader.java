@@ -60,7 +60,7 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
      * Define attenuation settings to apply for each period
      */
     public Map<String, AttenuationParameters> cnossosParametersPerPeriod = new HashMap<>();
-    public AttenuationParameters defaultParameters = new AttenuationParameters();
+    public AttenuationParameters defaultParameters;
 
     public static final int DEFAULT_FETCH_SIZE = 300;
     protected int fetchSize = DEFAULT_FETCH_SIZE;
@@ -92,6 +92,7 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
     @Override
     public void initialize(Connection connection, NoiseMapByReceiverMaker noiseMapByReceiverMaker) throws SQLException {
         this.noiseMapByReceiverMaker = noiseMapByReceiverMaker;
+        defaultParameters =  noiseMapByReceiverMaker.propagationModel.createAttenuationParameters();
         DBTypes dbType = DBUtils.getDBType(connection);
         SceneDatabaseInputSettings inputSettings = noiseMapByReceiverMaker.getSceneInputSettings();
         if(inputSettings.inputMode == SceneDatabaseInputSettings.INPUT_MODE.INPUT_MODE_GUESS) {
