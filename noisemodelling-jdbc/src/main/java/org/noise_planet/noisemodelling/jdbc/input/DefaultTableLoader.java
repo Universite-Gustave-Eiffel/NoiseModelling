@@ -8,6 +8,8 @@
  */
 package org.noise_planet.noisemodelling.jdbc.input;
 
+import org.h2.util.geometry.EWKTUtils;
+import org.h2.util.geometry.JTSUtils;
 import org.h2gis.functions.spatial.edit.ST_UpdateZ;
 import org.h2gis.utilities.*;
 import org.h2gis.utilities.dbtypes.DBTypes;
@@ -312,8 +314,8 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
         scene.reflexionOrder = noiseMapByReceiverMaker.getSoundReflectionOrder();
         scene.maxRefDist = maximumReflectionDistance;
         scene.maxSrcDist = maximumPropagationDistance;
-        scene.setCloseReceiverReflectionWallDistance(noiseMapByReceiverMaker.getCloseReceiverReflectionWallDistance());
         scene.lineSourceSpacingRatio = noiseMapByReceiverMaker.getSceneInputSettings().getLineSourceSpacingRatio();
+        scene.mirrorReceiverCapacity = noiseMapByReceiverMaker.getMirrorReceiverCapacity();
         scene.setComputeVerticalDiffraction(noiseMapByReceiverMaker.isComputeVerticalDiffraction());
         scene.setComputeHorizontalDiffraction(noiseMapByReceiverMaker.isComputeHorizontalDiffraction());
 
@@ -331,9 +333,18 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
         } else {
             throw new SQLException(String.format("Table %s missing primary key for receiver identification", receiverTableName));
         }
+        String reflectionIgnoreField = null;
+        for(String field : JDBCUtilities.getColumnNames(connection, receiverTableName)) {
+            if(field.equalsIgnoreCase("REFL_IGNOR")) {
+                reflectionIgnoreField = field;
+                break;
+            }
+        }
+        String reflectionIgnoreSelect = reflectionIgnoreField == null ? "" :
+                ", " + TableLocation.quoteIdentifier(reflectionIgnoreField, dbType);
         try (PreparedStatement st = connection.prepareStatement(
-                "SELECT " + TableLocation.quoteIdentifier(receiverGeomName, dbType ) + pkSelect + " FROM " +
-                        receiverTableName + " WHERE " +
+                "SELECT " + TableLocation.quoteIdentifier(receiverGeomName, dbType ) + pkSelect + reflectionIgnoreSelect +
+                        " FROM " + receiverTableName + " WHERE " +
                         TableLocation.quoteIdentifier(receiverGeomName, dbType) + " && ?::geometry")) {
             st.setObject(1, geometryFactory.toGeometry(cellEnvelope));
             try (SpatialResultSet rs = st.executeQuery().unwrap(SpatialResultSet.class)) {
@@ -355,7 +366,18 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
                         if(!noiseMapByReceiverMaker.isReceiversZIsAltitude()) {
                             pt = scene.profileBuilder.makeGeometryRelativeZToAbsolute(pt, true);
                         }
-                        scene.addReceiver(receiverPk, pt.getCoordinate(), rs);
+                        double reflectionIgnoreDistance = 0;
+                        if(reflectionIgnoreField != null) {
+                            reflectionIgnoreDistance = rs.getDouble(reflectionIgnoreField);
+                            if(rs.wasNull()) {
+                                reflectionIgnoreDistance = 0;
+                            }
+                        }
+                        if(reflectionIgnoreDistance > 2.0) {
+                            LOGGER.warn("REFL_IGNOR is set to {} m for receiver {}, which is unusually high. Many reflections may be ignored.",
+                                    reflectionIgnoreDistance, receiverPk);
+                        }
+                        scene.addReceiver(receiverPk, pt.getCoordinate(), reflectionIgnoreDistance);
                     }
                 }
             }
@@ -676,8 +698,13 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
                 }
                 // add corners of extended envelope to guaranty topography continuity in the simulation
                 cornerZCollector.expandEnvelope(fetchEnvelope.getDiameter());
-                for (Coordinate coordinate : cornerZCollector.getCorners()) {
-                    profileBuilder.addTopographicPoint(coordinate);
+                Coordinate[] corners = cornerZCollector.getCorners();
+                if (corners != null) {
+                    for (Coordinate coordinate : corners) {
+                        profileBuilder.addTopographicPoint(coordinate);
+                    }
+                } else {
+                    LOGGER.warn("No DEM points where found in the computation area {}", EWKTUtils.ewkb2ewkt(JTSUtils.geometry2ewkb(geometryFactory.toGeometry(fetchEnvelope))));
                 }
             }
         }

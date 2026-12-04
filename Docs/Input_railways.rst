@@ -32,8 +32,8 @@ Table definition
 * ``IDSECTION`` *
 	* Description: A section identifier (PRIMARY KEY)
 	* Type: Integer
-* ``NTRACK`` *
-	* Description: Number of tracks
+* ``NTRACK``
+	* Description: Number of tracks. Optional: when the column is absent, 2 tracks are assumed. If present, must be a positive integer; NULL is rejected.
 	* Type: Integer
 * ``TRACKSPD`` *
 	* Description: Maximum speed on the section *(in km/h)*
@@ -98,7 +98,7 @@ Table definition
 	* Description: A traffic identifier (PRIMARY KEY)
 	* Type: Integer
 * ``IDSECTION`` *
-	* Description: A section identifier, refering to ``RAIL_SECTIONS`` table
+	* Description: A section identifier, referring to ``RAIL_SECTIONS`` table
 	* Type: Integer
 * ``TRAINTYPE`` *
 	* Description: Type of vehicle, listed in the `RailwayTrainsets.json`_ file *(mainly for french SNCF)*

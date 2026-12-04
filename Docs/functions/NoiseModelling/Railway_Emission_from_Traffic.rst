@@ -24,7 +24,7 @@ Mandatory inputs
    
    * IDSECTION* : A section identifier (PRIMARY KEY) (INTEGER)
    
-   * NTRACK* : Number of tracks (INTEGER)
+   * NTRACK : Number of tracks (INTEGER). Optional: when the column is absent, two tracks are assumed. If present, it must be a positive integer; NULL is rejected.
    
    * TRACKSPD* : Maximum speed on the section (in km/h) (DOUBLE)
    
@@ -62,6 +62,13 @@ Mandatory inputs
 
 Optional inputs
 ~~~~~~~~~~~~~~~
+
+``octaveOutput`` — *Output table in octaves*
+   Generate the output table with emissions per octave band, not per third octave band.
+
+   Type: ``Boolean``
+
+   Default: ``false``
 
 ``railwayEmissionDataFile`` — *Railway emission data file*
    URL of the railway emission data file in CNOSSOS format (json). By default, the file provided with NoiseModelling is used.
