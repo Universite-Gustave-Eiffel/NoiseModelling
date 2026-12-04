@@ -19,4 +19,10 @@ public interface PropagationModelFactory {
      * @return PropagationModel object
      */
     PropagationModel createPropagationModel();
+
+    /**
+     * Factory method that returns AttenuationParameters objects
+     * @return AttenuationParameters object
+     */
+    AttenuationParameters createAttenuationParameters();
 }
