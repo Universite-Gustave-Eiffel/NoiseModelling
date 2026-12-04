@@ -319,7 +319,8 @@ public class RailWayLWIterator implements Iterator<RailWayLWGeom>, AutoCloseable
                     return completeRecord;
                 }
             }
-            // End of the result set: emit the pending record, even if no row was read in this call
+
+            // End of the result set: emit the pending record.
             RailWayLWGeom completeRecord = completeRecord(incompleteRecord);
             incompleteRecord.pk = -1;
             finished = true;

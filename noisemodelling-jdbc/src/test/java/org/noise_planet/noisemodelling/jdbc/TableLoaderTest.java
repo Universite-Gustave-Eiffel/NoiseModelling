@@ -728,6 +728,56 @@ public class TableLoaderTest {
     }
 
     @Test
+    public void testRailwayPlatformAndGsFallbacks() throws SQLException, IOException {
+        SHPRead.importTable(connection, TableLoaderTest.class.getResource("RailTrack.shp").getFile());
+        DBFRead.importTable(connection, TableLoaderTest.class.getResource("RailTrain.dbf").getFile());
+
+        connection.createStatement().execute("ALTER TABLE RAILTRACK ADD COLUMN PLATFORM VARCHAR");
+        connection.createStatement().execute("ALTER TABLE RAILTRACK ADD COLUMN GS DOUBLE");
+
+        connection.createStatement().execute("UPDATE RAILTRACK SET PLATFORM='SNCF', GS=NULL "
+                + "WHERE PK=(SELECT MIN(PK) FROM RAILTRACK)");
+        connection.createStatement().execute("UPDATE RAILTRACK SET PLATFORM='SNCF', GS=0.75 "
+                + "WHERE PK=(SELECT MAX(PK) FROM RAILTRACK)");
+
+        RailWayLWIterator iterator = new RailWayLWIterator(connection, "RAILTRACK", "RAILTRAIN");
+        boolean sawPlatformFallback = false;
+        boolean sawGsOverride = false;
+        while (iterator.hasNext()) {
+            RailWayLWGeom section = iterator.next();
+            if (section.getPlatform().g3 == 0.0 && section.getGs() == 0.0) {
+                sawPlatformFallback = true;
+            }
+            if (section.getGs() == 0.75) {
+                sawGsOverride = true;
+            }
+        }
+
+        assertTrue(sawPlatformFallback, "A null GS must fall back to the selected platform g3");
+        assertTrue(sawGsOverride, "A non-null GS must override the selected platform g3");
+
+        connection.createStatement().execute("UPDATE RAILTRACK SET PLATFORM=NULL, GS=NULL");
+        iterator = new RailWayLWIterator(connection, "RAILTRACK", "RAILTRAIN");
+        while (iterator.hasNext()) {
+            RailWayLWGeom section = iterator.next();
+            assertSame(RailwayPlatform.DEFAULT_PLATFORM, section.getPlatform());
+            assertEquals(RailwayPlatform.DEFAULT_PLATFORM.g3, section.getGs(), 0.001);
+        }
+    }
+
+    @Test
+    public void testRailwayRejectsUnknownPlatform() throws SQLException, IOException {
+        SHPRead.importTable(connection, TableLoaderTest.class.getResource("RailTrack.shp").getFile());
+        DBFRead.importTable(connection, TableLoaderTest.class.getResource("RailTrain.dbf").getFile());
+        connection.createStatement().execute("ALTER TABLE RAILTRACK ADD COLUMN PLATFORM VARCHAR");
+        connection.createStatement().execute("UPDATE RAILTRACK SET PLATFORM='UNKNOWN_PLATFORM'");
+
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> new RailWayLWIterator(connection, "RAILTRACK", "RAILTRAIN"));
+        assertTrue(exception.getMessage().contains("UNKNOWN_PLATFORM"));
+    }
+
+    @Test
     public void testRoadNoiseEmission() throws SQLException, IOException {
         try(Statement statement = connection.createStatement()) {
             statement.execute("CREATE TABLE IF NOT EXISTS TRAFFIC_TEST (PK SERIAL, LV_D REAL, LV_SPD_D REAL, HGV_D REAL, HGV_SPD_D REAL, PVMT VARCHAR);\n"
