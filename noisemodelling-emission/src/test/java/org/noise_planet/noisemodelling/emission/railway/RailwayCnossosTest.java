@@ -991,21 +991,26 @@ public class RailwayCnossosTest {
     @Test
     public void Test_Impact_Noise_Not_Below_Minimum_Speed() throws IOException {
         // Directive 2002/49/EC, Annex II, section 2.3.2: no impact noise in track sections with a speed below 50 km/h
-        // (30 km/h for trams and light metro); from 50 km/h the joints of NL_BB3_M2 raise the rolling noise.
+        // (30 km/h for trams and light metro); from the minimum speed the joints of NL_BB3_M2 raise the rolling noise.
         railwayCnossos.setVehicleDataFile("RailwayVehiclesCnossos.json");
         railwayCnossos.setTrainSetDataFile("RailwayTrainsets.json");
         railwayCnossos.setRailwayDataFile("RailwayEmissionCnossos.json");
-        for (double speed : new double[] {40, 80}) {
-            double[] plain = rolling("NL_CAT1", speed, "");
-            double[] jointed = rolling("NL_CAT1", speed, "NL_BB3_M2");
+        assertImpactNoise("NL_CAT1", 50, new double[] {40, 80});
+        assertImpactNoise("NL_CAT10", 30, new double[] {20, 40});
+    }
+
+    private void assertImpactNoise(String vehicle, double minimumSpeed, double[] speeds) throws IOException {
+        for (double speed : speeds) {
+            double[] plain = rolling(vehicle, speed, "");
+            double[] jointed = rolling(vehicle, speed, "NL_BB3_M2");
             double largest = 0;
             for (int idFreq = 0; idFreq < 24; idFreq++) {
                 largest = Math.max(largest, jointed[idFreq] - plain[idFreq]);
             }
-            if (speed < 50) {
-                assertEquals(0, largest, EPSILON_TEST1, "speed " + speed);
+            if (speed < minimumSpeed) {
+                assertEquals(0, largest, EPSILON_TEST1, vehicle + " speed " + speed);
             } else {
-                assertTrue(largest > 1, "speed " + speed);
+                assertTrue(largest > 1, vehicle + " speed " + speed);
             }
         }
     }
