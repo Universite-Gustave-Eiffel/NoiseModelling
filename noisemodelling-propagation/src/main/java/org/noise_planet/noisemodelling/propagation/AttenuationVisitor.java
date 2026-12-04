@@ -36,7 +36,7 @@ public class AttenuationVisitor implements CutPlaneVisitor {
         this.multiThreadParent = multiThreadParent;
         this.keepRays = multiThreadParent.exportPaths;
         // Create a PropagationModel instance
-        propagationModel = multiThreadParent.propagationModelFactory.create();
+        propagationModel = multiThreadParent.propagationModelFactory.createPropagationModel();
     }
 
     /**

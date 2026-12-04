@@ -11,7 +11,7 @@ public class CnossosPropagationModelFactory implements PropagationModelFactory {
      * Factory method that returns CnossosPropagationModel objects
      * @return PropagationModel object
      */
-    public PropagationModel create(){
+    public PropagationModel createPropagationModel(){
         return new CnossosPropagationModel();
     }
 }

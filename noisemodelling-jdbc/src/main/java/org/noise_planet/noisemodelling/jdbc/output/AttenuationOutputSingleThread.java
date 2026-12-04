@@ -328,7 +328,7 @@ public class AttenuationOutputSingleThread implements CutPlaneVisitor {
     @Override
     public void startReceiver(PathFinder.ReceiverPointInfo receiver, Collection<PathFinder.SourcePointInfo> sourceList) {
         // Create a PropagationModel instance
-        propagationModel = multiThread.propagationModelFactory.create();
+        propagationModel = multiThread.propagationModelFactory.createPropagationModel();
         // Quickly evaluate the maximum expected power level at receiver location
         // using all nearby sources maximum emission in reflective direct field
         if(dbSettings.isMaximumErrorPruningEnabled() && !multiThread.sceneWithEmission.wjSources.isEmpty()) {

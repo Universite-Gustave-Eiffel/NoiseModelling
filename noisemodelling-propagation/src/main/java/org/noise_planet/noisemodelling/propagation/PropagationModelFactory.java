@@ -18,5 +18,5 @@ public interface PropagationModelFactory {
      * Factory method that returns PropagationModel objects
      * @return PropagationModel object
      */
-    PropagationModel create();
+    PropagationModel createPropagationModel();
 }

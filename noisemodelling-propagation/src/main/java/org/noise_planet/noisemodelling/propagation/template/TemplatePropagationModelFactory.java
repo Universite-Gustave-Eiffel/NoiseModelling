@@ -12,7 +12,7 @@ public class TemplatePropagationModelFactory implements PropagationModelFactory 
      * Factory method that returns TemplatePropagationModel objects
      * @return PropagationModel object
      */
-    public PropagationModel create(){
+    public PropagationModel createPropagationModel(){
         return new TemplatePropagationModel();
     }
 }
