@@ -143,8 +143,12 @@ public class Orientation {
         Vector3D worldUp = new Vector3D(0, 0, 1);
         Vector3D up;
         if (Math.abs(forward.dot(worldUp)) > 0.999) {
-            // Vertical segment, use north as the local up reference
-            up = new Vector3D(0, 1, 0);
+            Vector3D north = new Vector3D(0, 1, 0);
+            double northProjection = forward.dot(north);
+            up = new Vector3D(
+                    north.getX() - northProjection * forward.getX(),
+                    north.getY() - northProjection * forward.getY(),
+                    north.getZ() - northProjection * forward.getZ()).normalize();
         } else {
             // Local up: most vertical direction perpendicular to the segment
             up = cross(cross(forward, worldUp).normalize(), forward).normalize();
