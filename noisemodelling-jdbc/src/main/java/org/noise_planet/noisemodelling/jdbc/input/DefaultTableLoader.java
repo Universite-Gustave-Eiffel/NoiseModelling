@@ -381,7 +381,7 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
                                 reflectionIgnoreDistance = 0;
                             }
                         }
-                        if(reflectionIgnoreDistance > 2.0) {
+                        if(reflectionIgnoreDistance > 2.5) {
                             int warningIndex = reflectionIgnoreWarningCount.incrementAndGet();
                             if(warningIndex <= MAX_REFLECTION_IGNORE_WARNINGS) {
                                 if(warningIndex == MAX_REFLECTION_IGNORE_WARNINGS) {
