@@ -125,6 +125,7 @@ public class AttenuationComputeOutputCnossosTest {
         // sceneWithAttenuation.sourceGs.put(-1L, 0.5);
 
         //Propagation process path data building
+        sceneWithAttenuation.defaultParameters = new CnossosAttenuationParameters();
         sceneWithAttenuation.defaultParameters.setHumidity(HUMIDITY);
         sceneWithAttenuation.defaultParameters.setTemperature(TEMPERATURE);
 
@@ -6057,7 +6058,7 @@ public class AttenuationComputeOutputCnossosTest {
         scene.reflexionOrder = 0;
 
         //Propagation process path data building
-        AttenuationParameters attData = new AttenuationParameters();
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
 
@@ -6109,9 +6110,10 @@ public class AttenuationComputeOutputCnossosTest {
         scene.reflexionOrder = 0;
 
         //Propagation process path data building
-        AttenuationParameters attData = new AttenuationParameters();
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
+        scene.defaultParameters = attData;
 
         //Out and computation settings
         AttenuationComputeOutput propDataOut = new AttenuationComputeOutput(true, true, scene);
@@ -6167,7 +6169,7 @@ public class AttenuationComputeOutputCnossosTest {
         scene.reflexionOrder = 0;
 
         //Propagation process path data building
-        AttenuationParameters attData = new AttenuationParameters();
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
 
@@ -6218,7 +6220,7 @@ public class AttenuationComputeOutputCnossosTest {
         scene.reflexionOrder = 0;
 
         //Propagation process path data building
-        AttenuationParameters attData = new AttenuationParameters();
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
 
@@ -6289,7 +6291,7 @@ public class AttenuationComputeOutputCnossosTest {
         scene.sourceCref.put(0L, 1.0);
         scene.bodyBarrierMaxReflectionOrder = nMax;
 
-        AttenuationParameters attData = new AttenuationParameters();
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
         scene.defaultParameters = attData;
@@ -6502,7 +6504,7 @@ public class AttenuationComputeOutputCnossosTest {
         scene.setComputeHorizontalDiffraction(false);
         scene.setComputeVerticalDiffraction(true);
 
-        AttenuationParameters attData = new AttenuationParameters();
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
         scene.defaultParameters = attData;
@@ -6594,7 +6596,7 @@ public class AttenuationComputeOutputCnossosTest {
         scene.setDefaultGroundAttenuation(0.0);
 
         //Propagation process path data building
-        AttenuationParameters attData = new AttenuationParameters();
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
         scene.defaultParameters = attData;
@@ -6636,9 +6638,10 @@ public class AttenuationComputeOutputCnossosTest {
         scene.reflexionOrder = 0;
 
         //Propagation process path data building
-        AttenuationParameters attData = new AttenuationParameters();
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
+        scene.defaultParameters = attData;
 
         //Out and computation settings
         AttenuationComputeOutput propDataOut = new AttenuationComputeOutput(true, true, scene);
@@ -6676,7 +6679,7 @@ public class AttenuationComputeOutputCnossosTest {
         scene.reflexionOrder = 0;
 
         //Propagation process path data building
-        AttenuationParameters attData = new AttenuationParameters();
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
 
@@ -6719,6 +6722,7 @@ public class AttenuationComputeOutputCnossosTest {
         receivers.add(Orientation.rotate(new Orientation(315, 0, 0), northReceiver)); // NE
         GeometryFactory gf = new GeometryFactory();
         SceneWithAttenuation scene = new SceneWithAttenuation(builder);
+        scene.defaultParameters = new CnossosAttenuationParameters();
         scene.addSource(gf.createPoint(new Coordinate(0, 0, 4)));
         scene.setDefaultGroundAttenuation(0.5);
         scene.setComputeHorizontalDiffraction(true);
@@ -6741,7 +6745,7 @@ public class AttenuationComputeOutputCnossosTest {
         for(int idReceiver : IntStream.range(0, receivers.size()).toArray()) {
             double[] favourableConditionDirections = windRoseTest[idReceiver];
             //Propagation process path data building
-            AttenuationParameters attData = scene.defaultParameters;
+            CnossosAttenuationParameters attData = (CnossosAttenuationParameters) scene.defaultParameters;
             attData.setHumidity(HUMIDITY);
             attData.setTemperature(TEMPERATURE);
             attData.setWindRose(new DiscreteFavourableProbability(favourableConditionDirections));
@@ -6772,6 +6776,7 @@ public class AttenuationComputeOutputCnossosTest {
         builder.finishFeeding();
 
         SceneWithAttenuation scene = new SceneWithAttenuation(builder);
+        scene.defaultParameters = new CnossosAttenuationParameters();
         scene.addSource(gf.createPoint(new Coordinate(0, 0, 1)));
         scene.setDefaultGroundAttenuation(0.5);
         scene.setComputeHorizontalDiffraction(true);
@@ -6850,7 +6855,7 @@ public class AttenuationComputeOutputCnossosTest {
         scene.setComputeHorizontalDiffraction(true);
         scene.setComputeVerticalDiffraction(true);
 
-        AttenuationParameters attData = new AttenuationParameters();
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
         scene.defaultParameters = attData;
@@ -6994,7 +6999,7 @@ public class AttenuationComputeOutputCnossosTest {
         scene.setComputeHorizontalDiffraction(true);
         scene.setComputeVerticalDiffraction(true);
 
-        AttenuationParameters attData = new AttenuationParameters();
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
         scene.defaultParameters = attData;
@@ -7221,7 +7226,7 @@ public class AttenuationComputeOutputCnossosTest {
         scene.setComputeHorizontalDiffraction(false);
         scene.setComputeVerticalDiffraction(false);
 
-        AttenuationParameters attData = new AttenuationParameters();
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
         scene.defaultParameters = attData;
@@ -7329,7 +7334,7 @@ public class AttenuationComputeOutputCnossosTest {
         scene.setComputeHorizontalDiffraction(false);
         scene.setComputeVerticalDiffraction(false);
 
-        AttenuationParameters attData = new AttenuationParameters();
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
         scene.defaultParameters = attData;
@@ -7486,7 +7491,7 @@ public class AttenuationComputeOutputCnossosTest {
         }
         double[] windRose = new double[sectorCount];
         windRose[roseIndex] = 1.0;
-        AttenuationParameters attData = scene.defaultParameters;
+        CnossosAttenuationParameters attData = (CnossosAttenuationParameters) scene.defaultParameters;
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
         attData.setWindRose(new DiscreteFavourableProbability(windRose));
@@ -7521,6 +7526,7 @@ public class AttenuationComputeOutputCnossosTest {
                 .finishFeeding();
         GeometryFactory gf = new GeometryFactory();
         SceneWithAttenuation scene = new SceneWithAttenuation(builder);
+        scene.defaultParameters = new CnossosAttenuationParameters();
         scene.addSource(gf.createPoint(new Coordinate(0, 0, 1)));
         scene.addReceiver(new Coordinate(0, 100, 1.5));
         scene.setDefaultGroundAttenuation(0.5);

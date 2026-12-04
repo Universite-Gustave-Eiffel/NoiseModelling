@@ -74,7 +74,7 @@ public class AttenuationCnossos {
      * @return list double with the values of AGround
      */
     public static double[] getAGroundCore(CnossosPath cnossosPath, SegmentPath segmentPath,
-                                          CnossosAttenuationOutput attenuationOutput, AttenuationParameters data) {
+                                          CnossosAttenuationOutput attenuationOutput, CnossosAttenuationParameters data) {
 
         double[] aGround = new double[data.getFrequencies().size()];
         double aGroundMin;
@@ -165,7 +165,7 @@ public class AttenuationCnossos {
      * @return list double with the values of AGround
      */
     private static double[] aGround(SegmentPath segmentPath, CnossosPath cnossosPath,
-                                    CnossosAttenuationOutput attenuationOutput, AttenuationParameters data) {
+                                    CnossosAttenuationOutput attenuationOutput, CnossosAttenuationParameters data) {
         // Here there is a debate weather the condition isgDisc should be used or not
         // In Directive 2015-2019, isgDisc == true because the term – 3(1 – Gm) takes into account the fact that when the source and the receiver are far apart, the first reflection source side is no longer on the platform but on natural land.
         if (!(segmentPath.gPath == 0 && data.isgDisc())) {
@@ -256,7 +256,7 @@ public class AttenuationCnossos {
      * @return array of double with the values of ABoundary
      */
     public static double[] aBoundary(CnossosPath path, CnossosAttenuationOutput attenuationOutput,
-                                     AttenuationParameters data) {
+                                     CnossosAttenuationParameters data) {
         double[] aGround = new double[data.getFrequencies().size()];
         double[] aDif = new double[data.getFrequencies().size()];
         List<PointPath> diffPts = path.getPointList().stream().
@@ -383,7 +383,7 @@ public class AttenuationCnossos {
      * @return the value of ADiv
      */
     private static double aDif(CnossosPath cnossosPath, CnossosAttenuationOutput attenuationOutput,
-                               AttenuationParameters data, int frequencyIndex, PointPath.POINT_TYPE type) {
+                               CnossosAttenuationParameters data, int frequencyIndex, PointPath.POINT_TYPE type) {
         SegmentPath first = cnossosPath.getSegmentList().getFirst();
         SegmentPath last = cnossosPath.getSegmentList().getLast();
 
@@ -483,7 +483,7 @@ public class AttenuationCnossos {
      * @param idFreq Frequency index
      * @return a double list of the value of CfK
      */
-    private static double[] computeCfKValues(CnossosPath cnossosPath, SegmentPath path, AttenuationParameters data, int idFreq) {
+    private static double[] computeCfKValues(CnossosPath cnossosPath, SegmentPath path, CnossosAttenuationParameters data, int idFreq) {
         return computeCfKValues(cnossosPath, path, data, idFreq, false);
     }
 
@@ -497,7 +497,7 @@ public class AttenuationCnossos {
      * @return Cfk value
      */
     private static double[] computeCfKValues(CnossosPath cnossosPath, SegmentPath path,
-                                             AttenuationParameters data, int idFreq, boolean forceGPath) {
+                                             CnossosAttenuationParameters data, int idFreq, boolean forceGPath) {
         int fm = data.getFrequencies().get(idFreq);
         double c = data.getCelerity();
         double dp = path.dp;
@@ -520,7 +520,8 @@ public class AttenuationCnossos {
      * @param idFreq Frequency index
      * @return homogeneous ground Attenuation in db
      */
-    public static double aGroundH(CnossosPath cnossosPath, SegmentPath path, CnossosAttenuationOutput attenuationOutput, AttenuationParameters data, int idFreq) {
+    public static double aGroundH(CnossosPath cnossosPath, SegmentPath path, CnossosAttenuationOutput attenuationOutput,
+                                  CnossosAttenuationParameters data, int idFreq) {
         return aGroundH(cnossosPath, path, attenuationOutput, data, idFreq, false);
     }
 
@@ -534,7 +535,8 @@ public class AttenuationCnossos {
      * @param forceGPath true to force GPath
      * @return homogeneous ground Attenuation in db
      */
-    public static double aGroundH(CnossosPath cnossosPath, SegmentPath path, CnossosAttenuationOutput attenuationOutput,AttenuationParameters data, int idFreq, boolean forceGPath) {
+    public static double aGroundH(CnossosPath cnossosPath, SegmentPath path, CnossosAttenuationOutput attenuationOutput,
+                                  CnossosAttenuationParameters data, int idFreq, boolean forceGPath) {
         double[] values = computeCfKValues(cnossosPath, path, data, idFreq, forceGPath);
         double cf = values[0];
         double k = values[1];
@@ -558,7 +560,8 @@ public class AttenuationCnossos {
     }
 
     //Todo check if the favourable testform should be use instead
-    public static double aGroundF(CnossosPath cnossosPath, SegmentPath path, CnossosAttenuationOutput attenuationOutput, AttenuationParameters data, int idFreq) {
+    public static double aGroundF(CnossosPath cnossosPath, SegmentPath path, CnossosAttenuationOutput attenuationOutput,
+                                  CnossosAttenuationParameters data, int idFreq) {
         return aGroundF(cnossosPath, path, attenuationOutput, data, idFreq, false);
     }
 
@@ -572,7 +575,8 @@ public class AttenuationCnossos {
      * @param forceGPath true to force GPath
      * @return favourable ground Attenuation in db
      */
-    public static double aGroundF(CnossosPath cnossosPath, SegmentPath path, CnossosAttenuationOutput attenuationOutput, AttenuationParameters data, int idFreq, boolean forceGPath) {
+    public static double aGroundF(CnossosPath cnossosPath, SegmentPath path, CnossosAttenuationOutput attenuationOutput,
+                                  CnossosAttenuationParameters data, int idFreq, boolean forceGPath) {
         double[] values = computeCfKValues(cnossosPath, path, data, idFreq);
         double cf = values[0];
         double k = values[1];
@@ -606,7 +610,7 @@ public class AttenuationCnossos {
      */
     public static void computeCnossosAttenuation(SceneWithAttenuation scene,
                                                  CnossosAttenuationOutput attenuationOutput, boolean exportAttenuationMatrix) {
-        AttenuationParameters data = scene.defaultParameters;
+        CnossosAttenuationParameters data = (CnossosAttenuationParameters) scene.defaultParameters;
         CnossosPath cnossosPath = attenuationOutput.propagationPath;
         // cache frequencies
         double[] frequencies = new double[0];
