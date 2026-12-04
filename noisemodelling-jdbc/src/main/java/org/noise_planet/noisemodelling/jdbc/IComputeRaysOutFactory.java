@@ -3,7 +3,7 @@ package org.noise_planet.noisemodelling.jdbc;
 import org.h2gis.api.ProgressVisitor;
 import org.noise_planet.noisemodelling.jdbc.input.SceneWithEmission;
 import org.noise_planet.noisemodelling.pathfinder.CutPlaneVisitorFactory;
-import org.noise_planet.noisemodelling.propagation.PropagationModelCreator;
+import org.noise_planet.noisemodelling.propagation.PropagationModelFactory;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -41,8 +41,8 @@ public interface IComputeRaysOutFactory {
      * of the path finding.
      *
      * @param cellData the scene data for the current computation cell
-     * @param propagationModelCreator the propagation model to be used
+     * @param propagationModelFactory the propagation model to be used
      * @return an object that computes paths out for noise map computation.
      */
-    CutPlaneVisitorFactory create(SceneWithEmission cellData, PropagationModelCreator propagationModelCreator);
+    CutPlaneVisitorFactory create(SceneWithEmission cellData, PropagationModelFactory propagationModelFactory);
 }

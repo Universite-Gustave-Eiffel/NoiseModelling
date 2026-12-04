@@ -41,7 +41,7 @@ import org.noise_planet.noisemodelling.pathfinder.profilebuilder.GroundAbsorptio
 import org.noise_planet.noisemodelling.pathfinder.utils.geometry.Orientation;
 import org.noise_planet.noisemodelling.propagation.cnossos.CnossosAttenuationOutput;
 import org.noise_planet.noisemodelling.propagation.cnossos.PointPath;
-import org.noise_planet.noisemodelling.propagation.template.TemplatePropagationModelCreator;
+import org.noise_planet.noisemodelling.propagation.template.TemplatePropagationModelFactory;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -51,7 +51,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.*;
-import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.noise_planet.noisemodelling.jdbc.Utils.getRunScriptRes;
@@ -1127,7 +1126,7 @@ public class NoiseMapByReceiverMakerTest {
             // create the noise map computation object
             NoiseMapByReceiverMaker noiseMapByReceiverMaker = new NoiseMapByReceiverMaker("BUILDINGS",
                     "ROADS_GEOM", "RECEIVERS");
-            noiseMapByReceiverMaker.setPropagationModel(new TemplatePropagationModelCreator());
+            noiseMapByReceiverMaker.setPropagationModel(new TemplatePropagationModelFactory());
             noiseMapByReceiverMaker.setComputeHorizontalDiffraction(false);
             noiseMapByReceiverMaker.setComputeVerticalDiffraction(true);
             noiseMapByReceiverMaker.setSoundReflectionOrder(1);

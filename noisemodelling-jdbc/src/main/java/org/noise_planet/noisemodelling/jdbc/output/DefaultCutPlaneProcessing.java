@@ -11,7 +11,7 @@ import org.noise_planet.noisemodelling.pathfinder.utils.profiler.JVMMemoryMetric
 import org.noise_planet.noisemodelling.pathfinder.utils.profiler.ProfilerThread;
 import org.noise_planet.noisemodelling.pathfinder.utils.profiler.ProgressMetric;
 import org.noise_planet.noisemodelling.pathfinder.utils.profiler.ReceiverStatsMetric;
-import org.noise_planet.noisemodelling.propagation.PropagationModelCreator;
+import org.noise_planet.noisemodelling.propagation.PropagationModelFactory;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -55,12 +55,12 @@ public class DefaultCutPlaneProcessing implements IComputeRaysOutFactory {
      * time periods
      *
      * @param scene the scene data for the current computation thread.
-     * @param propagationModelCreator the propagation model to be used
+     * @param propagationModelFactory the propagation model to be used
      * @return A new instance of IComputePathsOut initialized with the provided parameters.
      */
     @Override
-    public CutPlaneVisitorFactory create(SceneWithEmission scene, PropagationModelCreator propagationModelCreator) {
-        return new AttenuationOutputMultiThread(scene, propagationModelCreator, resultsCache, noiseMapDatabaseParameters, exitWhenDone, aborted);
+    public CutPlaneVisitorFactory create(SceneWithEmission scene, PropagationModelFactory propagationModelFactory) {
+        return new AttenuationOutputMultiThread(scene, propagationModelFactory, resultsCache, noiseMapDatabaseParameters, exitWhenDone, aborted);
     }
 
     @Override

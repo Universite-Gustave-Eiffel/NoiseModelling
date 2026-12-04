@@ -9,7 +9,7 @@ import org.noise_planet.noisemodelling.pathfinder.PathFinder;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutProfile;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.ProfileBuilder;
 import org.noise_planet.noisemodelling.propagation.template.TemplatePropagationModel;
-import org.noise_planet.noisemodelling.propagation.template.TemplatePropagationModelCreator;
+import org.noise_planet.noisemodelling.propagation.template.TemplatePropagationModelFactory;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -98,7 +98,7 @@ public class AttenuationComputeOutputTemplateTest {
         SceneWithAttenuation scene = buildScene();
         AttenuationComputeOutput attenuationManager = new AttenuationComputeOutput(true,
                 true, scene);
-        attenuationManager.setPropagationModelCreator(new TemplatePropagationModelCreator());
+        attenuationManager.setPropagationModelCreator(new TemplatePropagationModelFactory());
         PathFinder pathFinder = new PathFinder(scene);
         pathFinder.setThreadCount(1);
         pathFinder.run(attenuationManager);
