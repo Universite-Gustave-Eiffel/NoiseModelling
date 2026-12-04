@@ -923,7 +923,7 @@ public class PathFinder {
             if (pt.distance(receiverCoord) < data.maxSrcDist) {
                 // use the orientation of the line source segment the point lies on
                 int segmentIndex = ptsSegment.get(ptIndex);
-                Vector3D v = new Vector3D(source.getCoordinateN(segmentIndex), source.getCoordinateN(segmentIndex + 1));
+                Vector3D v = lineSegmentDirection(source, segmentIndex);
                 Orientation orientation;
                 if(data.sourcesPk.size() > srcIndex && data.sourceOrientation.containsKey(data.sourcesPk.get(srcIndex))) {
                     // If the line source already provide an orientation then alter the line orientation
@@ -938,6 +938,35 @@ public class PathFinder {
                 sourceList.add(new SourcePointInfo(srcIndex, sourcePk, pt, li, orientation));
             }
         }
+    }
+
+    /**
+     * Direction of the line segment starting at the provided index. When the segment has a zero
+     * length the closest non zero length segment is used so the heading is never arbitrary.
+     * @param source Line source geometry
+     * @param segmentIndex Index of the segment
+     * @return Direction of the segment
+     */
+    static Vector3D lineSegmentDirection(LineString source, int segmentIndex) {
+        int segmentCount = source.getNumPoints() - 1;
+        Vector3D direction = new Vector3D(source.getCoordinateN(segmentIndex), source.getCoordinateN(segmentIndex + 1));
+        if (direction.length() > 1e-9) {
+            return direction;
+        }
+        for (int i = segmentIndex + 1; i < segmentCount; i++) {
+            direction = new Vector3D(source.getCoordinateN(i), source.getCoordinateN(i + 1));
+            if (direction.length() > 1e-9) {
+                return direction;
+            }
+        }
+        for (int i = segmentIndex - 1; i >= 0; i--) {
+            direction = new Vector3D(source.getCoordinateN(i), source.getCoordinateN(i + 1));
+            if (direction.length() > 1e-9) {
+                return direction;
+            }
+        }
+        // Fully degenerate geometry
+        return new Vector3D(0, 1, 0);
     }
 
     public enum ComputationSide {LEFT, RIGHT}

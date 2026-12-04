@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.locationtech.jts.geom.*;
 import org.locationtech.jts.io.ParseException;
 import org.locationtech.jts.io.WKTReader;
+import org.locationtech.jts.math.Vector3D;
 import org.noise_planet.noisemodelling.pathfinder.path.Scene;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.*;
 import org.noise_planet.noisemodelling.pathfinder.utils.geometry.JTSUtility;
@@ -231,6 +232,45 @@ public class TestPathFinder {
             assertEquals(45, orientation.yaw, 1e-6);
             assertEquals(30, orientation.pitch, 1e-6);
         }
+    }
+
+    /**
+     * A degenerate segment must not produce an arbitrary heading.
+     */
+    @Test
+    public void TestOrientationFromDegenerateSegment() {
+        Orientation orientation = Orientation.fromSegmentDirection(new Vector3D(0, 0, 0), new Orientation(10, 20, 30));
+        assertEquals(10, orientation.yaw, 1e-6);
+        assertEquals(20, orientation.pitch, 1e-6);
+        assertEquals(30, orientation.roll, 1e-6);
+    }
+
+    /**
+     * A line source with duplicated coordinates must keep a well defined heading.
+     *
+     * @throws ParseException
+     */
+    @Test
+    public void TestLineSegmentDirectionWithDuplicateCoordinates() throws ParseException {
+        LineString line = (LineString) new WKTReader().read("LINESTRING (0 0 0, 0 0 0, 100 0 0)");
+        Vector3D direction = PathFinder.lineSegmentDirection(line, 0);
+        assertEquals(100, direction.getX(), 1e-6);
+        assertEquals(0, direction.getY(), 1e-6);
+        assertEquals(0, direction.getZ(), 1e-6);
+    }
+
+    /**
+     * A fully degenerate line source falls back to a fixed heading.
+     *
+     * @throws ParseException
+     */
+    @Test
+    public void TestLineSegmentDirectionOnFullyDegenerateLine() throws ParseException {
+        LineString line = (LineString) new WKTReader().read("LINESTRING (5 5 10, 5 5 10)");
+        Vector3D direction = PathFinder.lineSegmentDirection(line, 0);
+        assertEquals(0, direction.getX(), 1e-6);
+        assertEquals(1, direction.getY(), 1e-6);
+        assertEquals(0, direction.getZ(), 1e-6);
     }
 
     private static List<CutProfile> computeCutProfiles(Scene scene) {
