@@ -763,6 +763,9 @@ public class AttenuationCnossos {
                                 deltaL[idfreq] += dBToW(deltaGeo[i][0] + deltaDif[i][0]
                                         + deltaAbs[i][0] + deltaRef[i][0] + deltaRetroDif[i]);
                             }
+                        } else {
+                            // Absorbing screen in this band: no correction (0 dB)
+                            deltaL[idfreq] = dBToW(0);
                         }
                     }
                     deltaBodyScreen = wToDb(deltaL);

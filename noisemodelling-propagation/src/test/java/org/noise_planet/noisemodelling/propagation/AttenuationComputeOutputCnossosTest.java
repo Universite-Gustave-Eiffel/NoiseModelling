@@ -7634,6 +7634,61 @@ public class AttenuationComputeOutputCnossosTest {
         assertArrayEquals(expected, actual, 0.01);
     }
 
+    /**
+     * Train-barrier correction with an absorbing screen in some bands (alpha_wall >= 0.8): those bands get no
+     * correction (0 dB) and the others are computed as usual. The screen is 8 m from the track with its top 2 m above
+     * the railhead, so the path enters the correction (dB &lt; 5 hB).
+     */
+    @Test
+    public void testBodyBarrierAbsorbingBandsGetNoCorrection() {
+        final double hRail = 0.18;
+        GeometryFactory f = new GeometryFactory();
+        List<Double> alphas = Arrays.asList(0.0, 0.0, 0.0, 0.0, 0.9, 0.9, 0.9, 0.9);
+        ProfileBuilder profileBuilder = new ProfileBuilder();
+        profileBuilder.addWall(new Coordinate[]{
+                new Coordinate(8, -100, hRail + 2.0),
+                new Coordinate(8, 100, hRail + 2.0)
+        }, alphas, 1).finishFeeding();
+
+        SceneWithAttenuation scene = new SceneWithAttenuation(profileBuilder);
+        scene.addSource(0L, f.createPoint(new Coordinate(0, 0, hRail + 0.5)));
+        scene.addReceiver(new Coordinate(33, 0, 4.0));
+        scene.defaultGroundAttenuation = 1.0;
+        scene.reflexionOrder = 0;
+        scene.maxSrcDist = 1000;
+        scene.setComputeHorizontalDiffraction(false);
+        scene.setComputeVerticalDiffraction(true);
+        scene.sourceCref.put(0L, 1.0);
+        scene.sourceHRail.put(0L, hRail);
+        scene.bodyBarrierMaxReflectionOrder = 3;
+        AttenuationParameters attData = new AttenuationParameters();
+        attData.setHumidity(HUMIDITY);
+        attData.setTemperature(TEMPERATURE);
+        scene.defaultCnossosParameters = attData;
+
+        AttenuationComputeOutput out = new AttenuationComputeOutput(true, true, scene);
+        PathFinder finder = new PathFinder(scene);
+        finder.setThreadCount(1);
+        finder.run(out);
+        double[] actual = null;
+        for (AttenuationOutput o : out.getAttenuationOutputs()) {
+            if (o instanceof CnossosAttenuationOutput && ((CnossosAttenuationOutput) o).deltaBodyScreen.length > 0) {
+                actual = ((CnossosAttenuationOutput) o).deltaBodyScreen;
+                break;
+            }
+        }
+        assertNotNull(actual);
+        LOGGER.info("deltaBodyScreen with absorbing bands: {}", Arrays.toString(actual));
+        for (int k = 0; k < actual.length; k++) {
+            assertTrue(Double.isFinite(actual[k]), "band " + k + " is finite");
+            if (alphas.get(k) >= 0.8) {
+                assertEquals(0.0, actual[k], 1e-9, "absorbing band " + k + " gets no correction");
+            } else {
+                assertTrue(actual[k] > 0, "reflecting band " + k + " gets a correction");
+            }
+        }
+    }
+
     private static double bodyScreenD(double lambda, double delta) {
         double t = 40.0 / lambda * delta;
         return t >= -2 ? 10 * Math.log10(3 + t) : 0;
