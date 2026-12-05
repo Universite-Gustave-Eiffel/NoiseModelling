@@ -7545,4 +7545,152 @@ public class AttenuationComputeOutputCnossosTest {
                 "Favourable probability along the source->receiver direction (%.2f dB) should be higher than along the first reflection direction (%.2f dB)",
                 sourceReceiverLevel, reflectionLevel));
     }
+
+    /**
+     * Train-barrier correction (CNOSSOS-EU 2021/1226 §2.5.6, eq. 2.5.39 to 2.5.48): the heights h_s, h_B and h_R are
+     * measured from the railhead. A rail source line as written by EmissionTableGenerator is already at
+     * hRail + h_s above the ground (source A: 0.18 + 0.5 m), so the railhead is the ground under the source plus hRail,
+     * not the source plus hRail.
+     * <p>
+     * Flat ground at z=0, railhead at hRail=0.18 m, source A at 0.5 m above the railhead (z=0.68), a reflecting screen
+     * 4 m from the track whose top is 2 m above the railhead (z=2.18), a receiver 25 m behind it at z=4.
+     * The expected correction is computed here from the method text in the railhead frame.
+     */
+    @Test
+    public void testBodyBarrierHeightsFromRailhead() {
+        final double hRail = 0.18;
+        final double hs = 0.5;       // source A above the railhead
+        final double dB = 4.0;       // track to screen
+        final double hB = 2.0;       // screen top above the railhead
+        final double dr = 29.0;      // track to receiver (dB + dR)
+        final double zR = 4.0;       // receiver altitude
+        final int nMax = 3;
+        GeometryFactory f = new GeometryFactory();
+        List<Double> alphas = Arrays.asList(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+        ProfileBuilder profileBuilder = new ProfileBuilder();
+        profileBuilder.addWall(new Coordinate[]{
+                new Coordinate(dB, -100, hRail + hB),
+                new Coordinate(dB, 100, hRail + hB)
+        }, alphas, 1).finishFeeding();
+
+        SceneWithAttenuation scene = new SceneWithAttenuation(profileBuilder);
+        scene.addSource(0L, f.createPoint(new Coordinate(0, 0, hRail + hs)));
+        scene.addReceiver(new Coordinate(dr, 0, zR));
+        scene.defaultGroundAttenuation = 1.0;
+        scene.reflexionOrder = 0;
+        scene.maxSrcDist = 1000;
+        scene.setComputeHorizontalDiffraction(false);
+        scene.setComputeVerticalDiffraction(true);
+        scene.sourceCref.put(0L, 1.0);
+        scene.sourceHRail.put(0L, hRail);
+        scene.bodyBarrierMaxReflectionOrder = nMax;
+        AttenuationParameters attData = new AttenuationParameters();
+        attData.setHumidity(HUMIDITY);
+        attData.setTemperature(TEMPERATURE);
+        scene.defaultCnossosParameters = attData;
+
+        AttenuationComputeOutput out = new AttenuationComputeOutput(true, true, scene);
+        PathFinder finder = new PathFinder(scene);
+        finder.setThreadCount(1);
+        finder.run(out);
+        double[] actual = null;
+        for (AttenuationOutput o : out.getAttenuationOutputs()) {
+            if (o instanceof CnossosAttenuationOutput && ((CnossosAttenuationOutput) o).deltaBodyScreen.length > 0) {
+                actual = ((CnossosAttenuationOutput) o).deltaBodyScreen;
+                break;
+            }
+        }
+        assertNotNull(actual);
+
+        // Eq. 2.5.39 to 2.5.48, railhead frame (h = 0 at the railhead), source line at d = 0 as in the code
+        List<Integer> frequencies = attData.getFrequencies();
+        double hR = zR - hRail;
+        double[] expected = new double[frequencies.size()];
+        for (int k = 0; k < frequencies.size(); k++) {
+            double lambda = 340.0 / frequencies.get(k);
+            Coordinate b = new Coordinate(dB, hB);
+            Coordinate r = new Coordinate(dr, hR);
+            double r0 = 0, d0 = 0, sum = 0;
+            for (int n = 0; n <= nMax; n++) {
+                double dn = -2.0 * n * dB;
+                Coordinate sn = new Coordinate(dn, hs);
+                double rn = sn.distance(r);                                              // (2.5.41)
+                double dif = bodyScreenD(lambda, sn.distance(b) + b.distance(r) - sn.distance(r)); // (2.5.43), (2.5.21)
+                if (n == 0) { r0 = rn; d0 = dif; }
+                double retro = 0;
+                for (int i = 1; i <= n; i++) {
+                    Coordinate pi = new Coordinate(-(2.0 * i - 1) * dB, hB);
+                    Coordinate rp = new Coordinate(dr, Math.max(hR, hB * (dr - dn) / (dB - dn))); // (2.5.47), (2.5.48)
+                    retro += bodyScreenD(lambda, -(sn.distance(pi) + pi.distance(rp) - sn.distance(rp)));
+                }
+                // alpha = 0 and Cref = 1: Delta L_abs,n = Delta L_ref,n = 0
+                double dLn = 20 * Math.log10(r0 / rn) + (d0 - dif) - retro;              // (2.5.40), (2.5.42), (2.5.46)
+                sum += Math.pow(10, dLn / 10);
+            }
+            expected[k] = 10 * Math.log10(sum);                                          // (2.5.39)
+        }
+        LOGGER.info("deltaBodyScreen expected (railhead at ground + hRail): {}", Arrays.toString(expected));
+        LOGGER.info("deltaBodyScreen actual: {}", Arrays.toString(actual));
+        assertArrayEquals(expected, actual, 0.01);
+    }
+
+    /**
+     * Train-barrier correction with an absorbing screen in some bands (alpha_wall >= 0.8): those bands get no
+     * correction (0 dB) and the others are computed as usual. The screen is 8 m from the track with its top 2 m above
+     * the railhead, so the path enters the correction (dB &lt; 5 hB).
+     */
+    @Test
+    public void testBodyBarrierAbsorbingBandsGetNoCorrection() {
+        final double hRail = 0.18;
+        GeometryFactory f = new GeometryFactory();
+        List<Double> alphas = Arrays.asList(0.0, 0.0, 0.0, 0.0, 0.9, 0.9, 0.9, 0.9);
+        ProfileBuilder profileBuilder = new ProfileBuilder();
+        profileBuilder.addWall(new Coordinate[]{
+                new Coordinate(8, -100, hRail + 2.0),
+                new Coordinate(8, 100, hRail + 2.0)
+        }, alphas, 1).finishFeeding();
+
+        SceneWithAttenuation scene = new SceneWithAttenuation(profileBuilder);
+        scene.addSource(0L, f.createPoint(new Coordinate(0, 0, hRail + 0.5)));
+        scene.addReceiver(new Coordinate(33, 0, 4.0));
+        scene.defaultGroundAttenuation = 1.0;
+        scene.reflexionOrder = 0;
+        scene.maxSrcDist = 1000;
+        scene.setComputeHorizontalDiffraction(false);
+        scene.setComputeVerticalDiffraction(true);
+        scene.sourceCref.put(0L, 1.0);
+        scene.sourceHRail.put(0L, hRail);
+        scene.bodyBarrierMaxReflectionOrder = 3;
+        AttenuationParameters attData = new AttenuationParameters();
+        attData.setHumidity(HUMIDITY);
+        attData.setTemperature(TEMPERATURE);
+        scene.defaultCnossosParameters = attData;
+
+        AttenuationComputeOutput out = new AttenuationComputeOutput(true, true, scene);
+        PathFinder finder = new PathFinder(scene);
+        finder.setThreadCount(1);
+        finder.run(out);
+        double[] actual = null;
+        for (AttenuationOutput o : out.getAttenuationOutputs()) {
+            if (o instanceof CnossosAttenuationOutput && ((CnossosAttenuationOutput) o).deltaBodyScreen.length > 0) {
+                actual = ((CnossosAttenuationOutput) o).deltaBodyScreen;
+                break;
+            }
+        }
+        assertNotNull(actual);
+        LOGGER.info("deltaBodyScreen with absorbing bands: {}", Arrays.toString(actual));
+        for (int k = 0; k < actual.length; k++) {
+            assertTrue(Double.isFinite(actual[k]), "band " + k + " is finite");
+            if (alphas.get(k) >= 0.8) {
+                assertEquals(0.0, actual[k], 1e-9, "absorbing band " + k + " gets no correction");
+            } else {
+                assertTrue(actual[k] > 0, "reflecting band " + k + " gets a correction");
+            }
+        }
+    }
+
+    private static double bodyScreenD(double lambda, double delta) {
+        double t = 40.0 / lambda * delta;
+        return t >= -2 ? 10 * Math.log10(3 + t) : 0;
+    }
 }
