@@ -665,8 +665,11 @@ public class AttenuationCnossos {
 
                 // dr = rcv.x = dB + dR (total horizontal distance source → receiver)
                 double dr = rcv.x;
-                // h0 = altitude of rail top (reference plane for CNOSSOS body barrier)
-                double h0 = src.y + hRail;
+                // h0 = altitude of rail top (reference plane for CNOSSOS body barrier): ground under the source
+                // plus hRail. The source itself is already hRail + its own height above the ground.
+                double h0 = ptList.getFirst().altitude + hRail;
+                // hs = source height above rail top (0.5 m for source A, 4 m for source B)
+                double hs = src.y - h0;
                 // hr = receiver height above rail top
                 double hr = rcv.y - h0;
                 // hbRel = barrier height above rail top (for the dB < 5·hB condition)
@@ -694,7 +697,7 @@ public class AttenuationCnossos {
 
                                 // (2.5.41) rn = |SnR| — Bug #2 fix: di - dr, not di - (db+dr)
                                 // dr already = dB+dR in the 2D profile coordinate system
-                                rn[i] = sqrt(pow(di - dr, 2) + pow(hRail - hr, 2));
+                                rn[i] = sqrt(pow(di - dr, 2) + pow(hs - hr, 2));
 
                                 // (2.5.40) ΔLgeo,n = 20·lg(r0/rn)
                                 deltaGeo[i][0] = 20 * log10(rn[0] / rn[i]);
