@@ -107,7 +107,7 @@ inputs = [
                 min: 0, max: 1,
                 default: false
         ],
-        speedUp : [
+        speedup : [
                 name: 'Speedup propagation calculation',
                 title: 'Speedup propagation calculation',
                 description: 'Generate the output table by summing the sources with the same source height and same directivity profile. Requires `octaveOutput=TRUE`.',
@@ -198,7 +198,7 @@ def exec(Connection connection, input) {
     if (input['octaveOutput'] != null) {
         octaveOutput = input['octaveOutput'] as Boolean
     }
-    Boolean speedup = false;
+    Boolean speedp = false;
     if (input['speedup'] != null) {
         speedup = input['speedup'] as Boolean
     }
