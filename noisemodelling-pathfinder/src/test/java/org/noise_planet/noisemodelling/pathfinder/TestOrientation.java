@@ -148,4 +148,16 @@ public class TestOrientation {
         assertEquals(rayDirection.getY(), generated.getY(), 1e-6);
         assertEquals(rayDirection.getZ(), generated.getZ(), 1e-6);
     }
+
+    @Test
+    public void testYawOnNearVerticalNorthSegment() {
+        Orientation orientation = Orientation.fromSegmentDirection(
+                new Vector3D(0, 1, 25), new Orientation(180, 0, 0));
+        Vector3D direction = Orientation.toVector(orientation);
+        double length = Math.sqrt(626);
+
+        assertEquals(0, direction.getX(), 1e-6);
+        assertEquals(-1 / length, direction.getY(), 1e-6);
+        assertEquals(-25 / length, direction.getZ(), 1e-6);
+    }
 }

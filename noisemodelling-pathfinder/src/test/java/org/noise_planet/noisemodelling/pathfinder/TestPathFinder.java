@@ -16,9 +16,11 @@ import org.junit.jupiter.api.Test;
 import org.locationtech.jts.geom.*;
 import org.locationtech.jts.io.ParseException;
 import org.locationtech.jts.io.WKTReader;
+import org.locationtech.jts.math.Vector3D;
 import org.noise_planet.noisemodelling.pathfinder.path.Scene;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.*;
 import org.noise_planet.noisemodelling.pathfinder.utils.geometry.JTSUtility;
+import org.noise_planet.noisemodelling.pathfinder.utils.geometry.Orientation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -129,6 +131,155 @@ public class TestPathFinder {
             assertNotNull(pt);
         }
         assertEquals(7, pts.size());
+    }
+
+    /**
+     * Test regression on https://github.com/Universite-Gustave-Eiffel/NoiseModelling/issues/890
+     * Each point source of a line source must be oriented along the line segment it lies on
+     *
+     * @throws ParseException
+     */
+    @Test
+    public void TestLineSourceOrientationFollowsSegment() throws ParseException {
+        Scene scene = new ProfileBuilderDecorator(new ProfileBuilder().finishFeeding())
+                .addSource(new WKTReader().read("LINESTRING (0 0 0.05, 100 0 0.05, 100 100 0.05)"))
+                .addReceiver(50, 50, 4)
+                .build();
+        for (CutProfile cutProfile : computeCutProfiles(scene)) {
+            CutPointSource source = cutProfile.getSource();
+            // the first segment heads east (yaw 90), the second one heads north (yaw 0)
+            assertEquals(source.getCoordinate().y == 0 ? 90 : 0, source.orientation.yaw, 1e-6);
+        }
+    }
+
+    /**
+     * The point sources of a line source that doubles back over itself must keep the heading of their own leg
+     *
+     * @throws ParseException
+     */
+    @Test
+    public void TestLineSourceOrientationOnReturnLeg() throws ParseException {
+        Scene scene = new ProfileBuilderDecorator(new ProfileBuilder().finishFeeding())
+                .addSource(new WKTReader().read("LINESTRING (0 0 0.05, 100 0 0.05, 0 0 0.05)"))
+                .addReceiver(50, 50, 4)
+                .build();
+        int east = 0;
+        int west = 0;
+        for (CutProfile cutProfile : computeCutProfiles(scene)) {
+            double yaw = (cutProfile.getSource().orientation.yaw + 360) % 360;
+            if (Math.abs(yaw - 90) < 1e-6) {
+                east++;
+            } else if (Math.abs(yaw - 270) < 1e-6) {
+                west++;
+            }
+        }
+        // the outward leg heads east, the return leg heads west
+        assertTrue(east > 0);
+        assertEquals(east, west);
+    }
+
+    /**
+     * The user PITCH and ROLL of a line source must be kept on its point sources
+     *
+     * @throws ParseException
+     */
+    @Test
+    public void TestLineSourceUserPitchAndRoll() throws ParseException {
+        Scene scene = new ProfileBuilderDecorator(new ProfileBuilder().finishFeeding())
+                .addReceiver(50, 50, 4)
+                .build();
+        scene.addSource(1L, new WKTReader().read("LINESTRING (0 0 0.05, 0 100 0.05)"), new Orientation(0, 30, 10));
+        for (CutProfile cutProfile : computeCutProfiles(scene)) {
+            Orientation orientation = cutProfile.getSource().orientation;
+            assertEquals(0, orientation.yaw, 1e-6);
+            assertEquals(30, orientation.pitch, 1e-6);
+            assertEquals(10, orientation.roll, 1e-6);
+        }
+    }
+
+    /**
+     * The user PITCH must also be applied on east-west lines. The previous world axis rotation
+     * left it unchanged because the segment was parallel to the pitch axis.
+     *
+     * @throws ParseException
+     */
+    @Test
+    public void TestLineSourceUserPitchOnEastLine() throws ParseException {
+        Scene scene = new ProfileBuilderDecorator(new ProfileBuilder().finishFeeding())
+                .addReceiver(50, 50, 4)
+                .build();
+        scene.addSource(1L, new WKTReader().read("LINESTRING (0 0 0.05, 100 0 0.05)"), new Orientation(0, 30, 0));
+        for (CutProfile cutProfile : computeCutProfiles(scene)) {
+            Orientation orientation = cutProfile.getSource().orientation;
+            assertEquals(90, orientation.yaw, 1e-6);
+            assertEquals(30, orientation.pitch, 1e-6);
+        }
+    }
+
+    /**
+     * The user PITCH must be applied for every horizontal heading, not only north-south lines.
+     *
+     * @throws ParseException
+     */
+    @Test
+    public void TestLineSourceUserPitchOnDiagonalLine() throws ParseException {
+        Scene scene = new ProfileBuilderDecorator(new ProfileBuilder().finishFeeding())
+                .addReceiver(50, 50, 4)
+                .build();
+        scene.addSource(1L, new WKTReader().read("LINESTRING (0 0 0.05, 100 100 0.05)"), new Orientation(0, 30, 0));
+        for (CutProfile cutProfile : computeCutProfiles(scene)) {
+            Orientation orientation = cutProfile.getSource().orientation;
+            assertEquals(45, orientation.yaw, 1e-6);
+            assertEquals(30, orientation.pitch, 1e-6);
+        }
+    }
+
+    /**
+     * A degenerate segment must not produce an arbitrary heading.
+     */
+    @Test
+    public void TestOrientationFromDegenerateSegment() {
+        Orientation orientation = Orientation.fromSegmentDirection(new Vector3D(0, 0, 0), new Orientation(10, 20, 30));
+        assertEquals(10, orientation.yaw, 1e-6);
+        assertEquals(20, orientation.pitch, 1e-6);
+        assertEquals(30, orientation.roll, 1e-6);
+    }
+
+    /**
+     * A line source with duplicated coordinates must keep a well defined heading.
+     *
+     * @throws ParseException
+     */
+    @Test
+    public void TestLineSegmentDirectionWithDuplicateCoordinates() throws ParseException {
+        LineString line = (LineString) new WKTReader().read("LINESTRING (0 0 0, 0 0 0, 100 0 0)");
+        Vector3D direction = PathFinder.lineSegmentDirection(line, 0);
+        assertEquals(100, direction.getX(), 1e-6);
+        assertEquals(0, direction.getY(), 1e-6);
+        assertEquals(0, direction.getZ(), 1e-6);
+    }
+
+    /**
+     * A fully degenerate line source falls back to a fixed heading.
+     *
+     * @throws ParseException
+     */
+    @Test
+    public void TestLineSegmentDirectionOnFullyDegenerateLine() throws ParseException {
+        LineString line = (LineString) new WKTReader().read("LINESTRING (5 5 10, 5 5 10)");
+        Vector3D direction = PathFinder.lineSegmentDirection(line, 0);
+        assertEquals(0, direction.getX(), 1e-6);
+        assertEquals(1, direction.getY(), 1e-6);
+        assertEquals(0, direction.getZ(), 1e-6);
+    }
+
+    private static List<CutProfile> computeCutProfiles(Scene scene) {
+        DefaultCutPlaneVisitor propDataOut = new DefaultCutPlaneVisitor(true);
+        PathFinder computeRays = new PathFinder(scene);
+        computeRays.setThreadCount(1);
+        computeRays.run(propDataOut);
+        assertFalse(propDataOut.cutProfiles.isEmpty());
+        return new ArrayList<>(propDataOut.cutProfiles);
     }
 
     /**

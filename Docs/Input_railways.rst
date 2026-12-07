@@ -32,8 +32,8 @@ Table definition
 * ``IDSECTION`` *
 	* Description: A section identifier (PRIMARY KEY)
 	* Type: Integer
-* ``NTRACK`` *
-	* Description: Number of tracks
+* ``NTRACK``
+	* Description: Number of tracks. Optional: when the column is absent, 2 tracks are assumed. If present, must be a positive integer; NULL is rejected.
 	* Type: Integer
 * ``TRACKSPD`` *
 	* Description: Maximum speed on the section *(in km/h)*
@@ -76,14 +76,17 @@ Table definition
 	* Description: Railway platform identifier, listed in the `RailwayPlatforms.json`_ file. It defines the platform cross-section (track gauge, ballast shoulder, ground factors and rail height). Optional; when the column is absent or empty, the ``DEFAULT`` platform is used. This input only affects emission and propagation calculations; it does not modify the site topography or its land cover. To update those, use the ``Enrich Landcover with railways`` and ``Enrich DEM with railways`` blocks.
 		* ``DEFAULT`` = Default SNCF platform on ballasted track
 		* ``SNCF`` = SNCF platform
-		* ``SNCF_LGV`` = SNCF LGV platform (wider track spacing)
+		* ``SNCF_LGV`` = SNCF LGV platform (track spacing 4.5 m from RailwayPlatforms.json)
 	* Type: Varchar
 * ``GS``
-	* Description: Ground factor between the rails (``0`` = hard, ``1`` = soft). Optional; overrides the ``g3`` value of the selected platform. Default value: the selected platform's ``g3`` (``1`` for ``DEFAULT``).
+	* Description: Ground factor between the rails (``0`` = hard, ``1`` = soft). Optional; overrides the ``g3`` value of the selected platform. If the column is absent or ``NULL``, the selected platform's ``g3`` is used (``1`` for ``DEFAULT``).
 	* Type: Double
 * ``ISTUNNEL``
 	* Description: Indicates whether the section is a tunnel or not (``0`` = no / ``1`` = yes)
 	* Type: Boolean 
+* ``TRACKSPC``
+	* Description: Distance between parallel tracks *(in metres)*. Optional; when present and not NULL, it overrides the selected platform's ``trackspacing`` value. When absent or NULL, the selected platform's ``trackspacing`` is used.
+	* Type: Double
 
 Geometry modelling
 ~~~~~~~~~~~~~~~~~~~
@@ -107,7 +110,7 @@ Table definition
 	* Description: A traffic identifier (PRIMARY KEY)
 	* Type: Integer
 * ``IDSECTION`` *
-	* Description: A section identifier, refering to ``RAIL_SECTIONS`` table
+	* Description: A section identifier, referring to ``RAIL_SECTIONS`` table
 	* Type: Integer
 * ``TRAINTYPE`` *
 	* Description: Type of vehicle, listed in the `RailwayTrainsets.json`_ file *(mainly for french SNCF)*
