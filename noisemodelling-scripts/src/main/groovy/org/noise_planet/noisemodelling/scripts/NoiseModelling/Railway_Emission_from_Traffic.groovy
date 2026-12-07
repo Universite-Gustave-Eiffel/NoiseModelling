@@ -261,6 +261,10 @@ def exec(Connection connection, input) {
         stmt.execute(sqlString.toString());
 
         stmt.execute("DROP TABLE " + outputtable_temp)
+
+        // add primary key
+        stmt.execute("ALTER TABLE " + outputtable + " ALTER COLUMN PK INT NOT NULL;")
+        stmt.execute("ALTER TABLE " + outputtable + " ADD PRIMARY KEY (PK);")
     }
 
     TableLocation alterTable = TableLocation.parse("LW_RAILWAY", DBUtils.getDBType(connection))
