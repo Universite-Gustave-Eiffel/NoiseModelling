@@ -261,10 +261,12 @@ def exec(Connection connection, input) {
     logger.info('Start enrich the DEM')
 
     // d4 expression: when the railWidth column is present, its value overrides the platform total width (d4)
-    String d4Expr = hasRailWidth ? "a.$railWidth" : "p.d4"
 
     def hasNtrack = JDBCUtilities.getColumnNames(connection, inputRail).stream().anyMatch {it.toLowerCase() == 'ntrack'}
     String ntrackExpr = hasNtrack ? "ntrack" : "1"
+
+    // If railwidth is provided, it should not be affected by the number of tracks
+    String d4Expr = hasRailWidth ? "a.$railWidth - ($ntrackExpr - 1) * p.trackspacing" : "p.d4"
 
     def initPlatform = """
     -- Initialize the rail platform table
@@ -303,8 +305,8 @@ def exec(Connection connection, input) {
     CREATE TABLE DEM_WITHOUT_PTLINE(PK SERIAL PRIMARY KEY, THE_GEOM geometry(POINTZ, $srid), source varchar);
     -- Add DEM points that are further than "D4/2" far FROM rails
     INSERT INTO DEM_WITHOUT_PTLINE(THE_GEOM,source) SELECT st_setsrid(THE_GEOM, $srid), 'DEM' FROM $inputDEM dem where not exists (SELECT 1 FROM dem_rail b 
-        WHERE ST_EXPAND(dem.THE_GEOM, b.D4/2) && b.THE_GEOM 
-        AND ST_DISTANCE(dem.THE_GEOM, b.THE_GEOM) <= b.D4/2  LIMIT 1);
+        WHERE ST_EXPAND(dem.THE_GEOM, (D4 + (ntrack - 1) * trackSpacing)/2) && b.THE_GEOM 
+        AND ST_DISTANCE(dem.THE_GEOM, b.THE_GEOM) <= (D4 + (ntrack - 1) * trackSpacing)/2  LIMIT 1);
         
     -- Create buffer points from rails and copy the elevation from the rails to the point
     DROP TABLE IF EXISTS BUFFERED_D2, BUFFERED_D3, BUFFERED_D4;
