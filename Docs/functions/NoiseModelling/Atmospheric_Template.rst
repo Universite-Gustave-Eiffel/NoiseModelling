@@ -23,7 +23,7 @@ Optional inputs
    Type: ``Boolean``
 
 ``confFavourableOccurrencesDefault`` — *Default favourable occurrences*
-   Comma-delimited string containing the probability ([0,1]) of occurrences of favourable propagation conditions. Follow the clockwise direction. The north slice is the last array index (n°16 in the schema below) not the first one.
+   Comma-delimited string containing the probability ([0,1]) of occurrences of favourable propagation conditions. Follow the clockwise direction. The north slice is the last array index (n┬░16 in the schema below) not the first one.
    
    .. figure:: acoustics_parameters_confFavorableOccurrences.png
       :align: center
@@ -33,7 +33,7 @@ Optional inputs
 
    Type: ``String``
 
-   Default: ````
+   Default: (empty string)
 
 ``confHumidity`` — *Relative humidity*
    🌧 Humidity for noise propagation (%) [0,100]
@@ -43,7 +43,7 @@ Optional inputs
    Default: ``70``
 
 ``confTemperature`` — *Air temperature*
-   🌡 Air temperature (°C)
+   🌡 Air temperature (┬░C)
 
    Type: ``Double``
 
@@ -54,7 +54,7 @@ Optional inputs
    
    *   PERIOD : time period (VARCHAR PRIMARY KEY)
    
-   *   WINDROSE : Comma-delimited string containing the probability ([0,1]) of occurrences of favourable propagation conditions. Follow the clockwise direction. The north slice is the last array index (n°16 in the schema below) not the first one.
+   *   WINDROSE : Comma-delimited string containing the probability ([0,1]) of occurrences of favourable propagation conditions. Follow the clockwise direction. The north slice is the last array index (n┬░16 in the schema below) not the first one.
    
    .. figure:: acoustics_parameters_confFavorableOccurrences.png
       :align: center
