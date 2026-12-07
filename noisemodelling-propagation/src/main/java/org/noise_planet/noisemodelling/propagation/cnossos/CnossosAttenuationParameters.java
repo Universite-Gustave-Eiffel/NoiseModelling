@@ -250,7 +250,7 @@ public class CnossosAttenuationParameters extends AttenuationParameters {
      * @throws SQLException if a database access error occurs or if the wind rose array
      *                      length does not match the expected default length
      */
-    public static void readFromDatabase(ResultSet rs, Map<String, AttenuationParameters> cnossosParametersPerPeriod) throws SQLException {
+    public void readFromDatabase(ResultSet rs, Map<String, AttenuationParameters> cnossosParametersPerPeriod) throws SQLException {
         CnossosAttenuationParameters params = new CnossosAttenuationParameters();
         ResultSetMetaData metaData = rs.getMetaData();
         int occurrenceColumnIndex = JDBCUtilities.getFieldIndex(metaData, "WINDROSE");

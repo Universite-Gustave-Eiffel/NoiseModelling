@@ -8,10 +8,8 @@
  */
 package org.noise_planet.noisemodelling.propagation;
 
-import org.h2gis.utilities.JDBCUtilities;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.ProfileBuilder;
 import org.noise_planet.noisemodelling.pathfinder.utils.AcousticIndicatorsFunctions;
-import org.noise_planet.noisemodelling.propagation.cnossos.CnossosAttenuationParameters;
 
 import java.sql.*;
 import java.util.*;
@@ -274,32 +272,21 @@ public class AttenuationParameters {
     /**
      * Reads attenuation parameters from a database ResultSet and populates a map
      * with these parameters for different periods.
+     * This method must be overridden in child classes if you want to write parameters that are specific
+     * to one particular propagation model (see CnossosAttenuationParameters for instance).
      *
      * @param rs the ResultSet object containing the query results with attenuation parameters
-     * @param cnossosParametersPerPeriod a map to store the attenuation parameters
+     * @param parametersPerPeriod a map to store the attenuation parameters
      *                                   indexed by the corresponding period
      * @throws SQLException if a database access error occurs or if the wind rose array
      *                      length does not match the expected default length
      */
-    public static void readFromDatabase(ResultSet rs, Map<String, AttenuationParameters> cnossosParametersPerPeriod) throws SQLException {
-        CnossosAttenuationParameters params = new CnossosAttenuationParameters();
-        ResultSetMetaData metaData = rs.getMetaData();
-        int occurrenceColumnIndex = JDBCUtilities.getFieldIndex(metaData, "WINDROSE");
-        if(rs.getMetaData().getColumnType(occurrenceColumnIndex) == Types.ARRAY) {
-            // Old format of probability occurrence
-            Array occurrence = rs.getArray("WINDROSE");
-            params.windRose = new DiscreteFavourableProbability(convertSqlArrayToDoubleArray(occurrence));
-        } else {
-            // Named favourable probability or string encoded array
-            String occurrence = rs.getString("WINDROSE").trim();
-            parseFavourableProbabilityString(occurrence, params);
-        }
+    public void readFromDatabase(ResultSet rs, Map<String, AttenuationParameters> parametersPerPeriod) throws SQLException {
+        AttenuationParameters params = new AttenuationParameters();
         params.pressure = rs.getDouble("PRESSURE");
         params.humidity = rs.getDouble("HUMIDITY");
-        params.gDisc = rs.getBoolean("GDISC");
-        params.prime2520 = rs.getBoolean("PRIME2520");
         // Use the method as it will initialize the other parameters
         params.setTemperature(rs.getDouble("TEMPERATURE"));
-        cnossosParametersPerPeriod.put(rs.getString("PERIOD"), params);
+        parametersPerPeriod.put(rs.getString("PERIOD"), params);
     }
 }

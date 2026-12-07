@@ -17,6 +17,7 @@ import org.h2gis.utilities.wrapper.ConnectionWrapper
 import org.noise_planet.noisemodelling.propagation.AttenuationParameters
 import org.noise_planet.noisemodelling.propagation.DiscreteFavourableProbability
 import org.noise_planet.noisemodelling.propagation.DutchFavourableProbabilityFactory
+import org.noise_planet.noisemodelling.propagation.cnossos.CnossosAttenuationParameters
 
 import java.sql.Connection
 
@@ -115,7 +116,7 @@ def exec(Connection connection, Map input) {
     double defaultHumidity = input.getOrDefault("confHumidity", 70) as double
     String defaultFavourableOccurrences = input.getOrDefault("confFavourableOccurrencesDefault", "") as String
 
-    AttenuationParameters defaultParameters = new AttenuationParameters()
+    CnossosAttenuationParameters defaultParameters = new CnossosAttenuationParameters()
 
     if(!outputDutchFraction && !defaultFavourableOccurrences.isEmpty()) {
         defaultParameters.setWindRose(new DiscreteFavourableProbability(defaultFavourableOccurrences.split(",").collect { it.trim() as double }))
