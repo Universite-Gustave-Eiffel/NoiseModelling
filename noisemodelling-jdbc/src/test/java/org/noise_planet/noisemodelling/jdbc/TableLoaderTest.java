@@ -372,26 +372,26 @@ public class TableLoaderTest {
             lastDistance = section.getDistance();
         }
         assertEquals(5, firstDistance, 1e-9);
-        assertEquals(RailWayLWGeom.DEFAULT_DISTANCE, lastDistance, 1e-9);
+        assertEquals(RailwayPlatform.DEFAULT_PLATFORM.trackspacing, lastDistance, 1e-9);
     }
 
     @Test
-    public void testNoiseEmissionRailWaySkipsSilentSourceLines() throws SQLException, IOException {
+    public void testNoiseEmissionRailWayUsesPlatformTrackSpacingAndTrackSpcOverride() throws SQLException, IOException {
         SHPRead.importTable(connection, TableLoaderTest.class.getResource("RailTrack.shp").getFile());
         DBFRead.importTable(connection, TableLoaderTest.class.getResource("RailTrain.dbf").getFile());
+        connection.createStatement().execute("ALTER TABLE RAILTRACK ADD COLUMN PLATFORM VARCHAR");
+        connection.createStatement().execute("ALTER TABLE RAILTRACK ADD COLUMN TRACKSPC DOUBLE");
 
-        connection.createStatement().execute("UPDATE RAILTRAIN SET TDAY='0', TEVENING='0', TNIGHT='1'");
-        EmissionTableGenerator.makeTrainLWTable(connection, "RAILTRACK", "RAILTRAIN", "LW_RAILWAY", "HZ");
-        try (ResultSet rs = connection.createStatement().executeQuery("SELECT COUNT(*) FROM LW_RAILWAY")) {
-            assertTrue(rs.next());
-            assertTrue(rs.getInt(1) > 0, "Night traffic must still produce source lines");
+        connection.createStatement().execute("UPDATE RAILTRACK SET PLATFORM='SNCF_LGV', TRACKSPC=NULL");
+        RailWayLWIterator railWayLWIterator = new RailWayLWIterator(connection, "RAILTRACK", "RAILTRAIN");
+        while (railWayLWIterator.hasNext()) {
+            assertEquals(4.5, railWayLWIterator.next().getDistance(), 1e-9);
         }
 
-        connection.createStatement().execute("UPDATE RAILTRAIN SET TNIGHT='0'");
-        EmissionTableGenerator.makeTrainLWTable(connection, "RAILTRACK", "RAILTRAIN", "LW_RAILWAY", "HZ");
-        try (ResultSet rs = connection.createStatement().executeQuery("SELECT COUNT(*) FROM LW_RAILWAY")) {
-            assertTrue(rs.next());
-            assertEquals(0, rs.getInt(1), "All-silent source lines must not be inserted");
+        connection.createStatement().execute("UPDATE RAILTRACK SET PLATFORM='SNCF_LGV', TRACKSPC=6.25");
+        railWayLWIterator = new RailWayLWIterator(connection, "RAILTRACK", "RAILTRAIN");
+        while (railWayLWIterator.hasNext()) {
+            assertEquals(6.25, railWayLWIterator.next().getDistance(), 1e-9);
         }
     }
 
@@ -804,6 +804,26 @@ public class TableLoaderTest {
             globalLevel = AcousticIndicatorsFunctions.sumArray(AcousticIndicatorsFunctions.dBToW(dbALw)); // add day value only
         }
         assertEquals(89.6, AcousticIndicatorsFunctions.wToDb(globalLevel), 0.1);
+    }
+
+    @Test
+    public void testNoiseEmissionRailWaySkipsSilentSourceLines() throws SQLException, IOException {
+        SHPRead.importTable(connection, TableLoaderTest.class.getResource("RailTrack.shp").getFile());
+        DBFRead.importTable(connection, TableLoaderTest.class.getResource("RailTrain.dbf").getFile());
+
+        connection.createStatement().execute("UPDATE RAILTRAIN SET TDAY='0', TEVENING='0', TNIGHT='1'");
+        EmissionTableGenerator.makeTrainLWTable(connection, "RAILTRACK", "RAILTRAIN", "LW_RAILWAY", "HZ");
+        try (ResultSet rs = connection.createStatement().executeQuery("SELECT COUNT(*) FROM LW_RAILWAY")) {
+            assertTrue(rs.next());
+            assertTrue(rs.getInt(1) > 0, "Night traffic must still produce source lines");
+        }
+
+        connection.createStatement().execute("UPDATE RAILTRAIN SET TNIGHT='0'");
+        EmissionTableGenerator.makeTrainLWTable(connection, "RAILTRACK", "RAILTRAIN", "LW_RAILWAY", "HZ");
+        try (ResultSet rs = connection.createStatement().executeQuery("SELECT COUNT(*) FROM LW_RAILWAY")) {
+            assertTrue(rs.next());
+            assertEquals(0, rs.getInt(1), "All-silent source lines must not be inserted");
+        }
     }
 
 
