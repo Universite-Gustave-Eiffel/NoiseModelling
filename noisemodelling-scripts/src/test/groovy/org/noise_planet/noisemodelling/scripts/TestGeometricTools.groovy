@@ -396,6 +396,52 @@ class TestGeometricTools extends JdbcTestCase {
     }
 
     @Test
+    void testEnrichDEMWithRailElevationsForcedD4() {
+        def sql = new Sql(connection)
+        // Flat DEM at Z=0 and a rail at Z=5 with the DEFAULT platform (h1=0.5, h2=0.18,
+        // d2_0=3.3, d3_0=4.8, d4_0=15): the d2 ring stays at the ballast level, the d3 ring and the d4 ring
+        // are lowered by h1 (surrounding terrain).
+        List<String> demValues = []
+        (-20..130).step(3) { x ->
+            (-20..20).step(3) { y ->
+                demValues << "ST_SetSRID(ST_MakePoint($x, $y, 0), 2154)"
+            }
+        }
+        sql.execute("CREATE TABLE DEM (THE_GEOM GEOMETRY(POINTZ, 2154))")
+        sql.execute("INSERT INTO DEM VALUES " + demValues.collect { "($it)" }.join(", "))
+        sql.execute("CREATE TABLE RAIL (THE_GEOM GEOMETRY(LINESTRINGZ, 2154), NTRACK DOUBLE, RAILWIDTH DOUBLE)")
+        sql.execute("INSERT INTO RAIL VALUES (ST_GeomFromText('LINESTRING Z(-10 0 5, 110 0 5)', 2154), 2, 15)")
+
+        double densifydistance = 10
+
+        new Enrich_DEM_with_rail().exec(connection,
+                ["inputDEM": "DEM", "inputRail": "RAIL", "inputSRID": 2154, "densifyDistance" : densifydistance, "railWidth": "RAILWIDTH"])
+
+        String railGeom = "ST_GeomFromText('LINESTRING Z(-10 0 5, 110 0 5)', 2154)"
+        // 2 rails, default "trackspacing" is 3.67 m
+        //    "d1": 1.8,
+        //    "d2_0": 3.3,
+        //    "d3_0": 4.8,
+        //    "d4_0": 15,
+        // d2 ring (d2_0 + 3.67)/2 = 3.485 m): at the rail elevation
+        assertEquals(5.0d, sql.firstRow("SELECT AVG(ST_Z(THE_GEOM)) z FROM DEM_ENRICHED WHERE ST_DISTANCE(THE_GEOM, " + railGeom + ") BETWEEN 3.4 AND 3.5").z as double, 1e-6)
+        // d3 ring (d3_0 + 3.67)/2 = 4.235 m): lowered by h1 (surrounding terrain)
+        assertEquals(4.5d, sql.firstRow("SELECT AVG(ST_Z(THE_GEOM)) z FROM DEM_ENRICHED WHERE ST_DISTANCE(THE_GEOM, " + railGeom + ") BETWEEN 4.2 AND 4.3").z as double, 1e-6)
+        // d4 ring 15/2 = 7.5 m): lowered by h1 (surrounding terrain)
+        assertEquals(4.5d, sql.firstRow("SELECT AVG(ST_Z(THE_GEOM)) z FROM DEM_ENRICHED WHERE ST_DISTANCE(THE_GEOM, " + railGeom + ") BETWEEN 7.4 AND 7.6").z as double, 1e-6)
+        // Original DEM points beyond the platform keep their elevation
+        assertEquals(0.0d, sql.firstRow("SELECT AVG(ST_Z(THE_GEOM)) z FROM DEM_ENRICHED WHERE ST_DISTANCE(THE_GEOM, " + railGeom + ") >= 7.6").z as double, 1e-6)
+        // The densifyDistance parameter controls the spacing of the points created on the d4 ring.
+        int countDense = sql.firstRow("SELECT COUNT(*) C FROM DEM_ENRICHED WHERE ST_DISTANCE(THE_GEOM, " + railGeom + ") BETWEEN 7.4 AND 7.6").C as Integer
+        assertEquals(27, countDense)
+
+        // Check with large densify
+        new Enrich_DEM_with_rail().exec(connection,
+                ["inputDEM": "DEM", "inputRail": "RAIL", "inputSRID": 2154, "densifyDistance": 40, "railWidth": "RAILWIDTH"])
+        int countSparse = sql.firstRow("SELECT COUNT(*) C FROM DEM_ENRICHED WHERE ST_DISTANCE(THE_GEOM, " + railGeom + ") BETWEEN 7.4 AND 7.6").C as Integer
+        assertEquals(9, countSparse)
+    }
+    @Test
     void testEnrichWithRailwayPlatformDataFileURI(@TempDir File tempDir) {
         def sql = new Sql(connection)
         // Custom platform data file loaded through a file:// URI (UriUtils.openSafeStream file branch).
