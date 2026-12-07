@@ -677,7 +677,7 @@ public class TableLoaderTest {
     /**
      * Tests RailwayPlatform JSON loading, validates SNCF and SNCF_LGV platform properties,
      * verifies getHRail() returns h2, checks multi-track calculation methods (getD2, getD3, getD4),
-     * and confirms DEFAULT_PLATFORM differs from SNCF.
+     * and confirms SNCF and DEFAULT_PLATFORM have the same updated dimensions.
      */
     @Test
     public void Test_Railway_Platform() throws Exception {
@@ -698,18 +698,28 @@ public class TableLoaderTest {
 
         // Verify SNCF properties
         assertNotNull(sncfPlatform, "SNCF must not be null");
-        assertEquals(1.0, sncfPlatform.d1, 0.001, "SNCF d1 incorrect");
-        assertEquals(3.0, sncfPlatform.d2_0, 0.001, "SNCF d2_0 incorrect");
-        assertEquals(4.0, sncfPlatform.d3_0, 0.001, "SNCF d3_0 incorrect");
-        assertEquals(8.0, sncfPlatform.d4_0, 0.001, "SNCF d4_0 incorrect");
+        assertEquals(1.8, sncfPlatform.d1, 0.001, "SNCF d1 incorrect");
+        assertEquals(3.3, sncfPlatform.d2_0, 0.001, "SNCF d2_0 incorrect");
+        assertEquals(4.8, sncfPlatform.d3_0, 0.001, "SNCF d3_0 incorrect");
+        assertEquals(8.3, sncfPlatform.d4_0, 0.001, "SNCF d4_0 incorrect");
         assertEquals(0.0, sncfPlatform.g1, 0.001, "SNCF g1 incorrect");
         assertEquals(1.0, sncfPlatform.g2, 0.001, "SNCF g2 incorrect");
-        assertEquals(0.0, sncfPlatform.g3, 0.001, "SNCF g3 incorrect");
-        assertEquals(0.0, sncfPlatform.h1, 0.001, "SNCF h1 incorrect");
-        assertEquals(0.0, sncfPlatform.h2, 0.001, "SNCF h2 incorrect");
+        assertEquals(1.0, sncfPlatform.g3, 0.001, "SNCF g3 incorrect");
+        assertEquals(0.5, sncfPlatform.h1, 0.001, "SNCF h1 incorrect");
+        assertEquals(0.18, sncfPlatform.h2, 0.001, "SNCF h2 incorrect");
         assertEquals(3.67, sncfPlatform.trackspacing, 0.001, "SNCF trackspacing incorrect");
-        // Verify SNCF_LGV properties (differs by trackspacing)
+
+        // Verify SNCF_LGV properties (same dimensions, different track spacing)
         assertNotNull(sncfLgvPlatform, "SNCF_LGV must not be null");
+        assertEquals(1.8, sncfLgvPlatform.d1, 0.001, "SNCF_LGV d1 incorrect");
+        assertEquals(3.3, sncfLgvPlatform.d2_0, 0.001, "SNCF_LGV d2_0 incorrect");
+        assertEquals(4.8, sncfLgvPlatform.d3_0, 0.001, "SNCF_LGV d3_0 incorrect");
+        assertEquals(8.3, sncfLgvPlatform.d4_0, 0.001, "SNCF_LGV d4_0 incorrect");
+        assertEquals(0.0, sncfLgvPlatform.g1, 0.001, "SNCF_LGV g1 incorrect");
+        assertEquals(1.0, sncfLgvPlatform.g2, 0.001, "SNCF_LGV g2 incorrect");
+        assertEquals(1.0, sncfLgvPlatform.g3, 0.001, "SNCF_LGV g3 incorrect");
+        assertEquals(0.5, sncfLgvPlatform.h1, 0.001, "SNCF_LGV h1 incorrect");
+        assertEquals(0.18, sncfLgvPlatform.h2, 0.001, "SNCF_LGV h2 incorrect");
         assertEquals(4.5, sncfLgvPlatform.trackspacing, 0.001, "SNCF_LGV trackspacing must be 4.5");
 
         // Verify that getHRail returns h2
@@ -718,12 +728,12 @@ public class TableLoaderTest {
         // Test calculation methods with multiple tracks
         int nbTracks = 2;
         double trackSpacing = 3.67;
-        assertEquals(3.0 + (nbTracks - 1) * trackSpacing, sncfPlatform.getD2(nbTracks, trackSpacing), 0.001, "getD2 calculation incorrect");
-        assertEquals(4.0 + (nbTracks - 1) * trackSpacing, sncfPlatform.getD3(nbTracks, trackSpacing), 0.001, "getD3 calculation incorrect");
-        assertEquals(8.0 + (nbTracks - 1) * trackSpacing, sncfPlatform.getD4(nbTracks, trackSpacing), 0.001, "getD4 calculation incorrect");
+        assertEquals(3.3 + (nbTracks - 1) * trackSpacing, sncfPlatform.getD2(nbTracks, trackSpacing), 0.001, "getD2 calculation incorrect");
+        assertEquals(4.8 + (nbTracks - 1) * trackSpacing, sncfPlatform.getD3(nbTracks, trackSpacing), 0.001, "getD3 calculation incorrect");
+        assertEquals(8.3 + (nbTracks - 1) * trackSpacing, sncfPlatform.getD4(nbTracks, trackSpacing), 0.001, "getD4 calculation incorrect");
 
-        // Verify that DEFAULT_PLATFORM has different values
-        assertNotEquals(defaultPlatform.d1, sncfPlatform.d1, "DEFAULT_PLATFORM.d1 must differ from SNCF");
+        // Verify that SNCF matches the DEFAULT_PLATFORM dimensions
+        assertEquals(defaultPlatform.d1, sncfPlatform.d1, 0.001, "DEFAULT_PLATFORM.d1 must equal SNCF.d1");
         assertEquals(1.8, defaultPlatform.d1, 0.001, "DEFAULT_PLATFORM.d1 incorrect");
     }
 
