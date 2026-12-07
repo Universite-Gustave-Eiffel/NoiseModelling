@@ -198,7 +198,7 @@ def exec(Connection connection, input) {
     if (input['octaveOutput'] != null) {
         octaveOutput = input['octaveOutput'] as Boolean
     }
-    Boolean speedp = false;
+    Boolean speedup = false;
     if (input['speedup'] != null) {
         speedup = input['speedup'] as Boolean
     }

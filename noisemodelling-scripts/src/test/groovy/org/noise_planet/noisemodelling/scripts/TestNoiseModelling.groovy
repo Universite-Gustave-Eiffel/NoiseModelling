@@ -175,7 +175,14 @@ class TestNoiseModelling extends JdbcTestCase {
 
         //Test content
         def speedupBands = sql.rows("SELECT * FROM LW_RAILWAY WHERE PK=1")
-        assert((speedupBands[0]["HZD63"] as Double).doubleValue() > (octaveLevel[0]["HZD63"] as Double).doubleValue())
+        def periods = ["D", "E", "N"]
+        def octaves = [63, 125, 250, 500, 1000, 2000, 4000, 8000]
+        for (p in periods){
+            for (o in octaves) {
+                def fName = "HZ" + p + o
+                assert((speedupBands[0][fName] as Double).doubleValue() > (octaveLevel[0][fName] as Double).doubleValue())
+            }
+        }
     }
 
     @Test
