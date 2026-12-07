@@ -244,7 +244,7 @@ def exec(Connection connection, input) {
     -- Initialize the rail platform table
 
     DROP TABLE IF EXISTS PLATEFORM;
-    CREATE TABLE PLATEFORM (idPlatform varchar Primary Key, d1 float, d2 float, d3 float, d4 float, g1 float, g2 float, g3 float, h1 float, h2 float);
+    CREATE TABLE PLATEFORM (idPlatform varchar Primary Key, d1 float, d2 float, d3 float, d4 float, g1 float, g2 float, g3 float, h1 float, h2 float, trackspacing float);
 
     $platformInsert
     -- Rail platform: layer PLATEFORM imported

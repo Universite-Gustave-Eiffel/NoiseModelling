@@ -59,17 +59,18 @@ description = '&#10145;&#65039; Insert altimetric points coming from railways in
               '</ul>' +
               '<hr>' +
               'The railway platform geometry (section widths and platform heights) is read from the ' +
-              '<b>PLATFORM</b> column of the input railways table and resolved against the railway platform data file. ' +
+              '<b>PLATFORM</b> column of the input railways table and resolved against the railway platform data file.' +
+              ' The number of tracks on the railway is read from the <b>NTRACK</b> column of the input railways table. ' +
               'In the schema below, orange points will be inserted into the DEM. d2, d3 and d4 (the section half-widths) are taken from the platform definition ' +
               '(d2_0, d3_0 and d4_0 respectively), and d4 can be overridden by the <b>railWidth</b> column when it is present in the railways table. ' +
               'The inserted points are lowered below the top-of-rail elevation using the platform heights ' +
               '(h2 = rail height above the ballast, h1 = ballast shoulder height):' +
               '<ul>' +
                 '<li>d2 = d2_0, points at the rail elevation</li>' +
-                '<li>d3 = d3_0, points lowered by h2 (ballast shoulder level)</li>' +
-                '<li>d4 = d4_0, or railWidth if the railWidth column is present, points lowered by h2 + h1 (surrounding terrain)</li>' +
+                '<li>d3 = d3_0, points lowered by h1 (surrounding terrain)</li>' +
+                '<li>d4 = d4_0, or railWidth if the railWidth column is present, points lowered by h1 (surrounding terrain)</li>' +
               '</ul>' +
-              '<img src="wps_images/railway_plateform.png" alt="Railways platform" width="95%" align="center">'
+              '<img src="wps_images/train_plateforme.png" alt="Railways platform" width="95%" align="center">'
 
 inputs = [
         inputSRID : [
@@ -262,11 +263,14 @@ def exec(Connection connection, input) {
     // d4 expression: when the railWidth column is present, its value overrides the platform total width (d4)
     String d4Expr = hasRailWidth ? "a.$railWidth" : "p.d4"
 
+    def hasNtrack = JDBCUtilities.getColumnNames(connection, inputRail).stream().anyMatch {it.toLowerCase() == 'ntrack'}
+    String ntrackExpr = hasNtrack ? "ntrack" : "1"
+
     def initPlatform = """
     -- Initialize the rail platform table
 
     DROP TABLE IF EXISTS PLATEFORM;
-    CREATE TABLE PLATEFORM (idPlatform varchar Primary Key, d1 float, d2 float, d3 float, d4 float, g1 float, g2 float, g3 float, h1 float, h2 float);
+    CREATE TABLE PLATEFORM (idPlatform varchar Primary Key, d1 float, d2 float, d3 float, d4 float, g1 float, g2 float, g3 float, h1 float, h2 float, trackspacing float);
 
     $platformInsert
     -- Rail platform: layer PLATEFORM imported
@@ -278,9 +282,10 @@ def exec(Connection connection, input) {
     -- Import railways (remove geometries without Z data)
 
     DROP TABLE IF EXISTS dem_rail;    
-    CREATE TABLE dem_rail AS SELECT ST_LineMerge(ST_Accum(a.THE_GEOM)) THE_GEOM, 'RAIL' as SOURCE, p.d2 as D2, p.d3 as D3, $d4Expr as D4, p.h1 as H1
+    CREATE TABLE dem_rail AS SELECT ST_LineMerge(ST_Accum(a.THE_GEOM)) THE_GEOM, 'RAIL' as SOURCE, p.d2 as D2,
+        p.d3 as D3, $d4Expr as D4, p.h1 as H1, p.trackspacing as TRACKSPACING, $ntrackExpr as NTRACK
         FROM $inputRail a, PLATEFORM p 
-        WHERE not (st_zmin(a.THE_GEOM) = 0 AND st_zmax(a.THE_GEOM) = 0) AND $platformPredicate GROUP BY p.d2, p.d3, $d4Expr, p.h2, p.h1, p.idplatform;
+        WHERE ST_CoordDim(a.the_geom) = 3 AND $platformPredicate GROUP BY p.d2, p.d3, $d4Expr, p.h2, p.h1, p.idplatform;
     CREATE SPATIAL INDEX ON dem_rail(THE_GEOM);
     ALTER TABLE dem_rail ADD PK_LINE INT AUTO_INCREMENT NOT NULL;
     ALTER TABLE dem_rail add primary key(PK_LINE);
@@ -304,16 +309,16 @@ def exec(Connection connection, input) {
     -- Create buffer points from rails and copy the elevation from the rails to the point
     DROP TABLE IF EXISTS BUFFERED_D2, BUFFERED_D3, BUFFERED_D4;
     -- The buffer sizes correspond to: 
-    -- # d2 = D2/2
-    CREATE TABLE BUFFERED_D2 AS SELECT ST_ToMultiPoint(ST_Densify(ST_Buffer(ST_Simplify(st_force2D(THE_GEOM), $simplifyTolerance), D2/2, 'endcap=flat join=mitre'), $densifyDistance)) THE_GEOM, PK_LINE FROM dem_rail WHERE st_length(st_simplify(THE_GEOM, $simplifyTolerance)) > 0 ;
+    -- # d2 = (D2 + (ntrack - 1) * trackSpacing)/2
+    CREATE TABLE BUFFERED_D2 AS SELECT ST_ToMultiPoint(ST_Densify(ST_Buffer(ST_Simplify(st_force2D(THE_GEOM), $simplifyTolerance), (D2 + (ntrack - 1) * trackSpacing)/2, 'endcap=flat join=mitre'), $densifyDistance)) THE_GEOM, PK_LINE FROM dem_rail WHERE st_length(st_simplify(THE_GEOM, $simplifyTolerance)) > 0 ;
     INSERT INTO DEM_WITHOUT_PTLINE(THE_GEOM, SOURCE) SELECT st_setsrid(ST_MakePoint(ST_X(P.THE_GEOM), ST_Y(P.THE_GEOM), ST_Z(ST_ProjectPoint(P.THE_GEOM,L.THE_GEOM))), $srid) THE_GEOM, 'RAI' FROM ST_EXPLODE('BUFFERED_D2') P, dem_rail L WHERE P.PK_LINE = L.PK_LINE;
     
-    -- # d3 = D3/2
-    CREATE TABLE BUFFERED_D3 AS SELECT ST_ToMultiPoint(ST_Densify(ST_Buffer(ST_Simplify(THE_GEOM, $simplifyTolerance), D3/2, 'endcap=flat join=mitre'), $densifyDistance)) THE_GEOM, PK_LINE FROM dem_rail WHERE st_length(st_simplify(THE_GEOM, $simplifyTolerance)) > 0 ;
+    -- # d3 = (D3 + (ntrack - 1) * trackSpacing)/2
+    CREATE TABLE BUFFERED_D3 AS SELECT ST_ToMultiPoint(ST_Densify(ST_Buffer(ST_Simplify(THE_GEOM, $simplifyTolerance), (D3 + (ntrack - 1) * trackSpacing)/2, 'endcap=flat join=mitre'), $densifyDistance)) THE_GEOM, PK_LINE FROM dem_rail WHERE st_length(st_simplify(THE_GEOM, $simplifyTolerance)) > 0 ;
     INSERT INTO DEM_WITHOUT_PTLINE(THE_GEOM, SOURCE) SELECT st_setsrid(ST_MakePoint(ST_X(P.THE_GEOM), ST_Y(P.THE_GEOM), ST_Z(ST_ProjectPoint(P.THE_GEOM,L.THE_GEOM))-L.H1), $srid) THE_GEOM, 'RAI' FROM ST_EXPLODE('BUFFERED_D3') P, dem_rail L WHERE P.PK_LINE = L.PK_LINE;
 
-    -- # d4 = D4/2
-    CREATE TABLE BUFFERED_D4 AS SELECT ST_ToMultiPoint(ST_Densify(ST_Buffer(ST_Simplify(THE_GEOM, $simplifyTolerance), D4/2, 'endcap=flat join=mitre'), $densifyDistance)) THE_GEOM, PK_LINE FROM dem_rail WHERE st_length(st_simplify(THE_GEOM, $simplifyTolerance)) > 0 ;
+    -- # d4 = (D4 + (ntrack - 1) * trackSpacing)/2
+    CREATE TABLE BUFFERED_D4 AS SELECT ST_ToMultiPoint(ST_Densify(ST_Buffer(ST_Simplify(THE_GEOM, $simplifyTolerance), (D4 + (ntrack - 1) * trackSpacing)/2, 'endcap=flat join=mitre'), $densifyDistance)) THE_GEOM, PK_LINE FROM dem_rail WHERE st_length(st_simplify(THE_GEOM, $simplifyTolerance)) > 0 ;
     INSERT INTO DEM_WITHOUT_PTLINE(THE_GEOM, SOURCE) SELECT st_setsrid(ST_MakePoint(ST_X(P.THE_GEOM), ST_Y(P.THE_GEOM), ST_Z(ST_ProjectPoint(P.THE_GEOM,L.THE_GEOM))-L.H1), $srid) THE_GEOM, 'RAI' FROM ST_EXPLODE('BUFFERED_D4') P, dem_rail L WHERE P.PK_LINE = L.PK_LINE;
     
     -- $enrichedDEM enriched with railways
@@ -378,8 +383,8 @@ static checkPlatforms(Connection connection, String platformColumn, String input
 static String buildPlatformInsert(Map<String, RailwayPlatform> platforms, Statement st) {
     StringBuilder sql = new StringBuilder()
     platforms.each { String name, RailwayPlatform p ->
-        sql.append(String.format(Locale.ROOT, "INSERT INTO PLATEFORM VALUES (%s, %f, %f, %f, %f, %f, %f, %f, %f, %f);%n",
-               st.enquoteLiteral(name), p.d1, p.d2_0, p.d3_0, p.d4_0, p.g1, p.g2, p.g3, p.h1, p.h2))
+        sql.append(String.format(Locale.ROOT, "INSERT INTO PLATEFORM VALUES (%s, %f, %f, %f, %f, %f, %f, %f, %f, %f, %f);%n",
+               st.enquoteLiteral(name), p.d1, p.d2_0, p.d3_0, p.d4_0, p.g1, p.g2, p.g3, p.h1, p.h2, p.trackspacing))
     }
     return sql.toString()
 }

@@ -352,18 +352,18 @@ class TestGeometricTools extends JdbcTestCase {
     void testEnrichDEMWithRailElevations() {
         def sql = new Sql(connection)
         // Flat DEM at Z=0 and a rail at Z=5 with the DEFAULT platform (h1=0.5, h2=0.18,
-        // d2_0=3.3, d3_0=4.8, d4_0=8.3): the d2 ring stays at the rail level, the d3 ring is
-        // lowered by h2 (ballast shoulder level) and the d4 ring by h2+h1 (surrounding terrain).
+        // d2_0=3.3, d3_0=4.8, d4_0=8.3): the d2 ring stays at the ballast level, the d3 ring and the d4 ring
+        // are lowered by h1 (surrounding terrain).
         List<String> demValues = []
-        (-20..130).step(5) { x ->
-            (-20..20).step(5) { y ->
+        (-20..130).step(3) { x ->
+            (-20..20).step(3) { y ->
                 demValues << "ST_SetSRID(ST_MakePoint($x, $y, 0), 2154)"
             }
         }
         sql.execute("CREATE TABLE DEM (THE_GEOM GEOMETRY(POINTZ, 2154))")
         sql.execute("INSERT INTO DEM VALUES " + demValues.collect { "($it)" }.join(", "))
-        sql.execute("CREATE TABLE RAIL (THE_GEOM GEOMETRY(LINESTRINGZ, 2154))")
-        sql.execute("INSERT INTO RAIL VALUES (ST_GeomFromText('LINESTRING Z(-10 0 5, 110 0 5)', 2154))")
+        sql.execute("CREATE TABLE RAIL (THE_GEOM GEOMETRY(LINESTRINGZ, 2154), NTRACK DOUBLE)")
+        sql.execute("INSERT INTO RAIL VALUES (ST_GeomFromText('LINESTRING Z(-10 0 5, 110 0 5)', 2154), 2)")
 
         double densifydistance = 10
 
@@ -371,22 +371,27 @@ class TestGeometricTools extends JdbcTestCase {
                 ["inputDEM": "DEM", "inputRail": "RAIL", "inputSRID": 2154, "densifyDistance" : densifydistance])
 
         String railGeom = "ST_GeomFromText('LINESTRING Z(-10 0 5, 110 0 5)', 2154)"
-        // d2 ring (d2_0/2 = 1.65 m): at the rail elevation
-        assertEquals(5.0d, sql.firstRow("SELECT AVG(ST_Z(THE_GEOM)) z FROM DEM_ENRICHED WHERE ST_DISTANCE(THE_GEOM, " + railGeom + ") BETWEEN 1.6 AND 1.7").z as double, 1e-6)
-        // d3 ring (d3_0/2 = 2.4 m): lowered by h1 (surrounding terrain)
-        assertEquals(4.5d, sql.firstRow("SELECT AVG(ST_Z(THE_GEOM)) z FROM DEM_ENRICHED WHERE ST_DISTANCE(THE_GEOM, " + railGeom + ") BETWEEN 2.35 AND 2.45").z as double, 1e-6)
-        // d4 ring (d4_0/2 = 4.15 m): lowered by h1 (surrounding terrain)
-        assertEquals(4.5d, sql.firstRow("SELECT AVG(ST_Z(THE_GEOM)) z FROM DEM_ENRICHED WHERE ST_DISTANCE(THE_GEOM, " + railGeom + ") BETWEEN 4.1 AND 4.2").z as double, 1e-6)
+        // 2 rails, default "trackspacing" is 3.67 m
+        //    "d1": 1.8,
+        //    "d2_0": 3.3,
+        //    "d3_0": 4.8,
+        //    "d4_0": 8.3,
+        // d2 ring (d2_0 + 3.67)/2 = 3.485 m): at the rail elevation
+        assertEquals(5.0d, sql.firstRow("SELECT AVG(ST_Z(THE_GEOM)) z FROM DEM_ENRICHED WHERE ST_DISTANCE(THE_GEOM, " + railGeom + ") BETWEEN 3.4 AND 3.5").z as double, 1e-6)
+        // d3 ring (d3_0 + 3.67)/2 = 4.235 m): lowered by h1 (surrounding terrain)
+        assertEquals(4.5d, sql.firstRow("SELECT AVG(ST_Z(THE_GEOM)) z FROM DEM_ENRICHED WHERE ST_DISTANCE(THE_GEOM, " + railGeom + ") BETWEEN 4.2 AND 4.3").z as double, 1e-6)
+        // d4 ring (d4_0 + 3.67)/2 = 5.985 m): lowered by h1 (surrounding terrain)
+        assertEquals(4.5d, sql.firstRow("SELECT AVG(ST_Z(THE_GEOM)) z FROM DEM_ENRICHED WHERE ST_DISTANCE(THE_GEOM, " + railGeom + ") BETWEEN 5.9 AND 6").z as double, 1e-6)
         // Original DEM points beyond the platform keep their elevation
-        assertEquals(0.0d, sql.firstRow("SELECT AVG(ST_Z(THE_GEOM)) z FROM DEM_ENRICHED WHERE ST_DISTANCE(THE_GEOM, " + railGeom + ") BETWEEN 8 AND 15").z as double, 1e-6)
+        assertEquals(0.0d, sql.firstRow("SELECT AVG(ST_Z(THE_GEOM)) z FROM DEM_ENRICHED WHERE ST_DISTANCE(THE_GEOM, " + railGeom + ") >= 6").z as double, 1e-6)
         // The densifyDistance parameter controls the spacing of the points created on the d4 ring.
-        int countDense = sql.firstRow("SELECT COUNT(*) C FROM DEM_ENRICHED WHERE ST_DISTANCE(THE_GEOM, " + railGeom + ") BETWEEN 4.1 AND 4.2").C as Integer
+        int countDense = sql.firstRow("SELECT COUNT(*) C FROM DEM_ENRICHED WHERE ST_DISTANCE(THE_GEOM, " + railGeom + ") BETWEEN 5.9 AND 6").C as Integer
         assertEquals(27, countDense)
 
         // Check with large densify
         new Enrich_DEM_with_rail().exec(connection,
                 ["inputDEM": "DEM", "inputRail": "RAIL", "inputSRID": 2154, "densifyDistance": 40])
-        int countSparse = sql.firstRow("SELECT COUNT(*) C FROM DEM_ENRICHED WHERE ST_DISTANCE(THE_GEOM, " + railGeom + ") BETWEEN 4.1 AND 4.2").C as Integer
+        int countSparse = sql.firstRow("SELECT COUNT(*) C FROM DEM_ENRICHED WHERE ST_DISTANCE(THE_GEOM, " + railGeom + ") BETWEEN 5.9 AND 6").C as Integer
         assertEquals(9, countSparse)
     }
 
