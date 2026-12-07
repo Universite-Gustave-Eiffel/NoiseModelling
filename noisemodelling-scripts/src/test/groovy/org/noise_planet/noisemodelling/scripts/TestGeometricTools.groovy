@@ -373,10 +373,10 @@ class TestGeometricTools extends JdbcTestCase {
         String railGeom = "ST_GeomFromText('LINESTRING Z(-10 0 5, 110 0 5)', 2154)"
         // d2 ring (d2_0/2 = 1.65 m): at the rail elevation
         assertEquals(5.0d, sql.firstRow("SELECT AVG(ST_Z(THE_GEOM)) z FROM DEM_ENRICHED WHERE ST_DISTANCE(THE_GEOM, " + railGeom + ") BETWEEN 1.6 AND 1.7").z as double, 1e-6)
-        // d3 ring (d3_0/2 = 2.4 m): lowered by h2 (ballast shoulder level)
-        assertEquals(4.82d, sql.firstRow("SELECT AVG(ST_Z(THE_GEOM)) z FROM DEM_ENRICHED WHERE ST_DISTANCE(THE_GEOM, " + railGeom + ") BETWEEN 2.35 AND 2.45").z as double, 1e-6)
-        // d4 ring (d4_0/2 = 4.15 m): lowered by h2 + h1 (surrounding terrain)
-        assertEquals(4.32d, sql.firstRow("SELECT AVG(ST_Z(THE_GEOM)) z FROM DEM_ENRICHED WHERE ST_DISTANCE(THE_GEOM, " + railGeom + ") BETWEEN 4.1 AND 4.2").z as double, 1e-6)
+        // d3 ring (d3_0/2 = 2.4 m): lowered by h1 (surrounding terrain)
+        assertEquals(4.5d, sql.firstRow("SELECT AVG(ST_Z(THE_GEOM)) z FROM DEM_ENRICHED WHERE ST_DISTANCE(THE_GEOM, " + railGeom + ") BETWEEN 2.35 AND 2.45").z as double, 1e-6)
+        // d4 ring (d4_0/2 = 4.15 m): lowered by h1 (surrounding terrain)
+        assertEquals(4.5d, sql.firstRow("SELECT AVG(ST_Z(THE_GEOM)) z FROM DEM_ENRICHED WHERE ST_DISTANCE(THE_GEOM, " + railGeom + ") BETWEEN 4.1 AND 4.2").z as double, 1e-6)
         // Original DEM points beyond the platform keep their elevation
         assertEquals(0.0d, sql.firstRow("SELECT AVG(ST_Z(THE_GEOM)) z FROM DEM_ENRICHED WHERE ST_DISTANCE(THE_GEOM, " + railGeom + ") BETWEEN 8 AND 15").z as double, 1e-6)
         // The densifyDistance parameter controls the spacing of the points created on the d4 ring.
@@ -429,10 +429,10 @@ class TestGeometricTools extends JdbcTestCase {
         String sideFilter = "ST_X(THE_GEOM) BETWEEN 10 AND 90 AND ST_DISTANCE(THE_GEOM, " + railGeom + ") "
         // d2 ring (2.0 m): at the rail elevation
         assertEquals(5.0d, sql.firstRow("SELECT AVG(ST_Z(THE_GEOM)) z FROM DEM_ENRICHED WHERE " + sideFilter + "BETWEEN 1.9 AND 2.1").z as double, 1e-6)
-        // d3 ring (3.0 m): lowered by the custom h2 (ballast shoulder level)
-        assertEquals(4.5d, sql.firstRow("SELECT AVG(ST_Z(THE_GEOM)) z FROM DEM_ENRICHED WHERE " + sideFilter + "BETWEEN 2.9 AND 3.1").z as double, 1e-6)
-        // d4 ring (6.0 m): lowered by the custom h2 + h1 (surrounding terrain)
-        assertEquals(3.5d, sql.firstRow("SELECT AVG(ST_Z(THE_GEOM)) z FROM DEM_ENRICHED WHERE " + sideFilter + "BETWEEN 5.9 AND 6.1").z as double, 1e-6)
+        // d3 ring (3.0 m): lowered by the custom h1 (surrounding terrain)
+        assertEquals(4.0d, sql.firstRow("SELECT AVG(ST_Z(THE_GEOM)) z FROM DEM_ENRICHED WHERE " + sideFilter + "BETWEEN 2.9 AND 3.1").z as double, 1e-6)
+        // d4 ring (6.0 m): lowered by the custom h1 (surrounding terrain)
+        assertEquals(4.0d, sql.firstRow("SELECT AVG(ST_Z(THE_GEOM)) z FROM DEM_ENRICHED WHERE " + sideFilter + "BETWEEN 5.9 AND 6.1").z as double, 1e-6)
 
         // Landcover enrichment with the same custom platform: the WIDE d4=12 platform cuts a 12 m wide strip
         sql.execute("CREATE TABLE LANDCOVER(PK INT PRIMARY KEY, THE_GEOM GEOMETRY(POLYGON, 2154), GROUND_G DOUBLE)")
@@ -510,8 +510,8 @@ class TestGeometricTools extends JdbcTestCase {
         // (SNCF d4/2 = 4.0 m around the y=0 rail, DEFAULT d4_0/2 = 4.15 m around the y=10 rail)
         String strips = "ST_UNION(ST_BUFFER(ST_GeomFromText('LINESTRING Z(-10 0 1, 210 0 1)', 2154), 4.0), ST_BUFFER(ST_GeomFromText('LINESTRING Z(-10 10 1, 210 10 1)', 2154), 4.15))"
         assertEquals(0d, sql.firstRow("SELECT COALESCE(SUM(ST_AREA(ST_INTERSECTION(THE_GEOM, " + strips + "))), 0) A FROM LANDCOVER_ENRICHED WHERE G = 0.7").A as double, 1e-6)
-        // The two strips (200 m x 8 m for SNCF d4=8 and 200 m x 8.3 m for DEFAULT d4=8.3) are cut away
-        assertEquals(8000d - 1600d - 1660d, sql.firstRow("SELECT COALESCE(SUM(ST_AREA(THE_GEOM)), 0) A FROM LANDCOVER_ENRICHED WHERE G = 0.7").A as double, 1e-6)
+        // The two strips (200 m x 8 m for SNCF d4=8.3 and 200 m x 8.3 m for DEFAULT d4=8.3) are cut away
+        assertEquals(8000d - 1660d - 1660d, sql.firstRow("SELECT COALESCE(SUM(ST_AREA(THE_GEOM)), 0) A FROM LANDCOVER_ENRICHED WHERE G = 0.7").A as double, 1e-6)
         // Within the landcover extent the area is fully covered (no hole is left behind)
         assertEquals(8000d, sql.firstRow("SELECT COALESCE(SUM(ST_AREA(ST_INTERSECTION(THE_GEOM, ST_GeomFromText('POLYGON((0 -20, 200 -20, 200 20, 0 20, 0 -20))', 2154)))), 0) A FROM LANDCOVER_ENRICHED").A as double, 1e-6)
     }

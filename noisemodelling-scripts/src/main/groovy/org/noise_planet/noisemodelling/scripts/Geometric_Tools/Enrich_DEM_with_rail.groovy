@@ -272,23 +272,13 @@ def exec(Connection connection, input) {
     -- Rail platform: layer PLATEFORM imported
     """
 
-    def import_dem = """
-    ------------
-    -- Import DEM
-
-    DROP TABLE IF EXISTS dem_to_enrich;
-    CREATE TABLE dem_to_enrich AS SELECT THE_GEOM, 'DEM' as SOURCE FROM $inputDEM;
-    
-    -- DEM: layer $inputDEM imported
-    """
-
     // d4 expression: when the railWidth column is present, its value overrides the platform total width (d4)
     def import_rail = """
     ------------
     -- Import railways (remove geometries without Z data)
 
     DROP TABLE IF EXISTS dem_rail;    
-    CREATE TABLE dem_rail AS SELECT ST_LineMerge(ST_Accum(a.THE_GEOM)) THE_GEOM, 'RAIL' as SOURCE, p.d2 as D2, p.d3 as D3, $d4Expr as D4, p.h2 as HRAIL, p.h1 as H1
+    CREATE TABLE dem_rail AS SELECT ST_LineMerge(ST_Accum(a.THE_GEOM)) THE_GEOM, 'RAIL' as SOURCE, p.d2 as D2, p.d3 as D3, $d4Expr as D4, p.h1 as H1
         FROM $inputRail a, PLATEFORM p 
         WHERE not (st_zmin(a.THE_GEOM) = 0 AND st_zmax(a.THE_GEOM) = 0) AND $platformPredicate GROUP BY p.d2, p.d3, $d4Expr, p.h2, p.h1, p.idplatform;
     CREATE SPATIAL INDEX ON dem_rail(THE_GEOM);
@@ -306,13 +296,11 @@ def exec(Connection connection, input) {
 
     DROP TABLE DEM_WITHOUT_PTLINE IF EXISTS;
     CREATE TABLE DEM_WITHOUT_PTLINE(PK SERIAL PRIMARY KEY, THE_GEOM geometry(POINTZ, $srid), source varchar);
-    INSERT INTO DEM_WITHOUT_PTLINE(THE_GEOM,source) SELECT st_setsrid(THE_GEOM, $srid), SOURCE FROM dem_to_enrich;
-    
-    -- Remove DEM points that are less than "D4/2" far FROM rails
-    DELETE FROM DEM_WITHOUT_PTLINE WHERE EXISTS (SELECT 1 FROM dem_rail b 
-        WHERE ST_EXPAND(DEM_WITHOUT_PTLINE.THE_GEOM, 20) && b.THE_GEOM 
-        AND ST_DISTANCE(DEM_WITHOUT_PTLINE.THE_GEOM, b.THE_GEOM)< b.D4/2  LIMIT 1) ;
-    
+    -- Add DEM points that are further than "D4/2" far FROM rails
+    INSERT INTO DEM_WITHOUT_PTLINE(THE_GEOM,source) SELECT st_setsrid(THE_GEOM, $srid), 'DEM' FROM $inputDEM dem where not exists (SELECT 1 FROM dem_rail b 
+        WHERE ST_EXPAND(dem.THE_GEOM, b.D4/2) && b.THE_GEOM 
+        AND ST_DISTANCE(dem.THE_GEOM, b.THE_GEOM) <= b.D4/2  LIMIT 1);
+        
     -- Create buffer points from rails and copy the elevation from the rails to the point
     DROP TABLE IF EXISTS BUFFERED_D2, BUFFERED_D3, BUFFERED_D4;
     -- The buffer sizes correspond to: 
@@ -322,11 +310,11 @@ def exec(Connection connection, input) {
     
     -- # d3 = D3/2
     CREATE TABLE BUFFERED_D3 AS SELECT ST_ToMultiPoint(ST_Densify(ST_Buffer(ST_Simplify(THE_GEOM, $simplifyTolerance), D3/2, 'endcap=flat join=mitre'), $densifyDistance)) THE_GEOM, PK_LINE FROM dem_rail WHERE st_length(st_simplify(THE_GEOM, $simplifyTolerance)) > 0 ;
-    INSERT INTO DEM_WITHOUT_PTLINE(THE_GEOM, SOURCE) SELECT st_setsrid(ST_MakePoint(ST_X(P.THE_GEOM), ST_Y(P.THE_GEOM), ST_Z(ST_ProjectPoint(P.THE_GEOM,L.THE_GEOM))-L.HRAIL), $srid) THE_GEOM, 'RAI' FROM ST_EXPLODE('BUFFERED_D3') P, dem_rail L WHERE P.PK_LINE = L.PK_LINE;
+    INSERT INTO DEM_WITHOUT_PTLINE(THE_GEOM, SOURCE) SELECT st_setsrid(ST_MakePoint(ST_X(P.THE_GEOM), ST_Y(P.THE_GEOM), ST_Z(ST_ProjectPoint(P.THE_GEOM,L.THE_GEOM))-L.H1), $srid) THE_GEOM, 'RAI' FROM ST_EXPLODE('BUFFERED_D3') P, dem_rail L WHERE P.PK_LINE = L.PK_LINE;
 
     -- # d4 = D4/2
     CREATE TABLE BUFFERED_D4 AS SELECT ST_ToMultiPoint(ST_Densify(ST_Buffer(ST_Simplify(THE_GEOM, $simplifyTolerance), D4/2, 'endcap=flat join=mitre'), $densifyDistance)) THE_GEOM, PK_LINE FROM dem_rail WHERE st_length(st_simplify(THE_GEOM, $simplifyTolerance)) > 0 ;
-    INSERT INTO DEM_WITHOUT_PTLINE(THE_GEOM, SOURCE) SELECT st_setsrid(ST_MakePoint(ST_X(P.THE_GEOM), ST_Y(P.THE_GEOM), ST_Z(ST_ProjectPoint(P.THE_GEOM,L.THE_GEOM))-L.HRAIL-L.H1), $srid) THE_GEOM, 'RAI' FROM ST_EXPLODE('BUFFERED_D4') P, dem_rail L WHERE P.PK_LINE = L.PK_LINE;
+    INSERT INTO DEM_WITHOUT_PTLINE(THE_GEOM, SOURCE) SELECT st_setsrid(ST_MakePoint(ST_X(P.THE_GEOM), ST_Y(P.THE_GEOM), ST_Z(ST_ProjectPoint(P.THE_GEOM,L.THE_GEOM))-L.H1), $srid) THE_GEOM, 'RAI' FROM ST_EXPLODE('BUFFERED_D4') P, dem_rail L WHERE P.PK_LINE = L.PK_LINE;
     
     -- $enrichedDEM enriched with railways
     """
@@ -341,14 +329,13 @@ def exec(Connection connection, input) {
     ----------------------------------
     -- Remove non needed tables
     
-    DROP TABLE IF EXISTS DEM_RAIL, BUFFERED_D2, BUFFERED_D3, BUFFERED_D4, BUFFERED_PTLINE, dem_to_enrich;
+    DROP TABLE IF EXISTS DEM_RAIL, BUFFERED_D2, BUFFERED_D3, BUFFERED_D4, BUFFERED_PTLINE;
 
     -- DEM successfully enriched in the table $enrichedDEM
     """
 
     StringBuilder stringBuilder = new StringBuilder()
     stringBuilder.append(initPlatform)
-    stringBuilder.append(import_dem)
     stringBuilder.append(import_rail)
     stringBuilder.append(enrich_rail)
     stringBuilder.append(enrich_final)
