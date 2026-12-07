@@ -54,9 +54,10 @@ description = '&#10145;&#65039; Insert altimetric points coming from railways in
                 '<li>Simplify tolerance (simplifyTolerance): Distance (in meters) used by the ST_Simplify function to simplify the rail geometries before computing the buffers (Optional). Default value = 0.5m</li>' +
                 '<li>Densify distance (densifyDistance): Distance (in meters) between consecutive points created by the ST_Densify function on the buffered rail geometries (Optional). Default value = 5m</li>' +
                 '<li>Input SRID (inputSRID): SRID of the input tables (Optional)</li>' +
-                '<li>Output suffix (outputsuffix): suffix applied at the end of the resuling table name (Optional). If not specified, "ENRICHED" is applied</li>' +
+                '<li>Output suffix (outputsuffix): suffix applied at the end of the resulting table name (Optional). If not specified, "ENRICHED" is applied</li>' +
                 '<li>Railway platform data file (railwayPlatformDataFile): URL of the railway platform data file in CNOSSOS format (json). By default, the file provided with NoiseModelling is used (Optional)</li>' +
               '</ul>' +
+              'The input railways must have a Z coordinate (3D geometries). A railway without Z stops the script with an explicit message.</br>' +
               '<hr>' +
               'The railway platform geometry (section widths and platform heights) is read from the ' +
               '<b>PLATFORM</b> column of the input railways table and resolved against the railway platform data file. ' +
@@ -259,8 +260,11 @@ def exec(Connection connection, input) {
 
     logger.info('Start enrich the DEM')
 
-    // d4 expression: when the railWidth column is present, its value overrides the platform total width (d4)
-    String d4Expr = hasRailWidth ? "a.$railWidth" : "p.d4"
+    DataBaseUtilities.checkLinesHaveZ(connection, inputRail)
+
+    // d4 expression: when the railWidth column is present, its value overrides the platform total width (d4).
+    // The column is cast to double so that the later D4 / 2 divisions are not integer divisions.
+    String d4Expr = hasRailWidth ? "CAST(a.$railWidth AS DOUBLE PRECISION)" : "p.d4"
 
     def initPlatform = """
     -- Initialize the rail platform table
@@ -285,12 +289,12 @@ def exec(Connection connection, input) {
     // d4 expression: when the railWidth column is present, its value overrides the platform total width (d4)
     def import_rail = """
     ------------
-    -- Import railways (remove geometries without Z data)
+    -- Import railways (only 3D railways, whatever their altitude)
 
     DROP TABLE IF EXISTS dem_rail;    
     CREATE TABLE dem_rail AS SELECT ST_LineMerge(ST_Accum(a.THE_GEOM)) THE_GEOM, 'RAIL' as SOURCE, p.d2 as D2, p.d3 as D3, $d4Expr as D4, p.h2 as HRAIL, p.h1 as H1
         FROM $inputRail a, PLATEFORM p 
-        WHERE not (st_zmin(a.THE_GEOM) = 0 AND st_zmax(a.THE_GEOM) = 0) AND $platformPredicate GROUP BY p.d2, p.d3, $d4Expr, p.h2, p.h1, p.idplatform;
+        WHERE ST_CoordDim(a.THE_GEOM) = 3 AND $platformPredicate GROUP BY p.d2, p.d3, $d4Expr, p.h2, p.h1, p.idplatform;
     CREATE SPATIAL INDEX ON dem_rail(THE_GEOM);
     ALTER TABLE dem_rail ADD PK_LINE INT AUTO_INCREMENT NOT NULL;
     ALTER TABLE dem_rail add primary key(PK_LINE);
@@ -310,7 +314,7 @@ def exec(Connection connection, input) {
     
     -- Remove DEM points that are less than "D4/2" far FROM rails
     DELETE FROM DEM_WITHOUT_PTLINE WHERE EXISTS (SELECT 1 FROM dem_rail b 
-        WHERE ST_EXPAND(DEM_WITHOUT_PTLINE.THE_GEOM, 20) && b.THE_GEOM 
+        WHERE ST_EXPAND(DEM_WITHOUT_PTLINE.THE_GEOM, (SELECT COALESCE(MAX(D4), 0) / 2 FROM dem_rail)) && b.THE_GEOM 
         AND ST_DISTANCE(DEM_WITHOUT_PTLINE.THE_GEOM, b.THE_GEOM)< b.D4/2  LIMIT 1) ;
     
     -- Create buffer points from rails and copy the elevation from the rails to the point

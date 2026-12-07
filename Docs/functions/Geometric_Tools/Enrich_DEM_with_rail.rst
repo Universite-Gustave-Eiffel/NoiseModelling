@@ -32,6 +32,7 @@ And seven parameters:
 
 * Railway platform data file (railwayPlatformDataFile): URL of the railway platform data file in CNOSSOS format (json). By default, the file provided with NoiseModelling is used (Optional)
 
+The input railways must have a Z coordinate (3D geometries). A railway without Z stops the script with an explicit message.
 The railway platform geometry (section widths and platform heights) is read from the PLATFORM column of the input railways table and resolved against the railway platform data file. In the schema below, orange points will be inserted into the DEM. d2, d3 and d4 (the section half-widths) are taken from the platform definition (d2_0, d3_0 and d4_0 respectively), and d4 can be overridden by the railWidth column when it is present in the railways table. The inserted points are lowered below the top-of-rail elevation using the platform heights (h2 = rail height above the ballast, h1 = ballast shoulder height):
 
 * d2 = d2_0, points at the rail elevation

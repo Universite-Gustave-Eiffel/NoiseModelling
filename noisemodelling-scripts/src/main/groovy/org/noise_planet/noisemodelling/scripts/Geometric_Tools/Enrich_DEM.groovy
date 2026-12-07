@@ -53,8 +53,10 @@ description = '&#10145;&#65039; Insert altimetric points coming from input layer
                 '<li>Railroads right-of-way (railWidth): Name of column where the railroad right-of-way is stored (Mandatory)</li>' +
                 '<li>Rail platform height (hRail) (Optional). Default value = 0.5m</li>' +
                 '<li>Input SRID (inputSRID): SRID of the input tables (Optional)</li>' +
-                '<li>Output suffixe (outputSuffixe): Suffixe applied at the end of the resuling table name (Optional). If not specified, "ENRICHED" is applied</li>' +
+                '<li>Output suffixe (outputSuffixe): Suffixe applied at the end of the resulting table name (Optional). If not specified, "ENRICHED" is applied</li>' +
               '</ul>' +
+              'All input line layers (orography, hydrography, roads and railways) must have a Z coordinate (3D geometries). ' +
+              'A line without Z stops the script with an explicit message.</br>' +
               '<hr>' +
               'In the schema below, orange points will be inserted into the DEM. d2, d3 and d4 are deduced from the information provided in the parameter <b>railWidth</b>, using the following formula:' +
               '<ul>' +
@@ -228,7 +230,7 @@ def exec(Connection connection, Map input) {
     if ('outputSuffixe' in input) {
         outputSuffixe = input["outputSuffixe"] as String
     }
-    String enrichedDEM = input["inputDEM"] + "_" + input["outputSuffixe"] as String
+    String enrichedDEM = inputDEM + "_" + outputSuffixe
 
 
     // print to command window
@@ -250,6 +252,10 @@ def exec(Connection connection, Map input) {
     logger.info('Start enrich the DEM')
 
     def sql = new Sql(connection)
+    DataBaseUtilities.checkLinesHaveZ(connection, inputOro)
+    DataBaseUtilities.checkLinesHaveZ(connection, inputHydro)
+    DataBaseUtilities.checkLinesHaveZ(connection, inputRoad)
+    DataBaseUtilities.checkLinesHaveZ(connection, inputRail)
 
     def import_dem = """
     ------------
@@ -289,12 +295,12 @@ def exec(Connection connection, Map input) {
 
     def import_roads = """
     ------------
-    -- Import roads (that are on the floor --> POS_SOL=0)
+    -- Import roads (only 3D roads, whatever their altitude)
     -- Road width is precalculated into WIDTH column. When largeur < 3, then 3m
 
     DROP TABLE IF EXISTS dem_roads;
-    CREATE TABLE dem_roads AS SELECT THE_GEOM, 'ROAD' as SOURCE, (CASE WHEN $roadWidth>3 THEN $roadWidth/2 ELSE 1.5 END) as WIDTH 
-        FROM $inputRoad WHERE POS_SOL = '0' AND st_zmin(THE_GEOM) > 0;
+    CREATE TABLE dem_roads AS SELECT THE_GEOM, 'ROAD' as SOURCE, (CASE WHEN $roadWidth>3 THEN $roadWidth/2.0 ELSE 1.5 END) as WIDTH 
+        FROM $inputRoad WHERE ST_CoordDim(THE_GEOM) = 3;
     CREATE SPATIAL INDEX ON dem_roads(THE_GEOM);
     ALTER TABLE dem_roads ADD PK_LINE INT AUTO_INCREMENT NOT NULL;
     ALTER TABLE dem_roads add primary key(PK_LINE);
@@ -304,10 +310,10 @@ def exec(Connection connection, Map input) {
 
     def import_rail = """
     ------------
-    -- Import railways (that are on the floor --> POS_SOL=0)
+    -- Import railways (only 3D railways, whatever their altitude)
 
     DROP TABLE IF EXISTS dem_rail;    
-    CREATE TABLE dem_rail AS SELECT THE_GEOM, 'RAIL' as SOURCE, $railWidth as WIDTH FROM $inputRail WHERE st_zmin(THE_GEOM) > 0;
+    CREATE TABLE dem_rail AS SELECT THE_GEOM, 'RAIL' as SOURCE, CAST($railWidth AS DOUBLE PRECISION) as WIDTH FROM $inputRail WHERE ST_CoordDim(THE_GEOM) = 3;
     CREATE SPATIAL INDEX ON dem_rail(THE_GEOM);
     ALTER TABLE dem_rail ADD PK_LINE INT AUTO_INCREMENT NOT NULL;
     ALTER TABLE dem_rail add primary key(PK_LINE);
@@ -350,9 +356,9 @@ def exec(Connection connection, Map input) {
 
     DROP TABLE DEM_WITHOUT_PTLINE IF EXISTS;
     CREATE TABLE DEM_WITHOUT_PTLINE(THE_GEOM geometry(POINTZ, $srid), source varchar) AS SELECT st_setsrid(THE_GEOM, $srid), SOURCE FROM dem_to_enrich;
-    -- Remove DEM points that are less than $roadWidth far FROM roads
+    -- Remove DEM points that are less than the road half-width + 5 m far FROM roads
     DELETE FROM DEM_WITHOUT_PTLINE WHERE EXISTS (SELECT 1 FROM dem_roads b 
-        WHERE ST_EXPAND(DEM_WITHOUT_PTLINE.THE_GEOM, 20) && b.THE_GEOM 
+        WHERE ST_EXPAND(DEM_WITHOUT_PTLINE.THE_GEOM, (SELECT COALESCE(MAX(WIDTH), 0) + 5 FROM dem_roads)) && b.THE_GEOM 
         AND ST_DISTANCE(DEM_WITHOUT_PTLINE.THE_GEOM, b.THE_GEOM)< b.WIDTH+5 LIMIT 1) ;
     
     -- Create buffer points from roads and copy the elevation from the roads to the point
@@ -370,8 +376,8 @@ def exec(Connection connection, Map input) {
     ------------
     -- Insert rail platform into $enrichedDEM
 
-    -- Remove DEM points that are less than "WIDTH/2" far FROM rails
-    DELETE FROM DEM_WITHOUT_PTLINE WHERE EXISTS (SELECT 1 FROM dem_rail b WHERE ST_EXPAND(DEM_WITHOUT_PTLINE.THE_GEOM, 20) && b.THE_GEOM AND ST_DISTANCE(DEM_WITHOUT_PTLINE.THE_GEOM, b.THE_GEOM)< ((b.WIDTH/2) + 5)  LIMIT 1) ;
+    -- Remove DEM points that are less than "WIDTH/2" + 5 m far FROM rails
+    DELETE FROM DEM_WITHOUT_PTLINE WHERE EXISTS (SELECT 1 FROM dem_rail b WHERE ST_EXPAND(DEM_WITHOUT_PTLINE.THE_GEOM, (SELECT COALESCE(MAX(WIDTH), 0) / 2 + 5 FROM dem_rail)) && b.THE_GEOM AND ST_DISTANCE(DEM_WITHOUT_PTLINE.THE_GEOM, b.THE_GEOM)< ((b.WIDTH/2) + 5)  LIMIT 1) ;
     
     -- Create buffer points from rails and copy the elevation from the rails to the point
     DROP TABLE IF EXISTS BUFFERED_D2, BUFFERED_D3, BUFFERED_D4;

@@ -26,6 +26,8 @@ And four parameters:
 
 * Output suffix (outputSuffix): Suffix applied at the end of the resulting table name (Optional). If not specified, "ENRICHED" is applied
 
+The input roads must have a Z coordinate (3D geometries). A road without Z stops the script with an explicit message.
+
 Arguments
 ---------
 
