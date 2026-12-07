@@ -28,19 +28,19 @@ And seven parameters:
 
 * Input SRID (inputSRID): SRID of the input tables (Optional)
 
-* Output suffix (outputsuffix): suffix applied at the end of the resulting table name (Optional). If not specified, "ENRICHED" is applied
+* Output suffix (outputsuffix): suffix applied at the end of the resuling table name (Optional). If not specified, "ENRICHED" is applied
 
 * Railway platform data file (railwayPlatformDataFile): URL of the railway platform data file in CNOSSOS format (json). By default, the file provided with NoiseModelling is used (Optional)
 
-The railway platform geometry (section widths and platform heights) is read from the PLATFORM column of the input railways table and resolved against the railway platform data file. In the schema below, orange points will be inserted into the DEM. d2, d3 and d4 (the section half-widths) are taken from the platform definition (d2_0, d3_0 and d4_0 respectively), and d4 can be overridden by the railWidth column when it is present in the railways table. The inserted points are lowered below the top-of-rail elevation using the platform heights (h2 = rail height above the ballast, h1 = ballast shoulder height):
+The railway platform geometry (section widths and platform heights) is read from the PLATFORM column of the input railways table and resolved against the railway platform data file. The number of tracks on the railway is read from the NTRACK column of the input railways table. In the schema below, orange points will be inserted into the DEM. d2, d3 and d4 (the section half-widths) are taken from the platform definition (d2_0, d3_0 and d4_0 respectively), and d4 can be overridden by the railWidth column when it is present in the railways table. The inserted points are lowered below the top-of-rail elevation using the platform heights (h2 = rail height above the ballast, h1 = ballast shoulder height):
 
 * d2 = d2_0, points at the rail elevation
 
-* d3 = d3_0, points lowered by h2 (ballast shoulder level)
+* d3 = d3_0, points lowered by h1 (surrounding terrain)
 
-* d4 = d4_0, or railWidth if the railWidth column is present, points lowered by h2 + h1 (surrounding terrain)
+* d4 = d4_0, or railWidth if the railWidth column is present, points lowered by h1 (surrounding terrain)
 
-.. figure:: railway_plateform.png
+.. figure:: train_plateforme.png
    :align: center
    :alt: Railways platform
 
