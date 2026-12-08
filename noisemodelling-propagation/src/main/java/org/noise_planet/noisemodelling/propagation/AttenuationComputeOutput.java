@@ -43,6 +43,13 @@ public class AttenuationComputeOutput implements CutPlaneVisitorFactory {
     public SceneWithAttenuation scene;
     public PropagationModelFactory propagationModelFactory;
 
+    /**
+     * Constructor for AttenuationComputeOutput objects. The CNOSSOS propagation model is used by default.
+     * This choice can be overridden by setting another propagationModelFactory.
+     * @param exportPaths if true, the propagation paths are exported
+     * @param exportAttenuationMatrix if true, the intermediate  outputs are exported
+     * @param scene propagation scene
+     */
     public AttenuationComputeOutput(boolean exportPaths, boolean exportAttenuationMatrix, SceneWithAttenuation scene) {
         this.exportPaths = exportPaths;
         this.exportAttenuationMatrix = exportAttenuationMatrix;
