@@ -338,6 +338,32 @@ class TestGeometricTools extends JdbcTestCase {
     }
 
     @Test
+    void testEnrichLandcoverWithRailNarrowPlatformNoHoles() {
+        def sql = new Sql(connection)
+        // SNCF platform (d1_0=1.435, d3_0=4.8, d4_0=8.3) with railWidth=5 m.
+        // d1 = 1.435 + 5 - 8.3 = -1.865 < 0: the inner buffer is empty.
+        // Before the fix the middle zone was dropped and a hole was left inside the railWidth strip.
+        sql.execute("CREATE TABLE LANDCOVER(PK INT PRIMARY KEY, THE_GEOM GEOMETRY(POLYGON, 2154), GROUND_G DOUBLE)")
+        sql.execute("INSERT INTO LANDCOVER VALUES (1, ST_GeomFromText('POLYGON((0 -50, 200 -50, 200 50, 0 50, 0 -50))', 2154), 0.7)")
+        sql.execute("CREATE TABLE RAIL(PK INT PRIMARY KEY, THE_GEOM GEOMETRY(LINESTRINGZ, 2154), WIDTH DOUBLE, PLATFORM VARCHAR)")
+        sql.execute("INSERT INTO RAIL VALUES (1, ST_GeomFromText('LINESTRING Z(0 0 1, 200 0 1)', 2154), 5, 'SNCF')")
+
+        new Enrich_Landcover_with_rail().exec(connection,
+                ["inputLandcover": "LANDCOVER", "gColumn": "GROUND_G", "inputRail": "RAIL", "railWidth": "WIDTH"])
+
+        String railGeom = "ST_GeomFromText('LINESTRING Z(0 0 1, 200 0 1)', 2154)"
+        String landcover = "ST_GeomFromText('POLYGON((0 -50, 200 -50, 200 50, 0 50, 0 -50))', 2154)"
+        String strip = "ST_BUFFER(" + railGeom + ", 2.5)"
+        def fullStrip = sql.firstRow("SELECT ST_AREA(ST_INTERSECTION(" + landcover + ", " + strip + ")) AS A").A as double
+        // The full railWidth strip must be covered by rail zones: no hole is left inside.
+        assertEquals(fullStrip, sql.firstRow("SELECT COALESCE(SUM(ST_AREA(ST_INTERSECTION(THE_GEOM, ST_INTERSECTION(" + strip + ", " + landcover + ")))), 0) A FROM LANDCOVER_ENRICHED").A as double, 1e-6)
+        // The middle (g2) zone must be created although the inner (d1) buffer is empty.
+        assertTrue(sql.firstRow("SELECT COALESCE(SUM(ST_AREA(ST_INTERSECTION(THE_GEOM, ST_BUFFER(" + railGeom + ", 0.75)))), 0) A FROM LANDCOVER_ENRICHED WHERE G = 1").A as double > 0)
+        // No original G=0.7 landcover remains inside the strip.
+        assertEquals(0d, sql.firstRow("SELECT COALESCE(SUM(ST_AREA(ST_INTERSECTION(THE_GEOM, " + strip + "))), 0) A FROM LANDCOVER_ENRICHED WHERE G = 0.7").A as double, 1e-6)
+    }
+
+    @Test
     void testEnrichLandcoverWithRailNtrack() {
         def sql = new Sql(connection)
         // A single G=0.7 landcover polygon crossed by a two-track rail on the SNCF platform
@@ -512,8 +538,8 @@ class TestGeometricTools extends JdbcTestCase {
         }
         sql.execute("CREATE TABLE DEM (THE_GEOM GEOMETRY(POINTZ, 2154))")
         sql.execute("INSERT INTO DEM VALUES " + demValues.collect { "($it)" }.join(", "))
-        sql.execute("CREATE TABLE RAIL(PK INT PRIMARY KEY, THE_GEOM GEOMETRY(LINESTRINGZ, 2154), PLATFORM VARCHAR)")
-        sql.execute("INSERT INTO RAIL VALUES (1, ST_GeomFromText('LINESTRING Z(-10 0 5, 110 0 5)', 2154), 'WIDE')")
+        sql.execute("CREATE TABLE RAIL(PK INT PRIMARY KEY, THE_GEOM GEOMETRY(LINESTRINGZ, 2154), PLATFORM VARCHAR, NTRACK INT)")
+        sql.execute("INSERT INTO RAIL VALUES (1, ST_GeomFromText('LINESTRING Z(-10 0 5, 110 0 5)', 2154), 'WIDE', 1)")
 
         new Enrich_DEM_with_rail().exec(connection,
                 ["inputDEM": "DEM", "inputRail": "RAIL", "inputSRID": 2154,
@@ -533,7 +559,7 @@ class TestGeometricTools extends JdbcTestCase {
         // Landcover enrichment with the same custom platform: the WIDE d4=12 platform cuts a 12 m wide strip
         sql.execute("CREATE TABLE LANDCOVER(PK INT PRIMARY KEY, THE_GEOM GEOMETRY(POLYGON, 2154), GROUND_G DOUBLE)")
         sql.execute("INSERT INTO LANDCOVER VALUES (1, ST_GeomFromText('POLYGON((0 -20, 200 -20, 200 20, 0 20, 0 -20))', 2154), 0.7)")
-        sql.execute("INSERT INTO RAIL VALUES (2, ST_GeomFromText('LINESTRING Z(-10 0 1, 210 0 1)', 2154), 'WIDE')")
+        sql.execute("INSERT INTO RAIL VALUES (2, ST_GeomFromText('LINESTRING Z(-10 0 1, 210 0 1)', 2154), 'WIDE', 1)")
 
         new Enrich_Landcover_with_rail().exec(connection,
                 ["inputLandcover": "LANDCOVER", "gColumn": "GROUND_G", "inputRail": "RAIL",
@@ -596,8 +622,9 @@ class TestGeometricTools extends JdbcTestCase {
         // otherwise the original landcover would remain under the rails with its old G.
         sql.execute("CREATE TABLE LANDCOVER(PK INT PRIMARY KEY, THE_GEOM GEOMETRY(POLYGON, 2154), GROUND_G DOUBLE)")
         sql.execute("INSERT INTO LANDCOVER VALUES (1, ST_GeomFromText('POLYGON((0 -20, 200 -20, 200 20, 0 20, 0 -20))', 2154), 0.7)")
-        sql.execute("CREATE TABLE RAIL(PK INT PRIMARY KEY, THE_GEOM GEOMETRY(LINESTRINGZ, 2154), PLATFORM VARCHAR)")
-        sql.execute("INSERT INTO RAIL VALUES (1, ST_GeomFromText('LINESTRING Z(-10 0 1, 210 0 1)', 2154), 'SNCF'), (2, ST_GeomFromText('LINESTRING Z(-10 10 1, 210 10 1)', 2154), 'DEFAULT')")
+        sql.execute("CREATE TABLE RAIL(PK INT PRIMARY KEY, THE_GEOM GEOMETRY(LINESTRINGZ, 2154), PLATFORM VARCHAR, NTRACK INTEGER)")
+        sql.execute("INSERT INTO RAIL VALUES (1, ST_GeomFromText('LINESTRING Z(-10 0 1, 210 0 1)', 2154), 'SNCF', 1)," +
+                " (2, ST_GeomFromText('LINESTRING Z(-10 10 1, 210 10 1)', 2154), 'DEFAULT', 1)")
 
         new Enrich_Landcover_with_rail().exec(connection,
                 ["inputLandcover": "LANDCOVER", "gColumn": "GROUND_G", "inputRail": "RAIL"])

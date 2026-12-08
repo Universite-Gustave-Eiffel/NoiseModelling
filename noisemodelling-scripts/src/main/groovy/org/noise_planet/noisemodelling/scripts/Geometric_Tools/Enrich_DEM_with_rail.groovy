@@ -267,7 +267,7 @@ def exec(Connection connection, input) {
     // d4 expression: when the railWidth column is present, its value overrides the platform total width (d4)
 
     def hasNtrack = JDBCUtilities.getColumnNames(connection, inputRail).stream().anyMatch {it.toLowerCase() == 'ntrack'}
-    String ntrackExpr = hasNtrack ? "ntrack" : "1"
+    String ntrackExpr = hasNtrack ? "ntrack" : "2"
 
     // If railwidth is provided, it should not be affected by the number of tracks
     String d2Expr = hasRailWidth ? "(D2 + $railWidthColumn - D4)" : "(D2 + (ntrack - 1) * trackSpacing)"

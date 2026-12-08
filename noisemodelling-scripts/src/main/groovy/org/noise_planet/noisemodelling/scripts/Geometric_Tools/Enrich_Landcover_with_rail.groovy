@@ -245,10 +245,10 @@ def exec(Connection connection, input) {
     // width (d4) and it is not affected by the number of tracks; the section half-widths are then recomputed
     // relative to the provided width. Otherwise they are extended by (ntrack - 1) * trackSpacing.
     def hasNtrack = JDBCUtilities.getColumnNames(connection, inputRail).stream().anyMatch {it.toLowerCase() == 'ntrack'}
-    String ntrackExpr = hasNtrack ? "ntrack" : "1"
+    String ntrackExpr = hasNtrack ? "ntrack" : "2"
 
-    String d1Expr = hasRailWidth ? "(D1 + $railWidthColumn - D4)" : "(D1 + (ntrack - 1) * trackSpacing)"
-    String d3Expr = hasRailWidth ? "(D3 + $railWidthColumn - D4)" : "(D3 + (ntrack - 1) * trackSpacing)"
+    String d1Expr = hasRailWidth ? "GREATEST(0, D1 + $railWidthColumn - D4)" : "(D1 + (ntrack - 1) * trackSpacing)"
+    String d3Expr = hasRailWidth ? "GREATEST(0, D3 + $railWidthColumn - D4)" : "(D3 + (ntrack - 1) * trackSpacing)"
     String d4Expr = hasRailWidth ? "$railWidthColumn" : "(D4 + (ntrack - 1) * trackSpacing)"
 
 
@@ -300,8 +300,8 @@ def exec(Connection connection, input) {
     CREATE TABLE rail_buff_d4 AS SELECT idplatform, ST_UNION(ST_ACCUM(ST_BUFFER(the_geom, $d4Expr/2))) as the_geom FROM landcover_rail GROUP BY idplatform;
 
     DROP TABLE IF EXISTS rail_diff_d3_d1, rail_diff_d4_d3;
-    CREATE TABLE rail_diff_d3_d1 as select a.idplatform, ST_SymDifference(a.the_geom, b.the_geom) as the_geom from rail_buff_d3 a, rail_buff_d1 b where a.idplatform = b.idplatform and a.the_geom && b.the_geom and st_intersects(a.the_geom, b.the_geom);
-    CREATE TABLE rail_diff_d4_d3 as select a.idplatform, ST_SymDifference(a.the_geom, b.the_geom) as the_geom from rail_buff_d4 a, rail_buff_d3 b where a.idplatform = b.idplatform and a.the_geom && b.the_geom and st_intersects(a.the_geom, b.the_geom);
+    CREATE TABLE rail_diff_d3_d1 as select a.idplatform, case when st_intersects(a.the_geom, b.the_geom) then ST_SymDifference(a.the_geom, b.the_geom) else a.the_geom end as the_geom from rail_buff_d3 a left join rail_buff_d1 b on a.idplatform = b.idplatform;
+    CREATE TABLE rail_diff_d4_d3 as select a.idplatform, case when st_intersects(a.the_geom, b.the_geom) then ST_SymDifference(a.the_geom, b.the_geom) else a.the_geom end as the_geom from rail_buff_d4 a left join rail_buff_d3 b on a.idplatform = b.idplatform;
     
     DROP TABLE IF EXISTS rail_buff_d1_expl, rail_buff_d3_expl, rail_buff_d4_expl;
     CREATE TABLE rail_buff_d1_expl AS SELECT a.the_geom, p.g3 as g FROM ST_Explode('RAIL_BUFF_D1') a, PLATEFORM p WHERE p.IDPLATFORM = a.idplatform;
