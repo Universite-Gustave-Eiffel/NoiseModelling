@@ -35,7 +35,7 @@ import java.util.Map;
 public class RailwayPlatform {
 
     /** Track gauge - distance between rails (m) */
-    public double d1 = 1.8;
+    public double d1 = 1.435;
 
     /** Top width of the ballast shoulder (m) */
     public double d2_0 = 3.3;

@@ -698,7 +698,7 @@ public class TableLoaderTest {
 
         // Verify SNCF properties
         assertNotNull(sncfPlatform, "SNCF must not be null");
-        assertEquals(1.8, sncfPlatform.d1, 0.001, "SNCF d1 incorrect");
+        assertEquals(1.435, sncfPlatform.d1, 0.001, "SNCF d1 incorrect");
         assertEquals(3.3, sncfPlatform.d2_0, 0.001, "SNCF d2_0 incorrect");
         assertEquals(4.8, sncfPlatform.d3_0, 0.001, "SNCF d3_0 incorrect");
         assertEquals(8.3, sncfPlatform.d4_0, 0.001, "SNCF d4_0 incorrect");
@@ -711,7 +711,7 @@ public class TableLoaderTest {
 
         // Verify SNCF_LGV properties (same dimensions, different track spacing)
         assertNotNull(sncfLgvPlatform, "SNCF_LGV must not be null");
-        assertEquals(1.8, sncfLgvPlatform.d1, 0.001, "SNCF_LGV d1 incorrect");
+        assertEquals(1.435, sncfLgvPlatform.d1, 0.001, "SNCF_LGV d1 incorrect");
         assertEquals(3.3, sncfLgvPlatform.d2_0, 0.001, "SNCF_LGV d2_0 incorrect");
         assertEquals(4.8, sncfLgvPlatform.d3_0, 0.001, "SNCF_LGV d3_0 incorrect");
         assertEquals(8.3, sncfLgvPlatform.d4_0, 0.001, "SNCF_LGV d4_0 incorrect");
@@ -734,7 +734,7 @@ public class TableLoaderTest {
 
         // Verify that SNCF matches the DEFAULT_PLATFORM dimensions
         assertEquals(defaultPlatform.d1, sncfPlatform.d1, 0.001, "DEFAULT_PLATFORM.d1 must equal SNCF.d1");
-        assertEquals(1.8, defaultPlatform.d1, 0.001, "DEFAULT_PLATFORM.d1 incorrect");
+        assertEquals(1.435, defaultPlatform.d1, 0.001, "DEFAULT_PLATFORM.d1 incorrect");
     }
 
     @Test
@@ -745,9 +745,9 @@ public class TableLoaderTest {
         connection.createStatement().execute("ALTER TABLE RAILTRACK ADD COLUMN PLATFORM VARCHAR");
         connection.createStatement().execute("ALTER TABLE RAILTRACK ADD COLUMN GS DOUBLE");
 
-        connection.createStatement().execute("UPDATE RAILTRACK SET PLATFORM='SNCF', GS=NULL "
+        connection.createStatement().execute("UPDATE RAILTRACK SET PLATFORM='testPlatform', GS=NULL "
                 + "WHERE PK=(SELECT MIN(PK) FROM RAILTRACK)");
-        connection.createStatement().execute("UPDATE RAILTRACK SET PLATFORM='SNCF', GS=0.75 "
+        connection.createStatement().execute("UPDATE RAILTRACK SET PLATFORM='testPlatform', GS=0.75 "
                 + "WHERE PK=(SELECT MAX(PK) FROM RAILTRACK)");
 
         RailWayLWIterator iterator = new RailWayLWIterator(connection, "RAILTRACK", "RAILTRAIN");

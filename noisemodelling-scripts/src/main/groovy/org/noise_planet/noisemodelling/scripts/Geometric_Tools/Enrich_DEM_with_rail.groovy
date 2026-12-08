@@ -191,6 +191,8 @@ def exec(Connection connection, input) {
         hasRailWidth = railColumns.any { String c -> c.equalsIgnoreCase(railWidth) }
     }
 
+    String railWidthColumn = 'RAILWIDTH'
+
     // Platform column holding the platform identifier of each rail section
     String platformColumn = 'PLATFORM'
     if ('platformColumn' in input && input["platformColumn"] != null && !(input["platformColumn"] as String).trim().isEmpty()) {
@@ -268,9 +270,9 @@ def exec(Connection connection, input) {
     String ntrackExpr = hasNtrack ? "ntrack" : "1"
 
     // If railwidth is provided, it should not be affected by the number of tracks
-    String d2Expr = hasRailWidth ? "(D2 + $railWidth - D4)" : "(D2 + (ntrack - 1) * trackSpacing)"
-    String d3Expr = hasRailWidth ? "(D3 + $railWidth - D4)" : "(D3 + (ntrack - 1) * trackSpacing)"
-    String d4Expr = hasRailWidth ? "$railWidth" : "(D4 + (ntrack - 1) * trackSpacing)"
+    String d2Expr = hasRailWidth ? "(D2 + $railWidthColumn - D4)" : "(D2 + (ntrack - 1) * trackSpacing)"
+    String d3Expr = hasRailWidth ? "(D3 + $railWidthColumn - D4)" : "(D3 + (ntrack - 1) * trackSpacing)"
+    String d4Expr = hasRailWidth ? "$railWidthColumn" : "(D4 + (ntrack - 1) * trackSpacing)"
 
     def initPlatform = """
     -- Initialize the rail platform table
@@ -289,7 +291,7 @@ def exec(Connection connection, input) {
 
     DROP TABLE IF EXISTS dem_rail;    
     CREATE TABLE dem_rail AS SELECT a.THE_GEOM THE_GEOM, 'RAIL' as SOURCE, p.d2 as D2,
-        p.d3 as D3, p.d4 as D4, p.h1 as H1, p.trackspacing as TRACKSPACING,idplatform, $ntrackExpr as NTRACK ${railWidth != null ? "," + railWidth : ''}
+        p.d3 as D3, p.d4 as D4, p.h1 as H1, p.trackspacing as TRACKSPACING,idplatform, $ntrackExpr as NTRACK ${hasRailWidth ? "," + "a.$railWidth as $railWidthColumn" : ''}
         FROM $inputRail a, PLATEFORM p 
         WHERE ST_CoordDim(a.the_geom) = 3 AND $platformPredicate;
     CREATE SPATIAL INDEX ON dem_rail(THE_GEOM);
@@ -350,9 +352,9 @@ def exec(Connection connection, input) {
 
     // Display the values of different buffer value for the distinct input data
     Sql sql = new Sql(connection)
-    logger.warn("Rail DEM enriched with distinct buffer values:")
+    logger.info("Rail DEM enriched with distinct buffer values:")
     sql.eachRow("SELECT DISTINCT NTRACK, TRACKSPACING, IDPLATFORM, $d2Expr a, $d3Expr b, $d4Expr c FROM dem_rail" as String) {
-        logger.warn("\t ntrack={}, trackspacing={}, idplatform={}, d2={} m, d3={} m, d4={} m", it.NTRACK, it.TRACKSPACING, it.IDPLATFORM, it.a, it.b, it.c)
+        logger.info("\t ntrack={}, trackspacing={}, idplatform={}, d2={} m, d3={} m, d4={} m", it.NTRACK, it.TRACKSPACING, it.IDPLATFORM, it.a, it.b, it.c)
     }
 
     sql.execute("DROP TABLE IF EXISTS DEM_RAIL, BUFFERED_D2, BUFFERED_D3, BUFFERED_D4, BUFFERED_PTLINE;")
