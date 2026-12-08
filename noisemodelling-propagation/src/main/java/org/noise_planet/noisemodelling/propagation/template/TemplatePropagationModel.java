@@ -49,7 +49,6 @@ public class TemplatePropagationModel implements PropagationModel {
         // Attenuation computation here
         List<AttenuationOutput> attenuationOutputs = new ArrayList<>();
         AttenuationOutput attenuationOutput = new AttenuationOutput(cutProfile); // Store propagation path
-        attenuationOutput.setMeteoType(MeteoType.CUSTOM); // Store meteo type
         double[] attenuation = new double[scene.defaultParameters.getFrequencies().size()];
         Arrays.fill(attenuation, 0);
         attenuationOutput.aGlobal = attenuation;

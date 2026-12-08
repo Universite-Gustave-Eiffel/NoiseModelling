@@ -61,11 +61,6 @@ public class CnossosPropagationModel implements PropagationModel {
             AttenuationCnossos.computeCnossosAttenuation(scene, attenuationOutput,
                     isExportAttenuationMatrix);
             attenuationOutput.setLineString(cnossosPath.asGeom());
-            if (cnossosPath.isFavourable()){
-                attenuationOutput.setMeteoType(MeteoType.FAVOURABLE);
-            } else{
-                attenuationOutput.setMeteoType(MeteoType.HOMOGENEOUS);
-            }
             attenuationOutputs.add(attenuationOutput);
         }
         return attenuationOutputs;

@@ -141,8 +141,6 @@ public class NoiseMapWriter implements Callable<Boolean> {
         if(exportPeriod) {
             query.append(", PERIOD");
         }
-        query.append(", METEO");
-        query.append(", PROBABILITY");
         query.append(") VALUES (?, ?, ?");
         if(databaseParameters.exportAttenuationOutput) {
             query.append(", ?");
@@ -153,8 +151,6 @@ public class NoiseMapWriter implements Callable<Boolean> {
         if(exportPeriod) {
             query.append(", ?");
         }
-        query.append(", ?");
-        query.append(", ?");
         query.append(");");
         // PK, GEOM, ID_RECEIVER, ID_SOURCE
         PreparedStatement ps;
@@ -189,8 +185,6 @@ public class NoiseMapWriter implements Callable<Boolean> {
             if(exportPeriod) {
                 ps.setString(parameterIndex++, row.getTimePeriod());
             }
-            ps.setString(parameterIndex++, row.getMeteoType());
-            ps.setDouble(parameterIndex++, row.getProbability());
             ps.addBatch();
             batchSize++;
             if (batchSize >= BATCH_MAX_SIZE) {

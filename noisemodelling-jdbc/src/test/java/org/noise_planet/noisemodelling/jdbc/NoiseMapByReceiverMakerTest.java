@@ -25,7 +25,6 @@ import org.locationtech.jts.io.WKTWriter;
 import org.noise_planet.noisemodelling.jdbc.input.DefaultTableLoader;
 import org.noise_planet.noisemodelling.jdbc.input.SceneDatabaseInputSettings;
 import org.noise_planet.noisemodelling.jdbc.input.SceneWithEmission;
-import org.noise_planet.noisemodelling.jdbc.output.NoiseMapWriter;
 import org.noise_planet.noisemodelling.jdbc.railway.RailWayLWGeom;
 import org.noise_planet.noisemodelling.jdbc.railway.RailWayLWIterator;
 import org.noise_planet.noisemodelling.jdbc.utils.CellIndex;
@@ -498,20 +497,27 @@ public class NoiseMapByReceiverMakerTest {
                 assertFalse(rs.next());
             }
 
-            try(ResultSet rs = st.executeQuery("SELECT IDRECEIVER, PATH, IDSOURCE FROM " + parameters.raysTable + " WHERE PERIOD='D' AND METEO='homogeneous' ORDER BY IDRECEIVER, IDSOURCE")) {
-                assertTrue(rs.next());
-                assertEquals(1, rs.getInt(1));
-                AttenuationOutput attenuationOutput = NoiseMapWriter.jsonToAttenuationOutput(rs.getString(2));
+            List<AttenuationOutput> attenuationOutputs = new ArrayList<>();
+            try(ResultSet rs = st.executeQuery("SELECT IDRECEIVER, PATH, IDSOURCE FROM " + parameters.raysTable + " WHERE PERIOD='D' ORDER BY IDRECEIVER, IDSOURCE")) {
+                while (rs.next()) {
+                    CnossosAttenuationOutput attenuationOutput = jsonToCnossosAttenuationOutput(rs.getString("PATH"));
+                    if(!attenuationOutput.propagationPath.isFavourable()) {
+                        attenuationOutputs.add(attenuationOutput);
+                    }
+                }
+                assertEquals(1, attenuationOutputs.getFirst().getCutProfile().getReceiver().receiverPk);
                 // This is source orientation, not relevant to receiver position
-                assertEquals(1, rs.getInt("IDSOURCE"));
-                assertOrientationEquals(new Orientation(45, 0.81, 0), attenuationOutput.cutProfile.getSourceOrientation(), 0.01);
-                assertOrientationEquals(new Orientation(330.2084079818916,-5.947213381005439,0.0), attenuationOutput.getCutProfile().getRaySourceReceiverDirectivity(), 0.01);
-                assertTrue(rs.next());
-                assertEquals(1, rs.getInt(1));
-                assertEquals(1, rs.getInt("IDSOURCE"));
-                attenuationOutput = NoiseMapWriter.jsonToAttenuationOutput(rs.getString(2));
-                assertOrientationEquals(new Orientation(45, 0.81, 0), attenuationOutput.cutProfile.getSourceOrientation(), 0.01);
-                assertOrientationEquals(new Orientation(336.9922375343167,-4.684918495003125,0.0), attenuationOutput.getCutProfile().getRaySourceReceiverDirectivity(), 0.01);
+                assertEquals(1, attenuationOutputs.getFirst().getCutProfile().getSource().sourcePk);
+                assertOrientationEquals(new Orientation(45, 0.81, 0),
+                        attenuationOutputs.getFirst().cutProfile.getSourceOrientation(), 0.01);
+                assertOrientationEquals(new Orientation(330.2084079818916,-5.947213381005439,0.0),
+                        attenuationOutputs.getFirst().getCutProfile().getRaySourceReceiverDirectivity(), 0.01);
+                assertEquals(1, attenuationOutputs.get(1).getCutProfile().getReceiver().receiverPk);
+                assertEquals(1, attenuationOutputs.get(1).getCutProfile().getSource().sourcePk);
+                assertOrientationEquals(new Orientation(45, 0.81, 0),
+                        attenuationOutputs.get(1).cutProfile.getSourceOrientation(), 0.01);
+                assertOrientationEquals(new Orientation(336.9922375343167,-4.684918495003125,0.0),
+                        attenuationOutputs.get(1).getCutProfile().getRaySourceReceiverDirectivity(), 0.01);
             }
         }
     }
@@ -565,10 +571,12 @@ public class NoiseMapByReceiverMakerTest {
             NoiseMapDatabaseParameters parameters = noiseMapByReceiverMaker.getNoiseMapDatabaseParameters();
 
             List<AttenuationOutput> attenuationOutputs = new ArrayList<>();
-            try(ResultSet rs = st.executeQuery("SELECT IDRECEIVER, PATH FROM " + parameters.raysTable + " WHERE PERIOD='D' AND METEO='homogeneous' ORDER BY IDRECEIVER")) {
+            try(ResultSet rs = st.executeQuery("SELECT IDRECEIVER, PATH FROM " + parameters.raysTable + " WHERE PERIOD='D' ORDER BY IDRECEIVER")) {
                 while (rs.next()) {
                     CnossosAttenuationOutput attenuationOutput = jsonToCnossosAttenuationOutput(rs.getString("PATH"));
-                    attenuationOutputs.add(attenuationOutput);
+                    if(!attenuationOutput.propagationPath.isFavourable()) {
+                        attenuationOutputs.add(attenuationOutput);
+                    }
                 }
             }
             assertEquals(4 , attenuationOutputs.size());
@@ -765,10 +773,12 @@ public class NoiseMapByReceiverMakerTest {
             NoiseMapDatabaseParameters parameters = noiseMapByReceiverMaker.getNoiseMapDatabaseParameters();
 
             List<AttenuationOutput> attenuationOutputs = new ArrayList<>();
-            try(ResultSet rs = st.executeQuery("SELECT IDRECEIVER, PATH FROM " + parameters.raysTable + " WHERE METEO='homogeneous' AND PERIOD='D' ORDER BY IDRECEIVER")) {
+            try(ResultSet rs = st.executeQuery("SELECT IDRECEIVER, PATH FROM " + parameters.raysTable + " WHERE PERIOD='D' ORDER BY IDRECEIVER")) {
                 while (rs.next()) {
                     CnossosAttenuationOutput attenuationOutput = jsonToCnossosAttenuationOutput(rs.getString("PATH"));
-                    attenuationOutputs.add(attenuationOutput);
+                    if(!attenuationOutput.propagationPath.isFavourable()) {
+                        attenuationOutputs.add(attenuationOutput);
+                    }
                 }
             }
             assertEquals(1 , attenuationOutputs.size());
@@ -1111,17 +1121,13 @@ public class NoiseMapByReceiverMakerTest {
             st.execute("CREATE TABLE BUILDINGS(pk serial PRIMARY KEY, the_geom GEOMETRY(POLYGON), height real)");
             st.execute("INSERT INTO BUILDINGS values (0, 'SRID=2154; POLYGON ((348222 6683040, 348265 6683028, 348253 6682985, 348211 6682997, 348222 6683040))', 20)");
 
-
             // create source point direction east->90°
             st.execute(createSource(new GeometryFactory(new PrecisionModel(), 2154).createPoint(new Coordinate(348162.758, 6683091.962,1.0 )),
                     91, new Orientation(90,0,0),0));
-            //st.execute("insert into ROADS_GEOM values (201, 'SRID=2154; POINTZ (348203.511 6683058.790 1)', 91, new Orientation(90,0,0),0)");
-            // st.execute("SHOW COLUMNS FROM ROADS_GEOM");
 
             // create receiver(s)
             st.execute("create table receivers(id serial PRIMARY KEY, the_geom GEOMETRY(POINTZ))");
             st.execute("insert into receivers values (100, 'SRID=2154; POINTZ (348340.937 6683042.522 1)')");
-            // st.execute("insert into receivers values (101, 'SRID=2154; POINTZ (348280.239 6683041.543 1)')");
 
             // create the noise map computation object
             NoiseMapByReceiverMaker noiseMapByReceiverMaker = new NoiseMapByReceiverMaker("BUILDINGS",
@@ -1152,7 +1158,6 @@ public class NoiseMapByReceiverMakerTest {
             }
             // Assertions
             assertEquals(6 , attenuationOutputs.size());
-            assertEquals("custom", attenuationOutputs.getFirst().meteoType.getMeteoType());
         }
     }
 }

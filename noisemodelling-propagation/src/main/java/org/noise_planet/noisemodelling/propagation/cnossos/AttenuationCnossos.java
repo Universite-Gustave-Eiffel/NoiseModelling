@@ -12,7 +12,6 @@ package org.noise_planet.noisemodelling.propagation.cnossos;
 import org.locationtech.jts.geom.Coordinate;
 import org.noise_planet.noisemodelling.pathfinder.utils.geometry.Orientation;
 import org.noise_planet.noisemodelling.propagation.AttenuationParameters;
-import org.noise_planet.noisemodelling.propagation.MeteoType;
 import org.noise_planet.noisemodelling.propagation.SceneWithAttenuation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -790,7 +789,6 @@ public class AttenuationCnossos {
             // Favourable conditions
             if (probability > 0) {
                 cnossosPath.setFavourable(true);
-                attenuationOutput.setMeteoType(MeteoType.FAVOURABLE);
                 aBoundary = AttenuationCnossos.aBoundary(cnossosPath, attenuationOutput, data);
                 aRetroDiff = AttenuationCnossos.deltaRetrodif(cnossosPath, data);
                 for (int idfreq = 0; idfreq < data.getFrequencies().size(); idfreq++) {
@@ -818,7 +816,6 @@ public class AttenuationCnossos {
             // compute homogeneous conditions probability from favourable probability
             probability = 1 - probability;
         }
-        attenuationOutput.setProbability(probability);
         for (int i = 0; i < aGlobalMeteoRay.length; i++) {
             aGlobalMeteoRay[i] = wToDb(probability * dBToW(aGlobalMeteo[i]));
         }
