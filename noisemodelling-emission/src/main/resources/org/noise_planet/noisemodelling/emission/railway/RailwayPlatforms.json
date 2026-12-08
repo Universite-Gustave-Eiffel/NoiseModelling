@@ -1,7 +1,7 @@
 {
   "DEFAULT": {
     "Description": "Default SNCF platform - ballasted track",
-    "d1": 1.8,
+    "d1": 1.435,
     "d2_0": 3.3,
     "d3_0": 4.8,
     "d4_0": 8.3,
@@ -27,7 +27,7 @@
   },
   "SNCF": {
     "Description": "SNCF",
-    "d1": 1.8,
+    "d1": 1.435,
     "d2_0": 3.3,
     "d3_0": 4.8,
     "d4_0": 8.3,
@@ -41,7 +41,7 @@
   },
   "SNCF_LGV": {
     "Description": "SNCF_LGV",
-    "d1": 1.8,
+    "d1": 1.435,
     "d2_0": 3.3,
     "d3_0": 4.8,
     "d4_0": 8.3,

@@ -266,7 +266,9 @@ def exec(Connection connection, input) {
     String ntrackExpr = hasNtrack ? "ntrack" : "1"
 
     // If railwidth is provided, it should not be affected by the number of tracks
-    String d4Expr = hasRailWidth ? "a.$railWidth - ($ntrackExpr - 1) * p.trackspacing" : "p.d4"
+    String d2Expr = hasRailWidth ? "(D2 + $railWidth - D4)" : "(D2 + (ntrack - 1) * trackSpacing)"
+    String d3Expr = hasRailWidth ? "(D3 + $railWidth - D4)" : "(D3 + (ntrack - 1) * trackSpacing)"
+    String d4Expr = hasRailWidth ? "$railWidth" : "(D4 + (ntrack - 1) * trackSpacing)"
 
     def initPlatform = """
     -- Initialize the rail platform table
@@ -284,10 +286,10 @@ def exec(Connection connection, input) {
     -- Import railways (remove geometries without Z data)
 
     DROP TABLE IF EXISTS dem_rail;    
-    CREATE TABLE dem_rail AS SELECT ST_LineMerge(ST_Accum(a.THE_GEOM)) THE_GEOM, 'RAIL' as SOURCE, p.d2 as D2,
-        p.d3 as D3, $d4Expr as D4, p.h1 as H1, p.trackspacing as TRACKSPACING, $ntrackExpr as NTRACK
+    CREATE TABLE dem_rail AS SELECT a.THE_GEOM THE_GEOM, 'RAIL' as SOURCE, p.d2 as D2,
+        p.d3 as D3, p.d4 as D4, p.h1 as H1, p.trackspacing as TRACKSPACING,idplatform, $ntrackExpr as NTRACK ${railWidth != null ? "," + railWidth : ''}
         FROM $inputRail a, PLATEFORM p 
-        WHERE ST_CoordDim(a.the_geom) = 3 AND $platformPredicate GROUP BY p.d2, p.d3, $d4Expr, p.h2, p.h1, p.idplatform;
+        WHERE ST_CoordDim(a.the_geom) = 3 AND $platformPredicate;
     CREATE SPATIAL INDEX ON dem_rail(THE_GEOM);
     ALTER TABLE dem_rail ADD PK_LINE INT AUTO_INCREMENT NOT NULL;
     ALTER TABLE dem_rail add primary key(PK_LINE);
@@ -305,22 +307,22 @@ def exec(Connection connection, input) {
     CREATE TABLE DEM_WITHOUT_PTLINE(PK SERIAL PRIMARY KEY, THE_GEOM geometry(POINTZ, $srid), source varchar);
     -- Add DEM points that are further than "D4/2" far FROM rails
     INSERT INTO DEM_WITHOUT_PTLINE(THE_GEOM,source) SELECT st_setsrid(THE_GEOM, $srid), 'DEM' FROM $inputDEM dem where not exists (SELECT 1 FROM dem_rail b 
-        WHERE ST_EXPAND(dem.THE_GEOM, (D4 + (ntrack - 1) * trackSpacing)/2) && b.THE_GEOM 
-        AND ST_DISTANCE(dem.THE_GEOM, b.THE_GEOM) <= (D4 + (ntrack - 1) * trackSpacing)/2  LIMIT 1);
+        WHERE ST_EXPAND(dem.THE_GEOM, $d4Expr / 2) && b.THE_GEOM 
+        AND ST_DISTANCE(dem.THE_GEOM, b.THE_GEOM) <= $d4Expr / 2  LIMIT 1);
         
     -- Create buffer points from rails and copy the elevation from the rails to the point
     DROP TABLE IF EXISTS BUFFERED_D2, BUFFERED_D3, BUFFERED_D4;
     -- The buffer sizes correspond to: 
     -- # d2 = (D2 + (ntrack - 1) * trackSpacing)/2
-    CREATE TABLE BUFFERED_D2 AS SELECT ST_ToMultiPoint(ST_Densify(ST_Buffer(ST_Simplify(st_force2D(THE_GEOM), $simplifyTolerance), (D2 + (ntrack - 1) * trackSpacing)/2, 'endcap=flat join=mitre'), $densifyDistance)) THE_GEOM, PK_LINE FROM dem_rail WHERE st_length(st_simplify(THE_GEOM, $simplifyTolerance)) > 0 ;
+    CREATE TABLE BUFFERED_D2 AS SELECT ST_ToMultiPoint(ST_Densify(ST_Buffer(ST_Simplify(st_force2D(THE_GEOM), $simplifyTolerance), $d2Expr/2, 'endcap=flat join=mitre'), $densifyDistance)) THE_GEOM, PK_LINE FROM dem_rail WHERE st_length(st_simplify(THE_GEOM, $simplifyTolerance)) > 0 ;
     INSERT INTO DEM_WITHOUT_PTLINE(THE_GEOM, SOURCE) SELECT st_setsrid(ST_MakePoint(ST_X(P.THE_GEOM), ST_Y(P.THE_GEOM), ST_Z(ST_ProjectPoint(P.THE_GEOM,L.THE_GEOM))), $srid) THE_GEOM, 'RAI' FROM ST_EXPLODE('BUFFERED_D2') P, dem_rail L WHERE P.PK_LINE = L.PK_LINE;
     
     -- # d3 = (D3 + (ntrack - 1) * trackSpacing)/2
-    CREATE TABLE BUFFERED_D3 AS SELECT ST_ToMultiPoint(ST_Densify(ST_Buffer(ST_Simplify(THE_GEOM, $simplifyTolerance), (D3 + (ntrack - 1) * trackSpacing)/2, 'endcap=flat join=mitre'), $densifyDistance)) THE_GEOM, PK_LINE FROM dem_rail WHERE st_length(st_simplify(THE_GEOM, $simplifyTolerance)) > 0 ;
+    CREATE TABLE BUFFERED_D3 AS SELECT ST_ToMultiPoint(ST_Densify(ST_Buffer(ST_Simplify(THE_GEOM, $simplifyTolerance), $d3Expr/2, 'endcap=flat join=mitre'), $densifyDistance)) THE_GEOM, PK_LINE FROM dem_rail WHERE st_length(st_simplify(THE_GEOM, $simplifyTolerance)) > 0 ;
     INSERT INTO DEM_WITHOUT_PTLINE(THE_GEOM, SOURCE) SELECT st_setsrid(ST_MakePoint(ST_X(P.THE_GEOM), ST_Y(P.THE_GEOM), ST_Z(ST_ProjectPoint(P.THE_GEOM,L.THE_GEOM))-L.H1), $srid) THE_GEOM, 'RAI' FROM ST_EXPLODE('BUFFERED_D3') P, dem_rail L WHERE P.PK_LINE = L.PK_LINE;
 
     -- # d4 = (D4 + (ntrack - 1) * trackSpacing)/2
-    CREATE TABLE BUFFERED_D4 AS SELECT ST_ToMultiPoint(ST_Densify(ST_Buffer(ST_Simplify(THE_GEOM, $simplifyTolerance), (D4 + (ntrack - 1) * trackSpacing)/2, 'endcap=flat join=mitre'), $densifyDistance)) THE_GEOM, PK_LINE FROM dem_rail WHERE st_length(st_simplify(THE_GEOM, $simplifyTolerance)) > 0 ;
+    CREATE TABLE BUFFERED_D4 AS SELECT ST_ToMultiPoint(ST_Densify(ST_Buffer(ST_Simplify(THE_GEOM, $simplifyTolerance), $d4Expr/2, 'endcap=flat join=mitre'), $densifyDistance)) THE_GEOM, PK_LINE FROM dem_rail WHERE st_length(st_simplify(THE_GEOM, $simplifyTolerance)) > 0 ;
     INSERT INTO DEM_WITHOUT_PTLINE(THE_GEOM, SOURCE) SELECT st_setsrid(ST_MakePoint(ST_X(P.THE_GEOM), ST_Y(P.THE_GEOM), ST_Z(ST_ProjectPoint(P.THE_GEOM,L.THE_GEOM))-L.H1), $srid) THE_GEOM, 'RAI' FROM ST_EXPLODE('BUFFERED_D4') P, dem_rail L WHERE P.PK_LINE = L.PK_LINE;
     
     -- $enrichedDEM enriched with railways
@@ -333,11 +335,6 @@ def exec(Connection connection, input) {
     -- Create a spatial index on $enrichedDEM
     CREATE SPATIAL INDEX ON $enrichedDEM (THE_GEOM);
 
-    ----------------------------------
-    -- Remove non needed tables
-    
-    DROP TABLE IF EXISTS DEM_RAIL, BUFFERED_D2, BUFFERED_D3, BUFFERED_D4, BUFFERED_PTLINE;
-
     -- DEM successfully enriched in the table $enrichedDEM
     """
 
@@ -349,6 +346,14 @@ def exec(Connection connection, input) {
 
     DataBaseUtilities.parseScript(stringBuilder.toString(), connection, progress, logger)
 
+    // Display the values of different buffer value for the distinct input data
+    Sql sql = new Sql(connection)
+    logger.warn("Rail DEM enriched with distinct buffer values:")
+    sql.eachRow("SELECT DISTINCT NTRACK, TRACKSPACING, IDPLATFORM, $d2Expr a, $d3Expr b, $d4Expr c FROM dem_rail" as String) {
+        logger.warn("\t ntrack={}, trackspacing={}, idplatform={}, d2={} m, d3={} m, d4={} m", it.NTRACK, it.TRACKSPACING, it.IDPLATFORM, it.a, it.b, it.c)
+    }
+
+    sql.execute("DROP TABLE IF EXISTS DEM_RAIL, BUFFERED_D2, BUFFERED_D3, BUFFERED_D4, BUFFERED_PTLINE;")
     return [result: enrichedDEM]
 
 }
