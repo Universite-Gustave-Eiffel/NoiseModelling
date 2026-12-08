@@ -35,6 +35,8 @@ import org.noise_planet.noisemodelling.pathfinder.profilebuilder.WallAbsorption;
 import org.noise_planet.noisemodelling.pathfinder.utils.AcousticIndicatorsFunctions;
 import org.noise_planet.noisemodelling.propagation.*;
 import org.noise_planet.noisemodelling.propagation.cnossos.CnossosAttenuationParameters;
+import org.noise_planet.noisemodelling.propagation.cnossos.DiscreteFavourableProbability;
+import org.noise_planet.noisemodelling.propagation.cnossos.FavourableProbability;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
