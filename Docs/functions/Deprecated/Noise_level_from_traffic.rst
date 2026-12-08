@@ -75,7 +75,7 @@ Mandatory inputs
    
    *  WBV_SPD_D  WBV_SPD_E  WBV_SPD_N  :  Hourly average motorcycles, tricycles or quads > 50 cc speed (6-18h)(18-22h)(22-6h) (20 to 150 km/h -- DOUBLE)
    
-   *  PVMT  :  CNOSSOS road pavement identifier (ex: NL05)(default NL08) (VARCHAR)
+   *  PVMT  :  CNOSSOS road pavement identifier (ex: NL05)(default REF) (VARCHAR)
    
    *  TEMP_D  TEMP_E  TEMP_N  : Average day, evening, night temperature (default 20℃) (6-18h)(18-22h)(22-6h)(DOUBLE)
    
@@ -281,7 +281,7 @@ Optional inputs
    
    *  WBV_SPD  :  Hourly average motorcycles, tricycles or quads > 50 cc speed (20 to 150 km/h -- DOUBLE)
    
-   *  PVMT  :  CNOSSOS road pavement identifier (ex: NL05)(default NL08) (VARCHAR)
+   *  PVMT  :  CNOSSOS road pavement identifier (ex: NL05)(default REF) (VARCHAR)
    
    *  TS_STUD  : A limited period Ts (in months) over the year where a average proportion pm of light vehicles are equipped with studded tyres (0-12) (DOUBLE)
    

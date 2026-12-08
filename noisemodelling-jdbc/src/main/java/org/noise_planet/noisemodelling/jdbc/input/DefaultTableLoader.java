@@ -68,6 +68,13 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
     protected int fetchSize = DEFAULT_FETCH_SIZE;
 
     /**
+     * Maximum number of REFL_IGNOR warnings logged during a computation. Once reached, further
+     * warnings are silently discarded to avoid flooding the logs.
+     */
+    public static final int MAX_REFLECTION_IGNORE_WARNINGS = 40;
+    private final AtomicInteger reflectionIgnoreWarningCount = new AtomicInteger(0);
+
+    /**
      * Attenuation and other attributes relative to direction on sphere
      */
     public Map<Integer, DirectivitySphere> directionAttributes = new HashMap<>();
@@ -95,6 +102,7 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
     public void initialize(Connection connection, NoiseMapByReceiverMaker noiseMapByReceiverMaker) throws SQLException {
         this.noiseMapByReceiverMaker = noiseMapByReceiverMaker;
         defaultParameters =  noiseMapByReceiverMaker.propagationModel.createAttenuationParameters();
+        reflectionIgnoreWarningCount.set(0);
         DBTypes dbType = DBUtils.getDBType(connection);
         SceneDatabaseInputSettings inputSettings = noiseMapByReceiverMaker.getSceneInputSettings();
         if(inputSettings.inputMode == SceneDatabaseInputSettings.INPUT_MODE.INPUT_MODE_GUESS) {
@@ -376,9 +384,17 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
                                 reflectionIgnoreDistance = 0;
                             }
                         }
-                        if(reflectionIgnoreDistance > 2.0) {
-                            LOGGER.warn("REFL_IGNOR is set to {} m for receiver {}, which is unusually high. Many reflections may be ignored.",
-                                    reflectionIgnoreDistance, receiverPk);
+                        if(reflectionIgnoreDistance > 2.5) {
+                            int warningIndex = reflectionIgnoreWarningCount.incrementAndGet();
+                            if(warningIndex <= MAX_REFLECTION_IGNORE_WARNINGS) {
+                                if(warningIndex == MAX_REFLECTION_IGNORE_WARNINGS) {
+                                    LOGGER.warn("REFL_IGNOR is set to {} m for receiver {}, which is unusually high. Many reflections may be ignored. No further warnings of this type will be logged.",
+                                            reflectionIgnoreDistance, receiverPk);
+                                } else {
+                                    LOGGER.warn("REFL_IGNOR is set to {} m for receiver {}, which is unusually high. Many reflections may be ignored.",
+                                            reflectionIgnoreDistance, receiverPk);
+                                }
+                            }
                         }
                         scene.addReceiver(receiverPk, pt.getCoordinate(), reflectionIgnoreDistance);
                     }

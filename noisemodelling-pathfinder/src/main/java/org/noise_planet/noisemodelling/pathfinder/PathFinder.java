@@ -853,6 +853,18 @@ public class PathFinder {
      */
     public static double splitLineStringIntoPoints(LineString geom, double segmentSizeConstraint,
                                                    List<Coordinate> pts) {
+        return splitLineStringIntoPoints(geom, segmentSizeConstraint, pts, new ArrayList<>());
+    }
+
+    /**
+     * @param geom Geometry
+     * @param segmentSizeConstraint Maximal distance between points
+     * @return Fixed distance between points
+     * @param pts computed points
+     * @param ptsSegment index of the geometry segment each computed point lies on
+     */
+    public static double splitLineStringIntoPoints(LineString geom, double segmentSizeConstraint,
+                                                   List<Coordinate> pts, List<Integer> ptsSegment) {
         // If the linear sound source length is inferior to half the distance between the nearest point of the sound
         // source and the receiver then it can be modeled as a single point source
         double geomLength = geom.getLength();
@@ -874,6 +886,7 @@ public class PathFinder {
                             a.y + segmentLengthFraction * (b.y - a.y),
                             a.z + segmentLengthFraction * (b.z - a.z));
                     pts.add(midPoint);
+                    ptsSegment.add(i);
                     break;
                 }
                 segmentLength += length;
@@ -886,6 +899,7 @@ public class PathFinder {
 
             // Mid-point of segmented line source
             Coordinate midPoint = null;
+            int midPointSegment = 0;
             for (int i = 0; i < points.length - 1; i++) {
                 Coordinate a = points[i];
                 final Coordinate b = points[i + 1];
@@ -904,8 +918,10 @@ public class PathFinder {
                         midPoint = new Coordinate(a.x + segmentLengthFraction * (b.x - a.x),
                                 a.y + segmentLengthFraction * (b.y - a.y),
                                 a.z + segmentLengthFraction * (b.z - a.z));
+                        midPointSegment = i;
                     }
                     pts.add(midPoint);
+                    ptsSegment.add(midPointSegment);
                     a = splitPoint;
                     length = a.distance3D(b);
                     if (isNaN(length)) {
@@ -919,11 +935,13 @@ public class PathFinder {
                     midPoint = new Coordinate(a.x + segmentLengthFraction * (b.x - a.x),
                             a.y + segmentLengthFraction * (b.y - a.y),
                             a.z + segmentLengthFraction * (b.z - a.z));
+                    midPointSegment = i;
                 }
                 segmentLength += length;
             }
             if (midPoint != null) {
                 pts.add(midPoint);
+                ptsSegment.add(midPointSegment);
             }
             return targetSegmentSize;
         }
@@ -944,26 +962,20 @@ public class PathFinder {
         if (isNaN(segmentSizeConstraint)) {
             segmentSizeConstraint = max(1, receiverCoord.distance(nearestPoint) / this.data.lineSourceSpacingRatio);
         }
-        double li = splitLineStringIntoPoints(source, segmentSizeConstraint, pts);
+        ArrayList<Integer> ptsSegment = new ArrayList<>();
+        double li = splitLineStringIntoPoints(source, segmentSizeConstraint, pts, ptsSegment);
         for (int ptIndex = 0; ptIndex < pts.size(); ptIndex++) {
             Coordinate pt = pts.get(ptIndex);
             if (pt.distance(receiverCoord) < data.maxSrcDist) {
-                // use the orientation computed from the line source coordinates
-                Vector3D v;
-                if(ptIndex == 0) {
-                    v = new Vector3D(source.getCoordinates()[0], pts.get(ptIndex));
-                } else {
-                    v = new Vector3D(pts.get(ptIndex - 1), pts.get(ptIndex));
-                }
+                // use the orientation of the line source segment the point lies on
+                int segmentIndex = ptsSegment.get(ptIndex);
+                Vector3D v = lineSegmentDirection(source, segmentIndex);
                 Orientation orientation;
                 if(data.sourcesPk.size() > srcIndex && data.sourceOrientation.containsKey(data.sourcesPk.get(srcIndex))) {
                     // If the line source already provide an orientation then alter the line orientation
-                    orientation = data.sourceOrientation.get(data.sourcesPk.get(srcIndex));
-                    orientation = Orientation.fromVector(
-                            Orientation.rotate(new Orientation(orientation.yaw, orientation.roll, 0),
-                                    v.normalize()), orientation.roll);
+                    orientation = Orientation.fromSegmentDirection(v, data.sourceOrientation.get(data.sourcesPk.get(srcIndex)));
                 } else {
-                    orientation = Orientation.fromVector(Orientation.rotate(new Orientation(0,0,0), v.normalize()), 0);
+                    orientation = Orientation.fromSegmentDirection(v, new Orientation(0, 0, 0));
                 }
                 long sourcePk = srcIndex;
                 if(srcIndex < data.sourcesPk.size()) {
@@ -972,6 +984,35 @@ public class PathFinder {
                 sourceList.add(new SourcePointInfo(srcIndex, sourcePk, pt, li, orientation));
             }
         }
+    }
+
+    /**
+     * Direction of the line segment starting at the provided index. When the segment has a zero
+     * length the closest non zero length segment is used so the heading is never arbitrary.
+     * @param source Line source geometry
+     * @param segmentIndex Index of the segment
+     * @return Direction of the segment
+     */
+    static Vector3D lineSegmentDirection(LineString source, int segmentIndex) {
+        int segmentCount = source.getNumPoints() - 1;
+        Vector3D direction = new Vector3D(source.getCoordinateN(segmentIndex), source.getCoordinateN(segmentIndex + 1));
+        if (direction.length() > 1e-9) {
+            return direction;
+        }
+        for (int i = segmentIndex + 1; i < segmentCount; i++) {
+            direction = new Vector3D(source.getCoordinateN(i), source.getCoordinateN(i + 1));
+            if (direction.length() > 1e-9) {
+                return direction;
+            }
+        }
+        for (int i = segmentIndex - 1; i >= 0; i--) {
+            direction = new Vector3D(source.getCoordinateN(i), source.getCoordinateN(i + 1));
+            if (direction.length() > 1e-9) {
+                return direction;
+            }
+        }
+        // Fully degenerate geometry
+        return new Vector3D(0, 1, 0);
     }
 
     public enum ComputationSide {LEFT, RIGHT}

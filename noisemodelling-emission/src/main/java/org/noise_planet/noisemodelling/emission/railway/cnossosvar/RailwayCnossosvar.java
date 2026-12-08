@@ -534,8 +534,9 @@ public class RailwayCnossosvar extends org.noise_planet.noisemodelling.emission.
      * linear interpolation wavelength to frequency
      * <p>
      * The vehicle speed is floored to the CNOSSOS minimum before converting wavelength to
-     * frequency (Directive 2002/49/EC, consolidated Annex II, section 2.3.2). The resulting
-     * total effective roughness is also used by the bridge source, formula (2.3.18).
+     * frequency (Directive 2002/49/EC, consolidated Annex II, section 2.3.2). Impact noise is
+     * not added below that minimum speed. The resulting total effective roughness is also used
+     * by the bridge source, formula (2.3.18).
      * @param typeVehicle vehicle data base
      * @param trackRoughnessId track Roughness reference
      * @param impactId  impact reference
@@ -561,6 +562,12 @@ public class RailwayCnossosvar extends org.noise_planet.noisemodelling.emission.
                 JsonNode joinDensity = impactNode.get("JoinDensity");
                 hasImpactNoise = joinDensity == null || !joinDensity.isNull();
             }
+        }
+        // Impact noise is not modelled in track sections with a speed below 50 km/h (30 km/h for trams and light
+        // metro): the minimum speed of the roughness already takes in these effects (Directive 2002/49/EC, Annex II,
+        // section 2.3.2, "Impact noise").
+        if (speed < getMinimumSpeed(typeVehicle)) {
+            hasImpactNoise = false;
         }
 
         double m = 33;

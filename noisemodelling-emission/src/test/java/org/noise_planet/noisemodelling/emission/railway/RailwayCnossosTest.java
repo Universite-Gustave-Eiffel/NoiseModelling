@@ -989,6 +989,50 @@ public class RailwayCnossosTest {
     }
 
     @Test
+    public void Test_Impact_Noise_Not_Below_Minimum_Speed() throws IOException {
+        // Directive 2002/49/EC, Annex II, section 2.3.2: no impact noise in track sections with a speed below 50 km/h
+        // (30 km/h for trams and light metro); from the minimum speed the joints of NL_BB3_M2 raise the rolling noise.
+        railwayCnossos.setVehicleDataFile("RailwayVehiclesCnossos.json");
+        railwayCnossos.setTrainSetDataFile("RailwayTrainsets.json");
+        railwayCnossos.setRailwayDataFile("RailwayEmissionCnossos.json");
+        assertImpactNoise("NL_CAT1", 50, new double[] {40, 80});
+        assertImpactNoise("NL_CAT10", 30, new double[] {20, 40});
+    }
+
+    private void assertImpactNoise(String vehicle, double minimumSpeed, double[] speeds) throws IOException {
+        for (double speed : speeds) {
+            double[] plain = rolling(vehicle, speed, "");
+            double[] jointed = rolling(vehicle, speed, "NL_BB3_M2");
+            double largest = 0;
+            for (int idFreq = 0; idFreq < 24; idFreq++) {
+                largest = Math.max(largest, jointed[idFreq] - plain[idFreq]);
+            }
+            if (speed < minimumSpeed) {
+                assertEquals(0, largest, EPSILON_TEST1, vehicle + " speed " + speed);
+            } else {
+                assertTrue(largest > 1, vehicle + " speed " + speed);
+            }
+        }
+    }
+
+    private double[] rolling(String vehicle, double speed, String impact) throws IOException {
+        RailwayVehicleCnossosParameters vehicleParameters = new RailwayVehicleCnossosParameters(vehicle, speed, 1, 0, 0);
+        RailwayTrackCnossosParameters trackParameters = new RailwayTrackCnossosParameters(160, "NL_BB1", "NL",
+                impact, "", 0, 160, false, 1);
+        return railwayCnossos.evaluate(vehicleParameters, trackParameters).getRailwaySourceList().get("ROLLING").getlW();
+    }
+
+    @Test
+    public void Test_Dutch_Categories_Are_Single_Vehicles() throws IOException {
+        // CNOSSOS-NL (Omgevingsregeling, Bijlage XXXIII, Tabel 2.3.j) gives each Dutch category as one vehicle with its
+        // own length and number of axles, and the traffic as numbers of those vehicles per hour.
+        railwayCnossos.setVehicleDataFile("RailwayVehiclesCnossos.json");
+        for (int category = 1; category <= 12; category++) {
+            assertEquals(1, railwayCnossos.getNbCoach("NL_CAT" + category), "NL_CAT" + category);
+        }
+    }
+
+    @Test
     public void Test_Vehicle_Vmax_Limit() throws IOException {
         railwayCnossos.setVehicleDataFile("RailwayVehiclesCnossos.json");
         double vMaxCat8 = railwayCnossos.getMaxSpeed("NL_CAT8");
