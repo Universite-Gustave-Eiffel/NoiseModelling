@@ -315,6 +315,52 @@ class TestGeometricTools extends JdbcTestCase {
     }
 
     @Test
+    void testEnrichLandcoverWithRailRailWidth() {
+        def sql = new Sql(connection)
+        // A single G=0.7 landcover polygon crossed by a rail on the SNCF platform (d4_0=8.3).
+        // The railWidth parameter (WIDTH=10) overrides the total platform width: the d4 strip must be
+        // 10 m wide (d4/2 = 5 m), wider than the platform default of 8.3 m (d4_0/2 = 4.15 m).
+        sql.execute("CREATE TABLE LANDCOVER(PK INT PRIMARY KEY, THE_GEOM GEOMETRY(POLYGON, 2154), GROUND_G DOUBLE)")
+        sql.execute("INSERT INTO LANDCOVER VALUES (1, ST_GeomFromText('POLYGON((0 -50, 200 -50, 200 50, 0 50, 0 -50))', 2154), 0.7)")
+        sql.execute("CREATE TABLE RAIL(PK INT PRIMARY KEY, THE_GEOM GEOMETRY(LINESTRINGZ, 2154), WIDTH DOUBLE, PLATFORM VARCHAR)")
+        sql.execute("INSERT INTO RAIL VALUES (1, ST_GeomFromText('LINESTRING Z(0 0 1, 200 0 1)', 2154), 10, 'SNCF')")
+
+        new Enrich_Landcover_with_rail().exec(connection,
+                ["inputLandcover": "LANDCOVER", "gColumn": "GROUND_G", "inputRail": "RAIL", "railWidth": "WIDTH"])
+
+        String railGeom = "ST_GeomFromText('LINESTRING Z(0 0 1, 200 0 1)', 2154)"
+        // The railWidth strip is 10 m wide (5 m each side), wider than the SNCF platform default of
+        // 8.3 m (4.15 m each side). No G=0.7 landcover may remain inside the railWidth strip.
+        assertEquals(0d, sql.firstRow("SELECT COALESCE(SUM(ST_AREA(ST_INTERSECTION(THE_GEOM, ST_BUFFER(" + railGeom + ", 5.0)))), 0) A FROM LANDCOVER_ENRICHED WHERE G = 0.7").A as double, 1e-6)
+        // The railWidth strip (200 m x 10 m) is cut away from the 200 m x 100 m polygon. Had railWidth
+        // been ignored, the platform d4_0=8.3 m strip would only cut 1660 m2, leaving 18340 m2 of G=0.7.
+        assertEquals(20000d - 2000d, sql.firstRow("SELECT COALESCE(SUM(ST_AREA(THE_GEOM)), 0) A FROM LANDCOVER_ENRICHED WHERE G = 0.7").A as double, 1e-6)
+    }
+
+    @Test
+    void testEnrichLandcoverWithRailNtrack() {
+        def sql = new Sql(connection)
+        // A single G=0.7 landcover polygon crossed by a two-track rail on the SNCF platform
+        // (d4_0=8.3, trackspacing=3.67). Without a railWidth column, the NTRACK field extends the
+        // total width by (NTRACK-1) * trackspacing: d4 = 8.3 + 3.67 = 11.97 m (half-width 5.985 m).
+        sql.execute("CREATE TABLE LANDCOVER(PK INT PRIMARY KEY, THE_GEOM GEOMETRY(POLYGON, 2154), GROUND_G DOUBLE)")
+        sql.execute("INSERT INTO LANDCOVER VALUES (1, ST_GeomFromText('POLYGON((0 -50, 200 -50, 200 50, 0 50, 0 -50))', 2154), 0.7)")
+        sql.execute("CREATE TABLE RAIL(PK INT PRIMARY KEY, THE_GEOM GEOMETRY(LINESTRINGZ, 2154), NTRACK DOUBLE, PLATFORM VARCHAR)")
+        sql.execute("INSERT INTO RAIL VALUES (1, ST_GeomFromText('LINESTRING Z(0 0 1, 200 0 1)', 2154), 2, 'SNCF')")
+
+        new Enrich_Landcover_with_rail().exec(connection,
+                ["inputLandcover": "LANDCOVER", "gColumn": "GROUND_G", "inputRail": "RAIL"])
+
+        String railGeom = "ST_GeomFromText('LINESTRING Z(0 0 1, 200 0 1)', 2154)"
+        // The NTRACK-extended strip is 11.97 m wide (5.985 m each side). No G=0.7 landcover may remain
+        // inside that strip, which is wider than the single-track platform default of 8.3 m (4.15 m).
+        assertEquals(0d, sql.firstRow("SELECT COALESCE(SUM(ST_AREA(ST_INTERSECTION(THE_GEOM, ST_BUFFER(" + railGeom + ", 5.985)))), 0) A FROM LANDCOVER_ENRICHED WHERE G = 0.7").A as double, 1e-6)
+        // The NTRACK-extended strip (200 m x 11.97 m) is cut away from the 200 m x 100 m polygon. Had
+        // NTRACK been ignored, the single-track d4_0=8.3 m strip would only cut 1660 m2, leaving 18340 m2.
+        assertEquals(20000d - 200d * 11.97d, sql.firstRow("SELECT COALESCE(SUM(ST_AREA(THE_GEOM)), 0) A FROM LANDCOVER_ENRICHED WHERE G = 0.7").A as double, 1e-6)
+    }
+
+    @Test
     void testEnrichDEMWithRail() {
         // Import DEM near the train tracks
         new Import_Asc_File().exec(connection,
