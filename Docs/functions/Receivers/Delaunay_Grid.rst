@@ -95,7 +95,7 @@ Optional inputs
 
 ``maxCellDist`` — *Maximum cell size*
    Maximum distance used to split the domain into sub-domains (in meters) (FLOAT).
-   In a logic of optimization of processing times, it allows to limit the number of objects (buildings, roads, ΓÇª) stored in memory during the Delaunay triangulation
+   In a logic of optimization of processing times, it allows to limit the number of objects (buildings, roads, …) stored in memory during the Delaunay triangulation
 
    Type: ``Double``
 

@@ -18,12 +18,12 @@ Conformity table
 ^^^^^^^^^^^^^^^^
 | Conform
 
-* Do not the deviate more than �0,1 dB
+* Do not the deviate more than ±0,1 dB
 * Percentage of conformity : 100% (28/28)
 
 | NLD Conform
 
-* Do not the deviate more than �0,1 dB neglecting lateral diffraction
+* Do not the deviate more than ±0,1 dB neglecting lateral diffraction
 * Percentage of conformity : 100% (28/28)
 
 .. list-table::
@@ -35,143 +35,143 @@ Conformity table
      - Largest Deviation
      - Details
    * - TC01
-     - ?
-     - ?
+     - ☑
+     - ☑
      - 0.00 dB @ 2000 Hz
      - `TC01`_
    * - TC02
-     - ?
-     - ?
+     - ☑
+     - ☑
      - 0.07 dB @ 1000 Hz
      - `TC02`_
    * - TC03
-     - ?
-     - ?
+     - ☑
+     - ☑
      - 0.05 dB @ 500 Hz
      - `TC03`_
    * - TC04
-     - ?
-     - ?
+     - ☑
+     - ☑
      - 0.07 dB @ 1000 Hz
      - `TC04`_
    * - TC05
-     - ?
-     - ?
+     - ☑
+     - ☑
      - 0.00 dB @ 1000 Hz
      - `TC05`_
    * - TC06
-     - ?
-     - ?
+     - ☑
+     - ☑
      - 0.06 dB @ 500 Hz
      - `TC06`_
    * - TC07
-     - ?
-     - ?
+     - ☑
+     - ☑
      - 0.02 dB @ 1000 Hz
      - `TC07`_
    * - TC08
-     - ?
-     - ?
+     - ☑
+     - ☑
      - 0.02 dB @ 1000 Hz
      - `TC08`_
    * - TC09
-     - ?
-     - ?
+     - ☑
+     - ☑
      - 0.01 dB @ 250 Hz
      - `TC09`_
    * - TC10
-     - ?
-     - ?
+     - ☑
+     - ☑
      - 0.02 dB @ 250 Hz
      - `TC10`_
    * - TC11
-     - ?
-     - ?
+     - ☑
+     - ☑
      - 0.01 dB @ 125 Hz
      - `TC11`_
    * - TC12
-     - ?
-     - ?
+     - ☑
+     - ☑
      - 0.04 dB @ 500 Hz
      - `TC12`_
    * - TC13
-     - ?
-     - ?
+     - ☑
+     - ☑
      - 0.01 dB @ 500 Hz
      - `TC13`_
    * - TC14
-     - ?
-     - ?
+     - ☑
+     - ☑
      - 0.04 dB @ 8000 Hz
      - `TC14`_
    * - TC15
-     - ?
-     - ?
+     - ☑
+     - ☑
      - 0.03 dB @ 125 Hz
      - `TC15`_
    * - TC16
-     - ?
-     - ?
+     - ☑
+     - ☑
      - 0.00 dB @ 2000 Hz
      - `TC16`_
    * - TC17
-     - ?
-     - ?
+     - ☑
+     - ☑
      - 0.05 dB @ 500 Hz
      - `TC17`_
    * - TC18
-     - ?
-     - ?
+     - ☑
+     - ☑
      - 0.02 dB @ 500 Hz
      - `TC18`_
    * - TC19
-     - ?
-     - ?
+     - ☑
+     - ☑
      - 0.02 dB @ 63 Hz
      - `TC19`_
    * - TC20
-     - ?
-     - ?
+     - ☑
+     - ☑
      - 0.00 dB @ 8000 Hz
      - `TC20`_
    * - TC21
-     - ?
-     - ?
+     - ☑
+     - ☑
      - 0.02 dB @ 8000 Hz
      - `TC21`_
    * - TC22
-     - ?
-     - ?
+     - ☑
+     - ☑
      - 0.00 dB @ 125 Hz
      - `TC22`_
    * - TC23
-     - ?
-     - ?
+     - ☑
+     - ☑
      - 0.02 dB @ 63 Hz
      - `TC23`_
    * - TC24
-     - ?
-     - ?
+     - ☑
+     - ☑
      - 0.01 dB @ 250 Hz
      - `TC24`_
    * - TC25
-     - ?
-     - ?
+     - ☑
+     - ☑
      - 0.01 dB @ 2000 Hz
      - `TC25`_
    * - TC26
-     - ?
-     - ?
+     - ☑
+     - ☑
      - 0.02 dB @ 4000 Hz
      - `TC26`_
    * - TC27
-     - ?
-     - ?
+     - ☑
+     - ☑
      - 0.02 dB @ 1000 Hz
      - `TC27`_
    * - TC28
-     - ?
-     - ?
+     - ☑
+     - ☑
      - 0.01 dB @ 4000 Hz
      - `TC28`_
 
@@ -189,10 +189,10 @@ Vertical Plane
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.00 dB
      - 1000
-   * - L?
+   * - Lꜰ
      - 0.00 dB
      - 500
 
@@ -210,10 +210,10 @@ Vertical Plane
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.05 dB
      - 1000
-   * - L?
+   * - Lꜰ
      - 0.07 dB
      - 1000
 
@@ -231,10 +231,10 @@ Vertical Plane
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.08 dB
      - 1000
-   * - L?
+   * - Lꜰ
      - 0.05 dB
      - 500
 
@@ -252,10 +252,10 @@ Vertical Plane
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.06 dB
      - 1000
-   * - L?
+   * - Lꜰ
      - 0.07 dB
      - 1000
 
@@ -273,10 +273,10 @@ Vertical Plane
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.00 dB
      - 1000
-   * - L?
+   * - Lꜰ
      - 0.00 dB
      - 1000
 
@@ -294,10 +294,10 @@ Vertical Plane
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.04 dB
      - 500
-   * - L?
+   * - Lꜰ
      - 0.07 dB
      - 500
 
@@ -315,10 +315,10 @@ Vertical Plane
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.06 dB
      - 1000
-   * - L?
+   * - Lꜰ
      - 0.00 dB
      - 250
 
@@ -336,10 +336,10 @@ Vertical Plane
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.06 dB
      - 1000
-   * - L?
+   * - Lꜰ
      - 0.01 dB
      - 1000
 
@@ -354,10 +354,10 @@ Right Lateral
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.08 dB
      - 2000
-   * - L?
+   * - Lꜰ
      - 0.06 dB
      - 1000
 
@@ -372,10 +372,10 @@ Left Lateral
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.03 dB
      - 1000
-   * - L?
+   * - Lꜰ
      - 0.04 dB
      - 1000
 
@@ -393,10 +393,10 @@ Vertical Plane
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.00 dB
      - 500
-   * - L?
+   * - Lꜰ
      - 0.00 dB
      - 63
 
@@ -411,10 +411,10 @@ Right Lateral
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.03 dB
      - 500
-   * - L?
+   * - Lꜰ
      - 0.01 dB
      - 125
 
@@ -429,10 +429,10 @@ Left Lateral
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.01 dB
      - 250
-   * - L?
+   * - Lꜰ
      - 0.01 dB
      - 250
 
@@ -450,10 +450,10 @@ Vertical Plane
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.00 dB
      - 500
-   * - L?
+   * - Lꜰ
      - 0.00 dB
      - 500
 
@@ -468,10 +468,10 @@ Right Lateral
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.02 dB
      - 125
-   * - L?
+   * - Lꜰ
      - 0.02 dB
      - 125
 
@@ -486,10 +486,10 @@ Left Lateral
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.02 dB
      - 125
-   * - L?
+   * - Lꜰ
      - 0.02 dB
      - 125
 
@@ -507,10 +507,10 @@ Vertical Plane
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.00 dB
      - 4000
-   * - L?
+   * - Lꜰ
      - 0.00 dB
      - 4000
 
@@ -525,10 +525,10 @@ Right Lateral
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.03 dB
      - 500
-   * - L?
+   * - Lꜰ
      - 0.03 dB
      - 500
 
@@ -543,10 +543,10 @@ Left Lateral
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.03 dB
      - 500
-   * - L?
+   * - Lꜰ
      - 0.03 dB
      - 500
 
@@ -564,10 +564,10 @@ Vertical Plane
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.02 dB
      - 250
-   * - L?
+   * - Lꜰ
      - 0.02 dB
      - 250
 
@@ -582,10 +582,10 @@ Right Lateral
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.06 dB
      - 4000
-   * - L?
+   * - Lꜰ
      - 0.06 dB
      - 4000
 
@@ -600,10 +600,10 @@ Left Lateral
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.04 dB
      - 1000
-   * - L?
+   * - Lꜰ
      - 0.04 dB
      - 1000
 
@@ -621,10 +621,10 @@ Vertical Plane
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.01 dB
      - 1000
-   * - L?
+   * - Lꜰ
      - 0.00 dB
      - 8000
 
@@ -639,10 +639,10 @@ Right Lateral
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.01 dB
      - 125
-   * - L?
+   * - Lꜰ
      - 0.01 dB
      - 125
 
@@ -657,10 +657,10 @@ Left Lateral
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.00 dB
      - 125
-   * - L?
+   * - Lꜰ
      - 0.00 dB
      - 125
 
@@ -678,10 +678,10 @@ Vertical Plane
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.04 dB
      - 8000
-   * - L?
+   * - Lꜰ
      - 0.04 dB
      - 4000
 
@@ -696,10 +696,10 @@ Right Lateral
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.06 dB
      - 8000
-   * - L?
+   * - Lꜰ
      - 0.06 dB
      - 8000
 
@@ -714,10 +714,10 @@ Left Lateral
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.08 dB
      - 2000
-   * - L?
+   * - Lꜰ
      - 0.08 dB
      - 2000
 
@@ -735,10 +735,10 @@ Vertical Plane
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.01 dB
      - 125
-   * - L?
+   * - Lꜰ
      - 0.00 dB
      - 1000
 
@@ -753,10 +753,10 @@ Right Lateral
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.03 dB
      - 63
-   * - L?
+   * - Lꜰ
      - 0.03 dB
      - 63
 
@@ -771,10 +771,10 @@ Left Lateral
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.04 dB
      - 8000
-   * - L?
+   * - Lꜰ
      - 0.04 dB
      - 8000
 
@@ -792,10 +792,10 @@ Vertical Plane
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.00 dB
      - 1000
-   * - L?
+   * - Lꜰ
      - 0.00 dB
      - 1000
 
@@ -810,10 +810,10 @@ Reflection
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.00 dB
      - 63
-   * - L?
+   * - Lꜰ
      - 0.00 dB
      - 4000
 
@@ -831,10 +831,10 @@ Vertical Plane
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.04 dB
      - 500
-   * - L?
+   * - Lꜰ
      - 0.07 dB
      - 500
 
@@ -849,10 +849,10 @@ Reflection
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.04 dB
      - 500
-   * - L?
+   * - Lꜰ
      - 0.03 dB
      - 500
 
@@ -870,10 +870,10 @@ Vertical Plane
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.06 dB
      - 500
-   * - L?
+   * - Lꜰ
      - 0.00 dB
      - 2000
 
@@ -888,10 +888,10 @@ Reflection
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.00 dB
      - 250
-   * - L?
+   * - Lꜰ
      - 0.00 dB
      - 1000
 
@@ -909,10 +909,10 @@ Vertical Plane
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.02 dB
      - 63
-   * - L?
+   * - Lꜰ
      - 0.02 dB
      - 63
 
@@ -927,10 +927,10 @@ Right Lateral
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.07 dB
      - 500
-   * - L?
+   * - Lꜰ
      - 0.01 dB
      - 125
 
@@ -945,10 +945,10 @@ Left Lateral
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.04 dB
      - 500
-   * - L?
+   * - Lꜰ
      - 0.01 dB
      - 8000
 
@@ -966,10 +966,10 @@ Vertical Plane
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.00 dB
      - 8000
-   * - L?
+   * - Lꜰ
      - 0.00 dB
      - 8000
 
@@ -987,10 +987,10 @@ Vertical Plane
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.02 dB
      - 125
-   * - L?
+   * - Lꜰ
      - 0.02 dB
      - 250
 
@@ -1005,10 +1005,10 @@ Right Lateral
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.08 dB
      - 8000
-   * - L?
+   * - Lꜰ
      - -
      - -
 
@@ -1023,10 +1023,10 @@ Left Lateral
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.07 dB
      - 500
-   * - L?
+   * - Lꜰ
      - -
      - -
 
@@ -1044,10 +1044,10 @@ Vertical Plane
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.01 dB
      - 4000
-   * - L?
+   * - Lꜰ
      - 0.00 dB
      - 4000
 
@@ -1062,10 +1062,10 @@ Right Lateral
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.06 dB
      - 500
-   * - L?
+   * - Lꜰ
      - 0.02 dB
      - 125
 
@@ -1080,10 +1080,10 @@ Left Lateral
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.05 dB
      - 500
-   * - L?
+   * - Lꜰ
      - 0.01 dB
      - 125
 
@@ -1101,10 +1101,10 @@ Vertical Plane
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.02 dB
      - 250
-   * - L?
+   * - Lꜰ
      - 0.02 dB
      - 250
 
@@ -1122,10 +1122,10 @@ Vertical Plane
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.02 dB
      - 250
-   * - L?
+   * - Lꜰ
      - 0.02 dB
      - 63
 
@@ -1140,10 +1140,10 @@ Reflection
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.02 dB
      - 63
-   * - L?
+   * - Lꜰ
      - 0.02 dB
      - 63
 
@@ -1161,10 +1161,10 @@ Vertical Plane
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.00 dB
      - 1000
-   * - L?
+   * - Lꜰ
      - 0.01 dB
      - 250
 
@@ -1179,10 +1179,10 @@ Right Lateral
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.01 dB
      - 1000
-   * - L?
+   * - Lꜰ
      - 0.01 dB
      - 1000
 
@@ -1197,10 +1197,10 @@ Left Lateral
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.01 dB
      - 2000
-   * - L?
+   * - Lꜰ
      - 0.01 dB
      - 2000
 
@@ -1215,10 +1215,10 @@ Reflection
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.00 dB
      - 1000
-   * - L?
+   * - Lꜰ
      - 0.00 dB
      - 2000
 
@@ -1236,10 +1236,10 @@ Vertical Plane
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.00 dB
      - 4000
-   * - L?
+   * - Lꜰ
      - 0.06 dB
      - 4000
 
@@ -1254,7 +1254,7 @@ Reflection
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.01 dB
      - 4000
 
@@ -1272,10 +1272,10 @@ Vertical Plane
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.02 dB
      - 2000
-   * - L?
+   * - Lꜰ
      - 0.03 dB
      - 1000
 
@@ -1290,10 +1290,10 @@ Reflection
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.03 dB
      - 125
-   * - L?
+   * - Lꜰ
      - 0.08 dB
      - 4000
 
@@ -1311,10 +1311,10 @@ Vertical Plane
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.01 dB
      - 63
-   * - L?
+   * - Lꜰ
      - 0.01 dB
      - 8000
 
@@ -1329,10 +1329,10 @@ Right Lateral
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.09 dB
      - 2000
-   * - L?
+   * - Lꜰ
      - 0.01 dB
      - 250
 
@@ -1347,9 +1347,9 @@ Left Lateral
    * - Parameters
      - Maximum Difference
      - Frequency
-   * - L?
+   * - Lʜ
      - 0.08 dB
      - 2000
-   * - L?
+   * - Lꜰ
      - 0.01 dB
      - 1000

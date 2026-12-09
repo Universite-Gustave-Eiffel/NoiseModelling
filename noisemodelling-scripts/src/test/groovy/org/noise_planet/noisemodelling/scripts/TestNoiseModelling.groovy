@@ -151,7 +151,9 @@ class TestNoiseModelling extends JdbcTestCase {
                 10**(tertsbands[0]["HZD80"]/10))
         assertEquals(expectedOctaveLevel, octaveLevel[0]["HZD63"] as double, 0.001)
 
-        // Testing speedup optin
+        // Testing speedup option: DIR_ID 1, 2 and 4 share the built-in train directivity
+        // Keep the unmerged octave table to compute the expected merged levels
+        sql.execute("CREATE TABLE LW_RAILWAY_REF AS SELECT * FROM LW_RAILWAY")
         sql.execute("DROP TABLE LW_RAILWAY")
 
         new Railway_Emission_from_Traffic().exec(connection,
@@ -166,21 +168,39 @@ class TestNoiseModelling extends JdbcTestCase {
         assertArrayEquals(expectedOctave.toArray(new String[expectedOctave.size()]),
                 fieldNamesSpeedup.toArray(new String[fieldNamesSpeedup.size()]))
 
-        //Test rows
+        // The merge must reduce the number of source lines
         def speedupSize = sql.rows("SELECT COUNT(*) CPT FROM LW_RAILWAY")[0]["CPT"] as Integer
-        assert(speedupSize.intValue() <  (octaveSize[0]["CPT"] as Integer).intValue())
-        def tracBSpeedRows = sql.rows("SELECT COUNT(*) CPT FROM LW_RAILWAY WHERE DIR_ID = 3")
-        def tracBNormalRows = sql.rows("SELECT COUNT(*) CPT FROM LW_RAILWAY_TERTS WHERE DIR_ID = 3")
-        assertEquals(tracBNormalRows[0]["CPT"] as Integer, tracBSpeedRows[0]["CPT"] as Integer)
+        assert(speedupSize.intValue() < (octaveSize[0]["CPT"] as Integer).intValue())
 
-        //Test content
+        // DIR_ID 2 and 4 must have been merged into DIR_ID 1
+        def remainingMergedIds = sql.rows("SELECT DISTINCT DIR_ID FROM LW_RAILWAY WHERE DIR_ID IN (2, 4)")
+        assertTrue(remainingMergedIds.isEmpty())
+
+        // Sources with another directivity are copied unchanged
+        for (dirId in [3, 5, 6]) {
+            def refCount = sql.firstRow("SELECT COUNT(*) CPT FROM LW_RAILWAY_REF WHERE DIR_ID = ?", dirId)["CPT"] as Integer
+            def speedupCount = sql.firstRow("SELECT COUNT(*) CPT FROM LW_RAILWAY WHERE DIR_ID = ?", dirId)["CPT"] as Integer
+            assertEquals(refCount, speedupCount)
+        }
+
+        // The merged levels must be the power sum of the original DIR_ID 1, 2 and 4 sources
         def speedupBands = sql.rows("SELECT * FROM LW_RAILWAY WHERE PK=1")
         def periods = ["D", "E", "N"]
         def octaves = [63, 125, 250, 500, 1000, 2000, 4000, 8000]
+        def refRows = sql.rows("""
+                SELECT * FROM LW_RAILWAY_REF r
+                WHERE r.PK_SECTION = ? AND r.HRAIL = ? AND r.GS = ? AND r.CREF = ?
+                  AND r.DIR_ID IN (1, 2, 4)
+                  AND ST_Equals(r.THE_GEOM, ?)
+                """, speedupBands[0]["PK_SECTION"], speedupBands[0]["HRAIL"],
+                speedupBands[0]["GS"], speedupBands[0]["CREF"], speedupBands[0]["THE_GEOM"])
+        assertTrue(refRows.size() > 1)
         for (p in periods){
             for (o in octaves) {
                 def fName = "HZ" + p + o
-                assert((speedupBands[0][fName] as Double).doubleValue() > (octaveLevel[0][fName] as Double).doubleValue())
+                def expectedPower = refRows.sum { row -> Math.pow(10.0, (row[fName] as double) / 10.0) }
+                def expectedLevel = 10.0 * Math.log10(expectedPower)
+                assertEquals(expectedLevel, speedupBands[0][fName] as double, 0.001)
             }
         }
     }

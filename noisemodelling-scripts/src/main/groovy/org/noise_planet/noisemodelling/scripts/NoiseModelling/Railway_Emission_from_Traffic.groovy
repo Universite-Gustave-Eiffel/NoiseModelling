@@ -110,7 +110,7 @@ inputs = [
         speedup : [
                 name: 'Speedup propagation calculation',
                 title: 'Speedup propagation calculation',
-                description: 'Generate the output table by summing the sources with the same source height and same directivity profile. Requires `octaveOutput=TRUE`.',
+                description: 'Generate the output table by merging the sources that share the same source height and the built-in CNOSSOS train directivity. DIR_ID 1, 2 and 4 are summed into DIR_ID 1. This option is only valid when Noise_level_from_source uses the built-in train directivity: do not use it with a custom `tableSourceDirectivity`, as the merged power would be associated with the wrong directivity profile. Requires `octaveOutput=TRUE`.',
                 type: Boolean.class,
                 min: 0, max: 1,
                 default: false
@@ -222,8 +222,11 @@ def exec(Connection connection, input) {
 
         def frequencies = [63, 125, 250, 500, 1000, 2000, 4000, 8000]
         def periods = ['D', 'E', 'N']
-        //Sum emission power for heightsource = 0 and normal train directivity to reduce total number of source lines
-        //i.e. ROLLING, TRACTIONA, and AERODYNAMICA
+        // Merge ROLLING, TRACTIONA and AERODYNAMICA (DIR_ID 1, 2 and 4): they share
+        // the same source height and the same built-in CNOSSOS train directivity.
+        // This is only valid with the built-in train directivity. A custom
+        // tableSourceDirectivity can assign different profiles to these identifiers,
+        // so this option must not be used with custom directivity.
         StringBuilder sqlString = new StringBuilder();
         sqlString.append("CREATE TABLE " + outputtable + " AS SELECT ");
         sqlString.append("PK_SECTION, THE_GEOM, ");
@@ -274,6 +277,9 @@ def exec(Connection connection, input) {
             metaData.getSQL(), "THE_GEOM" , metaData.getSRID()))
 
     resultString = "Calculation Done ! The table LW_RAILWAY has been created."
+    if (speedup) {
+        resultString += " Speedup enabled: DIR_ID 2 and 4 were merged into DIR_ID 1. Use only with the built-in train directivity (no tableSourceDirectivity)."
+    }
 
     // print to command window
     System.out.println('\nResult : ' + resultString)

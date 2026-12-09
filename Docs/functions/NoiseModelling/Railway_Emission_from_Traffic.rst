@@ -81,7 +81,7 @@ Optional inputs
    Type: ``String``
 
 ``speedup`` — *Speedup propagation calculation*
-   Generate the output table by summing the sources with the same source height and same directivity profile. Requires `octaveOutput=TRUE`.
+   Generate the output table by merging the sources that share the same source height and the built-in CNOSSOS train directivity. DIR_ID 1, 2 and 4 are summed into DIR_ID 1. This option is only valid when Noise_level_from_source uses the built-in train directivity: do not use it with a custom `tableSourceDirectivity`, as the merged power would be associated with the wrong directivity profile. Requires `octaveOutput=TRUE`.
 
    Type: ``Boolean``
 
