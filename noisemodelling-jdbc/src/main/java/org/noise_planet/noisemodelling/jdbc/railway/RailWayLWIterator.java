@@ -251,8 +251,10 @@ public class RailWayLWIterator implements Iterator<RailWayLWGeom>, AutoCloseable
         record.geometry = splitGeometry(rs.getGeometry());
         // Reset the spacing so a NULL TRACKSPC cannot inherit the previous section value
         record.distance = RailWayLWGeom.DEFAULT_DISTANCE;
+        // Use the selected platform spacing unless TRACKSPC explicitly overrides it.
+        record.distance = record.platform.trackspacing;
         if (sourceFields.containsKey("TRACKSPC")) {
-            record.distance = readDouble(rs, "TRACKSPC", RailWayLWGeom.DEFAULT_DISTANCE);
+            record.distance = readDouble(rs, "TRACKSPC", record.platform.trackspacing);
         }
         readSources(record, rs);
     }
@@ -319,7 +321,8 @@ public class RailWayLWIterator implements Iterator<RailWayLWGeom>, AutoCloseable
                     return completeRecord;
                 }
             }
-            // End of the result set: emit the pending record, even if no row was read in this call
+
+            // End of the result set: emit the pending record.
             RailWayLWGeom completeRecord = completeRecord(incompleteRecord);
             incompleteRecord.pk = -1;
             finished = true;

@@ -16,27 +16,23 @@
  * @Author Gwendall Petit, Lab-STICC CNRS UMR 6285 
  */
 
-package org.noise_planet.noisemodelling.scripts.Geometric_Tools
+package org.noise_planet.noisemodelling.scripts.Deprecated
 
 import groovy.sql.Sql
 import groovy.text.SimpleTemplateEngine
-import groovy.transform.CompileStatic
-import org.h2.util.ScriptReader
 import org.h2gis.api.ProgressVisitor
 import org.h2gis.utilities.JDBCUtilities
 import org.h2gis.utilities.GeometryTableUtilities
 import org.h2gis.utilities.TableLocation
-import org.h2gis.utilities.wrapper.ConnectionWrapper
 import org.noise_planet.noisemodelling.jdbc.utils.DataBaseUtilities
 import org.noise_planet.noisemodelling.pathfinder.utils.profiler.RootProgressVisitor;
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import java.sql.Connection
-import java.sql.SQLException
 import java.sql.Statement
 
 title = 'Enrich DEM'
-description = '&#10145;&#65039; Insert altimetric points coming from input layers into the input DEM. </br>' +
+description = '<p>&#9888; This script is deprecated and will be removed in a future version.</p>&#10145;&#65039; Insert altimetric points coming from input layers into the input DEM. </br>' +
               '<hr>' +
               'This script works with five input layers:</br>' +
               ' <ul>' +

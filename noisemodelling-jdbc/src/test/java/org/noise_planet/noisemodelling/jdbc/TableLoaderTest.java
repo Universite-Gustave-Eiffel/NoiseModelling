@@ -372,26 +372,26 @@ public class TableLoaderTest {
             lastDistance = section.getDistance();
         }
         assertEquals(5, firstDistance, 1e-9);
-        assertEquals(RailWayLWGeom.DEFAULT_DISTANCE, lastDistance, 1e-9);
+        assertEquals(RailwayPlatform.DEFAULT_PLATFORM.trackspacing, lastDistance, 1e-9);
     }
 
     @Test
-    public void testNoiseEmissionRailWaySkipsSilentSourceLines() throws SQLException, IOException {
+    public void testNoiseEmissionRailWayUsesPlatformTrackSpacingAndTrackSpcOverride() throws SQLException, IOException {
         SHPRead.importTable(connection, TableLoaderTest.class.getResource("RailTrack.shp").getFile());
         DBFRead.importTable(connection, TableLoaderTest.class.getResource("RailTrain.dbf").getFile());
+        connection.createStatement().execute("ALTER TABLE RAILTRACK ADD COLUMN PLATFORM VARCHAR");
+        connection.createStatement().execute("ALTER TABLE RAILTRACK ADD COLUMN TRACKSPC DOUBLE");
 
-        connection.createStatement().execute("UPDATE RAILTRAIN SET TDAY='0', TEVENING='0', TNIGHT='1'");
-        EmissionTableGenerator.makeTrainLWTable(connection, "RAILTRACK", "RAILTRAIN", "LW_RAILWAY", "HZ");
-        try (ResultSet rs = connection.createStatement().executeQuery("SELECT COUNT(*) FROM LW_RAILWAY")) {
-            assertTrue(rs.next());
-            assertTrue(rs.getInt(1) > 0, "Night traffic must still produce source lines");
+        connection.createStatement().execute("UPDATE RAILTRACK SET PLATFORM='SNCF_LGV', TRACKSPC=NULL");
+        RailWayLWIterator railWayLWIterator = new RailWayLWIterator(connection, "RAILTRACK", "RAILTRAIN");
+        while (railWayLWIterator.hasNext()) {
+            assertEquals(4.5, railWayLWIterator.next().getDistance(), 1e-9);
         }
 
-        connection.createStatement().execute("UPDATE RAILTRAIN SET TNIGHT='0'");
-        EmissionTableGenerator.makeTrainLWTable(connection, "RAILTRACK", "RAILTRAIN", "LW_RAILWAY", "HZ");
-        try (ResultSet rs = connection.createStatement().executeQuery("SELECT COUNT(*) FROM LW_RAILWAY")) {
-            assertTrue(rs.next());
-            assertEquals(0, rs.getInt(1), "All-silent source lines must not be inserted");
+        connection.createStatement().execute("UPDATE RAILTRACK SET PLATFORM='SNCF_LGV', TRACKSPC=6.25");
+        railWayLWIterator = new RailWayLWIterator(connection, "RAILTRACK", "RAILTRAIN");
+        while (railWayLWIterator.hasNext()) {
+            assertEquals(6.25, railWayLWIterator.next().getDistance(), 1e-9);
         }
     }
 
@@ -677,7 +677,7 @@ public class TableLoaderTest {
     /**
      * Tests RailwayPlatform JSON loading, validates SNCF and SNCF_LGV platform properties,
      * verifies getHRail() returns h2, checks multi-track calculation methods (getD2, getD3, getD4),
-     * and confirms DEFAULT_PLATFORM differs from SNCF.
+     * and confirms SNCF and DEFAULT_PLATFORM have the same updated dimensions.
      */
     @Test
     public void Test_Railway_Platform() throws Exception {
@@ -698,18 +698,28 @@ public class TableLoaderTest {
 
         // Verify SNCF properties
         assertNotNull(sncfPlatform, "SNCF must not be null");
-        assertEquals(1.0, sncfPlatform.d1, 0.001, "SNCF d1 incorrect");
-        assertEquals(3.0, sncfPlatform.d2_0, 0.001, "SNCF d2_0 incorrect");
-        assertEquals(4.0, sncfPlatform.d3_0, 0.001, "SNCF d3_0 incorrect");
-        assertEquals(8.0, sncfPlatform.d4_0, 0.001, "SNCF d4_0 incorrect");
+        assertEquals(1.435, sncfPlatform.d1, 0.001, "SNCF d1 incorrect");
+        assertEquals(3.3, sncfPlatform.d2_0, 0.001, "SNCF d2_0 incorrect");
+        assertEquals(4.8, sncfPlatform.d3_0, 0.001, "SNCF d3_0 incorrect");
+        assertEquals(8.3, sncfPlatform.d4_0, 0.001, "SNCF d4_0 incorrect");
         assertEquals(0.0, sncfPlatform.g1, 0.001, "SNCF g1 incorrect");
         assertEquals(1.0, sncfPlatform.g2, 0.001, "SNCF g2 incorrect");
-        assertEquals(0.0, sncfPlatform.g3, 0.001, "SNCF g3 incorrect");
-        assertEquals(0.0, sncfPlatform.h1, 0.001, "SNCF h1 incorrect");
-        assertEquals(0.0, sncfPlatform.h2, 0.001, "SNCF h2 incorrect");
+        assertEquals(1.0, sncfPlatform.g3, 0.001, "SNCF g3 incorrect");
+        assertEquals(0.5, sncfPlatform.h1, 0.001, "SNCF h1 incorrect");
+        assertEquals(0.18, sncfPlatform.h2, 0.001, "SNCF h2 incorrect");
         assertEquals(3.67, sncfPlatform.trackspacing, 0.001, "SNCF trackspacing incorrect");
-        // Verify SNCF_LGV properties (differs by trackspacing)
+
+        // Verify SNCF_LGV properties (same dimensions, different track spacing)
         assertNotNull(sncfLgvPlatform, "SNCF_LGV must not be null");
+        assertEquals(1.435, sncfLgvPlatform.d1, 0.001, "SNCF_LGV d1 incorrect");
+        assertEquals(3.3, sncfLgvPlatform.d2_0, 0.001, "SNCF_LGV d2_0 incorrect");
+        assertEquals(4.8, sncfLgvPlatform.d3_0, 0.001, "SNCF_LGV d3_0 incorrect");
+        assertEquals(8.3, sncfLgvPlatform.d4_0, 0.001, "SNCF_LGV d4_0 incorrect");
+        assertEquals(0.0, sncfLgvPlatform.g1, 0.001, "SNCF_LGV g1 incorrect");
+        assertEquals(1.0, sncfLgvPlatform.g2, 0.001, "SNCF_LGV g2 incorrect");
+        assertEquals(1.0, sncfLgvPlatform.g3, 0.001, "SNCF_LGV g3 incorrect");
+        assertEquals(0.5, sncfLgvPlatform.h1, 0.001, "SNCF_LGV h1 incorrect");
+        assertEquals(0.18, sncfLgvPlatform.h2, 0.001, "SNCF_LGV h2 incorrect");
         assertEquals(4.5, sncfLgvPlatform.trackspacing, 0.001, "SNCF_LGV trackspacing must be 4.5");
 
         // Verify that getHRail returns h2
@@ -718,13 +728,63 @@ public class TableLoaderTest {
         // Test calculation methods with multiple tracks
         int nbTracks = 2;
         double trackSpacing = 3.67;
-        assertEquals(3.0 + (nbTracks - 1) * trackSpacing, sncfPlatform.getD2(nbTracks, trackSpacing), 0.001, "getD2 calculation incorrect");
-        assertEquals(4.0 + (nbTracks - 1) * trackSpacing, sncfPlatform.getD3(nbTracks, trackSpacing), 0.001, "getD3 calculation incorrect");
-        assertEquals(8.0 + (nbTracks - 1) * trackSpacing, sncfPlatform.getD4(nbTracks, trackSpacing), 0.001, "getD4 calculation incorrect");
+        assertEquals(3.3 + (nbTracks - 1) * trackSpacing, sncfPlatform.getD2(nbTracks, trackSpacing), 0.001, "getD2 calculation incorrect");
+        assertEquals(4.8 + (nbTracks - 1) * trackSpacing, sncfPlatform.getD3(nbTracks, trackSpacing), 0.001, "getD3 calculation incorrect");
+        assertEquals(8.3 + (nbTracks - 1) * trackSpacing, sncfPlatform.getD4(nbTracks, trackSpacing), 0.001, "getD4 calculation incorrect");
 
-        // Verify that DEFAULT_PLATFORM has different values
-        assertNotEquals(defaultPlatform.d1, sncfPlatform.d1, "DEFAULT_PLATFORM.d1 must differ from SNCF");
-        assertEquals(1.8, defaultPlatform.d1, 0.001, "DEFAULT_PLATFORM.d1 incorrect");
+        // Verify that SNCF matches the DEFAULT_PLATFORM dimensions
+        assertEquals(defaultPlatform.d1, sncfPlatform.d1, 0.001, "DEFAULT_PLATFORM.d1 must equal SNCF.d1");
+        assertEquals(1.435, defaultPlatform.d1, 0.001, "DEFAULT_PLATFORM.d1 incorrect");
+    }
+
+    @Test
+    public void testRailwayPlatformAndGsFallbacks() throws SQLException, IOException {
+        SHPRead.importTable(connection, TableLoaderTest.class.getResource("RailTrack.shp").getFile());
+        DBFRead.importTable(connection, TableLoaderTest.class.getResource("RailTrain.dbf").getFile());
+
+        connection.createStatement().execute("ALTER TABLE RAILTRACK ADD COLUMN PLATFORM VARCHAR");
+        connection.createStatement().execute("ALTER TABLE RAILTRACK ADD COLUMN GS DOUBLE");
+
+        connection.createStatement().execute("UPDATE RAILTRACK SET PLATFORM='testPlatform', GS=NULL "
+                + "WHERE PK=(SELECT MIN(PK) FROM RAILTRACK)");
+        connection.createStatement().execute("UPDATE RAILTRACK SET PLATFORM='testPlatform', GS=0.75 "
+                + "WHERE PK=(SELECT MAX(PK) FROM RAILTRACK)");
+
+        RailWayLWIterator iterator = new RailWayLWIterator(connection, "RAILTRACK", "RAILTRAIN");
+        boolean sawPlatformFallback = false;
+        boolean sawGsOverride = false;
+        while (iterator.hasNext()) {
+            RailWayLWGeom section = iterator.next();
+            if (section.getPlatform().g3 == 0.0 && section.getGs() == 0.0) {
+                sawPlatformFallback = true;
+            }
+            if (section.getGs() == 0.75) {
+                sawGsOverride = true;
+            }
+        }
+
+        assertTrue(sawPlatformFallback, "A null GS must fall back to the selected platform g3");
+        assertTrue(sawGsOverride, "A non-null GS must override the selected platform g3");
+
+        connection.createStatement().execute("UPDATE RAILTRACK SET PLATFORM=NULL, GS=NULL");
+        iterator = new RailWayLWIterator(connection, "RAILTRACK", "RAILTRAIN");
+        while (iterator.hasNext()) {
+            RailWayLWGeom section = iterator.next();
+            assertSame(RailwayPlatform.DEFAULT_PLATFORM, section.getPlatform());
+            assertEquals(RailwayPlatform.DEFAULT_PLATFORM.g3, section.getGs(), 0.001);
+        }
+    }
+
+    @Test
+    public void testRailwayRejectsUnknownPlatform() throws SQLException, IOException {
+        SHPRead.importTable(connection, TableLoaderTest.class.getResource("RailTrack.shp").getFile());
+        DBFRead.importTable(connection, TableLoaderTest.class.getResource("RailTrain.dbf").getFile());
+        connection.createStatement().execute("ALTER TABLE RAILTRACK ADD COLUMN PLATFORM VARCHAR");
+        connection.createStatement().execute("UPDATE RAILTRACK SET PLATFORM='UNKNOWN_PLATFORM'");
+
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> new RailWayLWIterator(connection, "RAILTRACK", "RAILTRAIN"));
+        assertTrue(exception.getMessage().contains("UNKNOWN_PLATFORM"));
     }
 
     @Test
@@ -744,6 +804,26 @@ public class TableLoaderTest {
             globalLevel = AcousticIndicatorsFunctions.sumArray(AcousticIndicatorsFunctions.dBToW(dbALw)); // add day value only
         }
         assertEquals(89.6, AcousticIndicatorsFunctions.wToDb(globalLevel), 0.1);
+    }
+
+    @Test
+    public void testNoiseEmissionRailWaySkipsSilentSourceLines() throws SQLException, IOException {
+        SHPRead.importTable(connection, TableLoaderTest.class.getResource("RailTrack.shp").getFile());
+        DBFRead.importTable(connection, TableLoaderTest.class.getResource("RailTrain.dbf").getFile());
+
+        connection.createStatement().execute("UPDATE RAILTRAIN SET TDAY='0', TEVENING='0', TNIGHT='1'");
+        EmissionTableGenerator.makeTrainLWTable(connection, "RAILTRACK", "RAILTRAIN", "LW_RAILWAY", "HZ");
+        try (ResultSet rs = connection.createStatement().executeQuery("SELECT COUNT(*) FROM LW_RAILWAY")) {
+            assertTrue(rs.next());
+            assertTrue(rs.getInt(1) > 0, "Night traffic must still produce source lines");
+        }
+
+        connection.createStatement().execute("UPDATE RAILTRAIN SET TNIGHT='0'");
+        EmissionTableGenerator.makeTrainLWTable(connection, "RAILTRACK", "RAILTRAIN", "LW_RAILWAY", "HZ");
+        try (ResultSet rs = connection.createStatement().executeQuery("SELECT COUNT(*) FROM LW_RAILWAY")) {
+            assertTrue(rs.next());
+            assertEquals(0, rs.getInt(1), "All-silent source lines must not be inserted");
+        }
     }
 
 
