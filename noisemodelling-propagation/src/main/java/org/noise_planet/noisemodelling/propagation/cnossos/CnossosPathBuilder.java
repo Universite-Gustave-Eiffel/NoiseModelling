@@ -220,6 +220,20 @@ public class CnossosPathBuilder {
     }
 
     /**
+     * Find the cut points that bound the propagation path in the plane of the profile: the source, the
+     * horizontal diffraction edges and the receiver. The buildings of a lateral profile are diffracted by
+     * their vertical edges, so they are not part of its hull.
+     * @param cutProfile Vertical cut of a domain
+     * @param pts2D Cut points in the plane of the profile (altered by the curvature for a favourable path)
+     * @return Indices of the hull points in the cut profile, source and receiver included
+     */
+    private static List<Integer> computeDiffractionHullIndices(CutProfile cutProfile, List<Coordinate> pts2D) {
+        boolean isLateralProfile = cutProfile.profileType == CutProfile.PROFILE_TYPE.LEFT ||
+                cutProfile.profileType == CutProfile.PROFILE_TYPE.RIGHT;
+        return cutProfile.getConvexHullIndices(pts2D, isLateralProfile);
+    }
+
+    /**
      * Given the vertical cut profile (can be a single plane or multiple like a folding panel) return the ray path
      * following Cnossos specification, or null if there is no valid path.
      * @param cutProfile Vertical cut of a domain
@@ -306,11 +320,7 @@ public class CnossosPathBuilder {
             transformedCutPoints = new ArrayList<>();
             hullPts2D = cutProfile.computePts2D(true, transformedCutPoints);
         }
-        boolean ignoreBuildingsInConvexHull = (cutProfile.profileType == CutProfile.PROFILE_TYPE.LEFT ||
-                cutProfile.profileType == CutProfile.PROFILE_TYPE.RIGHT);
-
-        // Compute convex hull of the profile
-        List<Integer> hullPointsIndices = cutProfile.getConvexHullIndices(hullPts2D, ignoreBuildingsInConvexHull);
+        List<Integer> hullPointsIndices = computeDiffractionHullIndices(cutProfile, hullPts2D);
 
         // Src if perceived source position from the receiver point of view
         Coordinate src = cutProfile.getSource().getCoordinate();
