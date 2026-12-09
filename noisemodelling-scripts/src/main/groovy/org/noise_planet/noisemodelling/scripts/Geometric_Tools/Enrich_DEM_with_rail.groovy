@@ -54,7 +54,7 @@ description = '&#10145;&#65039; Insert altimetric points coming from railways in
                 '<li>Simplify tolerance (simplifyTolerance): Distance (in meters) used by the ST_Simplify function to simplify the rail geometries before computing the buffers (Optional). Default value = 0.5m</li>' +
                 '<li>Densify distance (densifyDistance): Distance (in meters) between consecutive points created by the ST_Densify function on the buffered rail geometries (Optional). Default value = 5m</li>' +
                 '<li>Input SRID (inputSRID): SRID of the input tables (Optional)</li>' +
-                '<li>Output suffix (outputsuffix): suffix applied at the end of the resuling table name (Optional). If not specified, "ENRICHED" is applied</li>' +
+                '<li>Output suffix (outputsuffix): suffix applied at the end of the resulting table name (Optional). If not specified, "ENRICHED" is applied</li>' +
                 '<li>Railway platform data file (railwayPlatformDataFile): URL of the railway platform data file in CNOSSOS format (json). By default, the file provided with NoiseModelling is used (Optional)</li>' +
               '</ul>' +
               '<hr>' +

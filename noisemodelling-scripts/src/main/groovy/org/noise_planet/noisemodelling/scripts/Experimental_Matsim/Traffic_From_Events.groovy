@@ -67,7 +67,7 @@ inputs = [
                 title      : 'The size of time bins in seconds.',
                 description: 'This parameter dictates the time resolution of the resulting data ' +
                         '<br/>The time information stored will be the starting time of the time bins ' +
-                        '<br/>For exemple with a timeBinSize of 3600, the data will be analysed using the following timeBins: ' +
+                        '<br/>For example with a timeBinSize of 3600, the data will be analysed using the following timeBins: ' +
                         '<br/>0, 3600, 7200, ..., 79200, 82800',
                 default    : 3600,
                 type       : Integer.class
@@ -115,8 +115,8 @@ inputs = [
                 type       : Integer.class
         ],
         exportTraffic    : [
-                name       : 'Export additionnal traffic data ?',
-                title      : 'Export additionnal traffic data ?',
+                name       : 'Export additional traffic data ?',
+                title      : 'Export additional traffic data ?',
                 description: 'Define if you want to output average speed and flow per vehicle category in an additional table',
                 default    : false,
                 type       : Boolean.class
@@ -133,7 +133,7 @@ inputs = [
                 title      : 'Output table name',
                 description: 'Name of the table you want to create.' +
                             '<br/>A table with this name will be created plus another with a "_LW" suffix' +
-                            '<br/>For exemple if set to "MATSIM_ROADS (default value)":' +
+                            '<br/>For example if set to "MATSIM_ROADS (default value)":' +
                             '<br/><br/> - the table MATSIM_ROADS, with the link ID and the geometry field' +
                             '<br/><br/> - the table MATSIM_ROADS_LW, with the link ID and the traffic data',
                 min        : 0,
