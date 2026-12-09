@@ -54,6 +54,7 @@ Deprecated
 .. toctree::
     :maxdepth: 1
 
+    functions/Deprecated/Enrich_DEM
     functions/Deprecated/Noise_level_from_traffic
 
 Dynamic
@@ -99,7 +100,6 @@ Geometric Tools
 
     functions/Geometric_Tools/Change_SRID
     functions/Geometric_Tools/Clean_Buildings_Table
-    functions/Geometric_Tools/Enrich_DEM
     functions/Geometric_Tools/Enrich_DEM_with_lines
     functions/Geometric_Tools/Enrich_DEM_with_rail
     functions/Geometric_Tools/Enrich_DEM_with_road
