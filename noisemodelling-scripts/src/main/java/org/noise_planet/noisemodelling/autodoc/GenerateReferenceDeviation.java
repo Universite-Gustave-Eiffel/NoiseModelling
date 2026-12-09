@@ -29,6 +29,7 @@ import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
@@ -271,7 +272,7 @@ public class GenerateReferenceDeviation {
             return;
         }
         File documentPath = new File(workingDirPath, "Cnossos_Report.rst");
-        try(FileWriter fileWriter = new FileWriter(documentPath)) {
+        try(FileWriter fileWriter = new FileWriter(documentPath, StandardCharsets.UTF_8)) {
             fileWriter.write(REPORT_HEADER);
             int total = 0;
             AtomicInteger directPass = new AtomicInteger(0);
