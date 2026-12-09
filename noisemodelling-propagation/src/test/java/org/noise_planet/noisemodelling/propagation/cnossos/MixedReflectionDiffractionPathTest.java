@@ -12,6 +12,7 @@ package org.noise_planet.noisemodelling.propagation.cnossos;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.LineSegment;
 import org.locationtech.jts.geom.LineString;
 import org.noise_planet.noisemodelling.pathfinder.PathFinder;
@@ -19,6 +20,7 @@ import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPoint;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPointReflection;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutProfile;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.ProfileBuilder;
+import org.noise_planet.noisemodelling.propagation.AttenuationComputeOutput;
 import org.noise_planet.noisemodelling.propagation.AttenuationParameters;
 import org.noise_planet.noisemodelling.propagation.SceneWithAttenuation;
 
@@ -30,6 +32,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -290,6 +293,50 @@ class MixedReflectionDiffractionPathTest {
         AttenuationCnossos.computeCnossosAttenuation(parameters, scene, output, true);
         assertEquals(-2.2219091447950743, output.aBoundary.aGroundSO[0], 1e-6);
         assertEquals(-1.8137505079371063, output.aBoundary.aGroundOR[0], 1e-6);
+    }
+
+    /**
+     * A lateral path whose unfolded profile crosses terrain ridges must keep only its vertical edges:
+     * Directive 2002/49/EC Annex II §2.5.6 "Scénarios avec arête verticale", Eq. (2.5.33):
+     * Adif = Δdif(S,R), the terrain only enters the mean ground plane.
+     */
+    @Test
+    void lateralPathOverTerrainRidgesKeepsOnlyVerticalEdges() {
+        ProfileBuilder profileBuilder = new ProfileBuilder();
+        profileBuilder.addBuilding(new Coordinate[]{new Coordinate(90, -60, 20), new Coordinate(110, -60, 20),
+                new Coordinate(110, 60, 20), new Coordinate(90, 60, 20), new Coordinate(90, -60, 20)});
+        // Flat ground with two 3 m ridges at x = 30 and x = 170
+        for (int x : new int[]{-50, 0, 25, 30, 35, 165, 170, 175, 250}) {
+            double z = x == 30 || x == 170 ? 3 : 0;
+            profileBuilder.addTopographicPoint(new Coordinate(x, -100, z));
+            profileBuilder.addTopographicPoint(new Coordinate(x, 100, z));
+        }
+        profileBuilder.finishFeeding();
+        SceneWithAttenuation scene = new SceneWithAttenuation(profileBuilder);
+        scene.addSource(0L, new GeometryFactory().createPoint(new Coordinate(0, 0, 0.05)));
+        scene.addReceiver(new Coordinate(200, 0, 4));
+        scene.reflexionOrder = 0;
+        scene.setComputeVerticalDiffraction(true);
+        AttenuationComputeOutput output = new AttenuationComputeOutput(true, true, scene);
+        PathFinder pathFinder = new PathFinder(scene);
+        pathFinder.setThreadCount(1);
+        pathFinder.run(output);
+
+        List<CnossosAttenuationOutput> lateralPaths = output.getAttenuationOutputs().stream()
+                .map(CnossosAttenuationOutput.class::cast)
+                .filter(p -> p.propagationPath.getPointList().stream()
+                        .anyMatch(point -> point.type == PointPath.POINT_TYPE.DIFV))
+                .collect(Collectors.toList());
+        assertTrue(!lateralPaths.isEmpty(), "The building corners must give lateral paths");
+        for (CnossosAttenuationOutput lateralPath : lateralPaths) {
+            assertTrue(lateralPath.propagationPath.getPointList().stream()
+                            .noneMatch(point -> point.type == PointPath.POINT_TYPE.DIFH),
+                    "Terrain ridges must not be diffraction edges of a lateral path");
+            // Edges at the corners (90, +-60) and (110, +-60): 2 * sqrt(90² + 60²) + 20 = 236.33 m unfolded,
+            // against 200.04 m for the direct ray
+            assertEquals(36.3, lateralPath.propagationPath.delta, 0.1);
+            assertArrayEquals(lateralPath.aBoundary.deltaDiffSR, lateralPath.aDif, 1e-9);
+        }
     }
 
     @Test
