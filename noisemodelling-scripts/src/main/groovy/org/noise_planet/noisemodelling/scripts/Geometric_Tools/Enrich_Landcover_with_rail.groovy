@@ -18,8 +18,6 @@
 
 package org.noise_planet.noisemodelling.scripts.Geometric_Tools
 
-import groovy.sql.Sql
-import groovy.text.SimpleTemplateEngine
 import groovy.transform.CompileStatic
 import org.h2.util.ScriptReader
 import org.h2gis.api.ProgressVisitor
@@ -57,12 +55,16 @@ description = '&#10145;&#65039; Insert rail ground surfaces into the input LANDC
               '<hr>' +
               'The railway platform geometry (track gauge, ground factors, heights and section widths) is read from the ' +
               '<b>PLATFORM</b> column of the input railways table and resolved against the railway platform data file. ' +
-              'In the schema below, the points (in orange) will be inserted into the DEM. d2, d3 and d4 (the section half-widths) are taken from the platform definition ' +
-              '(d2_0, d3_0 and d4_0 respectively), and d4 can be overridden by the <b>railWidth</b> column when it is present in the railways table:' +
+              'The number of tracks on the railway is read from the <b>NTRACK</b> column of the input railways table. ' +
+              'In the schema below, the ground surface zones (in green, orange, red) are inserted into the landcover. d1, d3 and d4 (the section half-widths) are taken from the platform definition ' +
+              '(d1_0, d3_0 and d4_0 respectively) and extended for multi-track lines by (NTRACK-1) times the track spacing. ' +
+              'The <b>railWidth</b> column, when present in the railways table, overrides the total platform width (d4) and is not affected by the number of tracks; ' +
+              'in that case d1 and d3 are recomputed relative to the provided width (d1 = d1_0 + railWidth - d4_0 and d3 = d3_0 + railWidth - d4_0). ' +
+              'Each zone is assigned the ground factor of the corresponding platform section:' +
               '<ul>' +
-                '<li>d2 = d2_0</li>' +
-                '<li>d3 = d3_0</li>' +
-                '<li>d4 = d4_0, or railWidth if the railWidth column is present</li>' +
+                '<li>d1 = d1_0 (or d1_0 + railWidth - d4_0 when railWidth is present), ground factor g3</li>' +
+                '<li>d3 = d3_0 (or d3_0 + railWidth - d4_0 when railWidth is present), ground factor g2</li>' +
+                '<li>d4 = d4_0, or railWidth when the railWidth column is present, ground factor g1</li>' +
               '</ul>' +
               '<img src="wps_images/railway_plateform.png" alt="Railways platform" width="95%" align="center">'
 
@@ -168,6 +170,11 @@ def exec(Connection connection, input) {
         hasRailWidth = railColumns.any { String c -> c.equalsIgnoreCase(railWidth) }
     }
 
+    // Internal column name used to carry the caller's railWidth value inside landcover_rail. A distinct name
+    // avoids any ambiguity with the platform widths D1, D2, D3 and D4 when the caller's column is itself
+    // named "D4" (or "D1"/"D2"/"D3").
+    String railWidthColumn = 'RAILWIDTH'
+
     // Platform column holding the platform identifier of each rail section
     String platformColumn = 'PLATFORM'
     if ('platformColumn' in input && input["platformColumn"] != null && !(input["platformColumn"] as String).trim().isEmpty()) {
@@ -234,17 +241,22 @@ def exec(Connection connection, input) {
 
     logger.info('Start enrich the Landcover')
 
-    def sql = new Sql(connection)
+    // d1/d3/d4 expressions: when the railWidth column is present, its value overrides the platform total
+    // width (d4) and it is not affected by the number of tracks; the section half-widths are then recomputed
+    // relative to the provided width. Otherwise they are extended by (ntrack - 1) * trackSpacing.
+    def hasNtrack = JDBCUtilities.getColumnNames(connection, inputRail).stream().anyMatch {it.toLowerCase() == 'ntrack'}
+    String ntrackExpr = hasNtrack ? "ntrack" : "2"
 
-    // d4 expression: when the railWidth column is present, its value overrides the platform total width (d4)
-    String d4Expr = hasRailWidth ? "a.$railWidth" : "p.d4"
+    String d1Expr = hasRailWidth ? "GREATEST(0, D1 + $railWidthColumn - D4)" : "(D1 + (ntrack - 1) * trackSpacing)"
+    String d3Expr = hasRailWidth ? "GREATEST(0, D3 + $railWidthColumn - D4)" : "(D3 + (ntrack - 1) * trackSpacing)"
+    String d4Expr = hasRailWidth ? "$railWidthColumn" : "(D4 + (ntrack - 1) * trackSpacing)"
 
 
     def initPlatform = """
     -- Initialize the rail platform table
 
     DROP TABLE IF EXISTS PLATEFORM;
-    CREATE TABLE PLATEFORM (idPlatform varchar Primary Key, d1 float, d2 float, d3 float, d4 float, g1 float, g2 float, g3 float, h1 float, h2 float);
+    CREATE TABLE PLATEFORM (idPlatform varchar Primary Key, d1 float, d2 float, d3 float, d4 float, g1 float, g2 float, g3 float, h1 float, h2 float, trackspacing float);
 
     $platformInsert
     -- Rail platform: layer PLATEFORM imported
@@ -267,8 +279,8 @@ def exec(Connection connection, input) {
     -- Import railways (that are on the floor --> POS_SOL=0)
 
     DROP TABLE IF EXISTS landcover_rail;    
-    CREATE TABLE landcover_rail AS SELECT a.THE_GEOM, p.d2 as d2, p.d3 as d3, $d4Expr as d4, 
-        p.idplatform, p.d1, p.g1, p.g2, p.g3
+    CREATE TABLE landcover_rail AS SELECT a.THE_GEOM, p.d1 as D1, p.d3 as D3, p.d4 as D4,
+        p.trackspacing as TRACKSPACING, $ntrackExpr as NTRACK, p.idplatform, p.g1, p.g2, p.g3 ${hasRailWidth ? "," + "a.$railWidth as $railWidthColumn" : ''}
         FROM $inputRail a, PLATEFORM p 
         WHERE st_zmin(a.THE_GEOM) > 0 AND $platformPredicate;
 
@@ -283,13 +295,13 @@ def exec(Connection connection, input) {
     -- Integrates RAIL_SECTIONS into the Landcover
     ------------------------------------------------------------------
     DROP TABLE IF EXISTS rail_buff_d1, rail_buff_d3, rail_buff_d4;
-    CREATE TABLE rail_buff_d1 AS SELECT idplatform, ST_UNION(ST_ACCUM(ST_BUFFER(the_geom, d1/2))) as the_geom FROM landcover_rail GROUP BY idplatform;
-    CREATE TABLE rail_buff_d3 AS SELECT idplatform, ST_UNION(ST_ACCUM(ST_BUFFER(the_geom, d3/2))) as the_geom FROM landcover_rail GROUP BY idplatform;
-    CREATE TABLE rail_buff_d4 AS SELECT idplatform, ST_UNION(ST_ACCUM(ST_BUFFER(the_geom, d4/2))) as the_geom FROM landcover_rail GROUP BY idplatform;
+    CREATE TABLE rail_buff_d1 AS SELECT idplatform, ST_UNION(ST_ACCUM(ST_BUFFER(the_geom, $d1Expr/2))) as the_geom FROM landcover_rail GROUP BY idplatform;
+    CREATE TABLE rail_buff_d3 AS SELECT idplatform, ST_UNION(ST_ACCUM(ST_BUFFER(the_geom, $d3Expr/2))) as the_geom FROM landcover_rail GROUP BY idplatform;
+    CREATE TABLE rail_buff_d4 AS SELECT idplatform, ST_UNION(ST_ACCUM(ST_BUFFER(the_geom, $d4Expr/2))) as the_geom FROM landcover_rail GROUP BY idplatform;
 
     DROP TABLE IF EXISTS rail_diff_d3_d1, rail_diff_d4_d3;
-    CREATE TABLE rail_diff_d3_d1 as select a.idplatform, ST_SymDifference(a.the_geom, b.the_geom) as the_geom from rail_buff_d3 a, rail_buff_d1 b where a.idplatform = b.idplatform and a.the_geom && b.the_geom and st_intersects(a.the_geom, b.the_geom);
-    CREATE TABLE rail_diff_d4_d3 as select a.idplatform, ST_SymDifference(a.the_geom, b.the_geom) as the_geom from rail_buff_d4 a, rail_buff_d3 b where a.idplatform = b.idplatform and a.the_geom && b.the_geom and st_intersects(a.the_geom, b.the_geom);
+    CREATE TABLE rail_diff_d3_d1 as select a.idplatform, case when st_intersects(a.the_geom, b.the_geom) then ST_SymDifference(a.the_geom, b.the_geom) else a.the_geom end as the_geom from rail_buff_d3 a left join rail_buff_d1 b on a.idplatform = b.idplatform;
+    CREATE TABLE rail_diff_d4_d3 as select a.idplatform, case when st_intersects(a.the_geom, b.the_geom) then ST_SymDifference(a.the_geom, b.the_geom) else a.the_geom end as the_geom from rail_buff_d4 a left join rail_buff_d3 b on a.idplatform = b.idplatform;
     
     DROP TABLE IF EXISTS rail_buff_d1_expl, rail_buff_d3_expl, rail_buff_d4_expl;
     CREATE TABLE rail_buff_d1_expl AS SELECT a.the_geom, p.g3 as g FROM ST_Explode('RAIL_BUFF_D1') a, PLATEFORM p WHERE p.IDPLATFORM = a.idplatform;
@@ -324,18 +336,12 @@ def exec(Connection connection, input) {
     """
 
     StringBuilder stringBuilder = new StringBuilder()
-    // print to command window
-    def engine = new SimpleTemplateEngine()
-
-
     stringBuilder.append(initPlatform)
     stringBuilder.append(import_landcover)
     stringBuilder.append(import_rail)
     stringBuilder.append(queries_landcover_rail)
 
-    def binding = ["inputLandcover": inputLandcover, "gColumn": gColumn, "inputRail": inputRail, "railWidth": railWidth, "platformColumn": platformColumn, "outputsuffix": outputsuffix, "srid": srid, "platformInsert": platformInsert, "d4Expr": d4Expr, "platformPredicate": platformPredicate]
-    def template = engine.createTemplate(stringBuilder.toString()).make(binding)
-    DataBaseUtilities.parseScript(template.toString(), connection, progress, logger)
+    DataBaseUtilities.parseScript(stringBuilder.toString(), connection, progress, logger)
 
     return [result: enrichedLandcover]
 
