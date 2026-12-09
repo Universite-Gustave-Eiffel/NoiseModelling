@@ -49,7 +49,7 @@ description = '<p>&#9888; This script is deprecated and will be removed in a fut
                 '<li>Railroads right-of-way (railWidth): Name of column where the railroad right-of-way is stored (Mandatory)</li>' +
                 '<li>Rail platform height (hRail) (Optional). Default value = 0.5m</li>' +
                 '<li>Input SRID (inputSRID): SRID of the input tables (Optional)</li>' +
-                '<li>Output suffixe (outputSuffixe): Suffixe applied at the end of the resuling table name (Optional). If not specified, "ENRICHED" is applied</li>' +
+                '<li>Output suffixe (outputSuffixe): Suffixe applied at the end of the resulting table name (Optional). If not specified, "ENRICHED" is applied</li>' +
               '</ul>' +
               '<hr>' +
               'In the schema below, orange points will be inserted into the DEM. d2, d3 and d4 are deduced from the information provided in the parameter <b>railWidth</b>, using the following formula:' +

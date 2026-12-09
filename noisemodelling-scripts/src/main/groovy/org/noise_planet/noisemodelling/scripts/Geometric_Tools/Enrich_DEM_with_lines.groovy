@@ -47,7 +47,7 @@ description = '&#10145;&#65039; Insert altimetric points coming from linestring 
               ' <ul>' +
                 '<li>Input SRID (inputSRID): SRID of the input tables</li>' +
                 '<li>Source (source): Text indicating the source of the linestring layer. Can be useful to distinguish the points in the resulting DEM . If not specified, "LINESTRING" is applied</li>' +
-                '<li>Output suffix (outputsuffix): suffix applied at the end of the resuling table name. If not specified, "ENRICHED" is applied</li>' +
+                '<li>Output suffix (outputsuffix): suffix applied at the end of the resulting table name. If not specified, "ENRICHED" is applied</li>' +
               '</ul>'
 
 inputs = [
