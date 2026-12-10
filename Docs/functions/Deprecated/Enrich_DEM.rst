@@ -35,6 +35,7 @@ And six parameters:
 
 * Output suffixe (outputSuffixe): Suffixe applied at the end of the resulting table name (Optional). If not specified, "ENRICHED" is applied
 
+All input line layers (orography, hydrography, roads and railways) must have a Z coordinate (3D geometries). A line without Z stops the script with an explicit message.
 In the schema below, orange points will be inserted into the DEM. d2, d3 and d4 are deduced from the information provided in the parameter railWidth, using the following formula:
 
 * d2 = (railWidth - 5.5)/2

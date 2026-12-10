@@ -57,6 +57,7 @@ description = '&#10145;&#65039; Insert altimetric points coming from railways in
                 '<li>Output suffix (outputsuffix): suffix applied at the end of the resulting table name (Optional). If not specified, "ENRICHED" is applied</li>' +
                 '<li>Railway platform data file (railwayPlatformDataFile): URL of the railway platform data file in CNOSSOS format (json). By default, the file provided with NoiseModelling is used (Optional)</li>' +
               '</ul>' +
+              'The input railways must have a Z coordinate (3D geometries). A railway without Z stops the script with an explicit message.</br>' +
               '<hr>' +
               'The railway platform geometry (section widths and platform heights) is read from the ' +
               '<b>PLATFORM</b> column of the input railways table and resolved against the railway platform data file.' +
@@ -264,6 +265,8 @@ def exec(Connection connection, input) {
 
     logger.info('Start enrich the DEM')
 
+    DataBaseUtilities.checkLinesHaveZ(connection, inputRail)
+
     // d4 expression: when the railWidth column is present, its value overrides the platform total width (d4)
 
     def hasNtrack = JDBCUtilities.getColumnNames(connection, inputRail).stream().anyMatch {it.toLowerCase() == 'ntrack'}
@@ -287,11 +290,11 @@ def exec(Connection connection, input) {
     // d4 expression: when the railWidth column is present, its value overrides the platform total width (d4)
     def import_rail = """
     ------------
-    -- Import railways (remove geometries without Z data)
+    -- Import railways (only 3D railways, whatever their altitude)
 
     DROP TABLE IF EXISTS dem_rail;    
     CREATE TABLE dem_rail AS SELECT a.THE_GEOM THE_GEOM, 'RAIL' as SOURCE, p.d2 as D2,
-        p.d3 as D3, p.d4 as D4, p.h1 as H1, p.trackspacing as TRACKSPACING,idplatform, $ntrackExpr as NTRACK ${hasRailWidth ? "," + "a.$railWidth as $railWidthColumn" : ''}
+        p.d3 as D3, p.d4 as D4, p.h1 as H1, p.trackspacing as TRACKSPACING,idplatform, $ntrackExpr as NTRACK ${hasRailWidth ? "," + "CAST(a.$railWidth AS DOUBLE PRECISION) as $railWidthColumn" : ''}
         FROM $inputRail a, PLATEFORM p 
         WHERE ST_CoordDim(a.the_geom) = 3 AND $platformPredicate;
     CREATE SPATIAL INDEX ON dem_rail(THE_GEOM);
@@ -313,7 +316,6 @@ def exec(Connection connection, input) {
     INSERT INTO DEM_WITHOUT_PTLINE(THE_GEOM,source) SELECT st_setsrid(THE_GEOM, $srid), 'DEM' FROM $inputDEM dem where not exists (SELECT 1 FROM dem_rail b 
         WHERE ST_EXPAND(dem.THE_GEOM, $d4Expr / 2) && b.THE_GEOM 
         AND ST_DISTANCE(dem.THE_GEOM, b.THE_GEOM) <= $d4Expr / 2  LIMIT 1);
-        
     -- Create buffer points from rails and copy the elevation from the rails to the point
     DROP TABLE IF EXISTS BUFFERED_D2, BUFFERED_D3, BUFFERED_D4;
     -- The buffer sizes correspond to: 

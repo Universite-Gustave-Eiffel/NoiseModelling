@@ -10,6 +10,8 @@ package org.noise_planet.noisemodelling.jdbc.utils;
 
 import org.h2.util.ScriptReader;
 import org.h2gis.api.ProgressVisitor;
+import org.h2gis.utilities.TableLocation;
+import org.h2gis.utilities.dbtypes.DBUtils;
 import org.slf4j.Logger;
 
 import java.io.ByteArrayInputStream;
@@ -108,6 +110,33 @@ public class DataBaseUtilities {
             evalProgress.endStep();
             if (evalProgress.isCanceled()) {
                 throw new SQLException("Canceled by user");
+            }
+        }
+    }
+
+    /**
+     * Stops the enrichment when lines of the given table have no Z coordinate.
+     * <p>
+     * The DEM points created along an input line take their altitude from the line, so the DEM can
+     * only be enriched with 3D lines. A 2D line would produce points with a NaN altitude, which are
+     * either rejected by the database or silently written into the enriched DEM.
+     *
+     * @param connection A live JDBC connection
+     * @param tableName  Table holding the lines to insert into the DEM
+     * @throws SQLException             If the query fails
+     * @throws IllegalArgumentException If at least one line of the table has no Z coordinate
+     */
+    public static void checkLinesHaveZ(Connection connection, String tableName) throws SQLException {
+        TableLocation tableLocation = TableLocation.parse(tableName, DBUtils.getDBType(connection));
+        String sql = "SELECT COUNT(*) FROM " + tableLocation + " WHERE ST_CoordDim(THE_GEOM) < 3";
+        try (Statement st = connection.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+            if (rs.next()) {
+                int linesWithoutZ = rs.getInt(1);
+                if (linesWithoutZ > 0) {
+                    throw new IllegalArgumentException("Error : " + linesWithoutZ + " lines of the table "
+                            + tableName + " have no Z value. The DEM can only be enriched with 3D lines.");
+                }
             }
         }
     }

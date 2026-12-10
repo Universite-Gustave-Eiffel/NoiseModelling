@@ -32,6 +32,7 @@ And seven parameters:
 
 * Railway platform data file (railwayPlatformDataFile): URL of the railway platform data file in CNOSSOS format (json). By default, the file provided with NoiseModelling is used (Optional)
 
+The input railways must have a Z coordinate (3D geometries). A railway without Z stops the script with an explicit message.
 The railway platform geometry (section widths and platform heights) is read from the PLATFORM column of the input railways table and resolved against the railway platform data file. The number of tracks on the railway is read from the NTRACK column of the input railways table. In the schema below, orange points will be inserted into the DEM. d2, d3 and d4 (the section half-widths) are taken from the platform definition (d2_0, d3_0 and d4_0 respectively) and extended for multi-track lines by (NTRACK-1) times the track spacing. The railWidth column, when present in the railways table, overrides the total platform width (d4) and is not affected by the number of tracks; in that case d2 and d3 are recomputed relative to the provided width (d2 = d2_0 + railWidth - d4_0 and d3 = d3_0 + railWidth - d4_0). The inserted points are lowered below the top-of-rail elevation using the platform heights (h2 = rail height above the ballast, h1 = ballast shoulder height):
 
 * d2 = d2_0 (or d2_0 + railWidth - d4_0 when railWidth is present), points at the rail elevation
