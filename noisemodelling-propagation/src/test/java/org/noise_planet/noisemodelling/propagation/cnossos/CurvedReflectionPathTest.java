@@ -20,7 +20,12 @@ import org.noise_planet.noisemodelling.propagation.AttenuationOutput;
 import org.noise_planet.noisemodelling.propagation.AttenuationParameters;
 import org.noise_planet.noisemodelling.propagation.SceneWithAttenuation;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Favourable reflection on a low building behind the receiver. The source is 200 m from the receiver and the
@@ -30,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  */
 class CurvedReflectionPathTest {
 
-    private static int countReflectionPaths(double buildingHeight, boolean favourable) {
+    private static AttenuationComputeOutput run(double buildingHeight, boolean exportAttenuationMatrix) {
         ProfileBuilder profileBuilder = new ProfileBuilder();
         profileBuilder.addBuilding(new Coordinate[]{
                 new Coordinate(250, -50, buildingHeight),
@@ -48,20 +53,27 @@ class CurvedReflectionPathTest {
         scene.setComputeHorizontalDiffraction(false);
         scene.defaultCnossosParameters = new AttenuationParameters();
 
-        AttenuationComputeOutput propDataOut = new AttenuationComputeOutput(true, false, scene);
+        AttenuationComputeOutput propDataOut = new AttenuationComputeOutput(true, exportAttenuationMatrix, scene);
         PathFinder computeRays = new PathFinder(scene);
         computeRays.setThreadCount(1);
         computeRays.run(propDataOut);
+        return propDataOut;
+    }
 
-        int count = 0;
+    private static List<CnossosAttenuationOutput> reflectionPaths(AttenuationComputeOutput propDataOut, boolean favourable) {
+        List<CnossosAttenuationOutput> paths = new ArrayList<>();
         for (AttenuationOutput output : propDataOut.getAttenuationOutputs()) {
             CnossosAttenuationOutput cnossosOutput = (CnossosAttenuationOutput) output;
             if (cnossosOutput.getCutProfile().getProfileType() == CutProfile.PROFILE_TYPE.REFLECTION
                     && cnossosOutput.propagationPath.isFavourable() == favourable) {
-                count++;
+                paths.add(cnossosOutput);
             }
         }
-        return count;
+        return paths;
+    }
+
+    private static int countReflectionPaths(double buildingHeight, boolean favourable) {
+        return reflectionPaths(run(buildingHeight, false), favourable).size();
     }
 
     @Test
@@ -74,5 +86,25 @@ class CurvedReflectionPathTest {
     void favourableRayReflectsOnHighFacadeBehindReceiver() {
         assertEquals(1, countReflectionPaths(6.0, false));
         assertEquals(1, countReflectionPaths(6.0, true));
+    }
+
+    /**
+     * A favourable reflection that is still kept must remain a physically valid attenuation. This keeps the bounds
+     * check that the RegressionTestReflection profiles used to run on their second (favourable) path: this fix
+     * legitimately drops those spurious reflections, so the check is exercised here on the 6 m facade of
+     * {@link #favourableRayReflectsOnHighFacadeBehindReceiver}, which is kept.
+     */
+    @Test
+    void keptFavourableReflectionHasValidAttenuation() {
+        List<CnossosAttenuationOutput> favourable = reflectionPaths(run(6.0, true), true);
+        assertEquals(1, favourable.size(), "the 6 m facade keeps a favourable reflection");
+        CnossosAttenuationOutput reflection = favourable.get(0);
+        // aDif must stay within the expected gain bound of a favourable reflection (eq. 2.5.20)
+        assertTrue(Arrays.stream(reflection.aDif).allMatch(d -> d >= -18),
+                "aDif of a favourable reflection must stay >= -18 dB");
+        assertTrue(Arrays.stream(reflection.aGlobal).allMatch(d -> d < 0),
+                "aGlobal must remain a negative (attenuation) value");
+        assertTrue(Arrays.stream(reflection.aGlobalRaw).allMatch(d -> d < 0),
+                "aGlobalRaw must remain a negative (attenuation) value");
     }
 }
