@@ -8,107 +8,80 @@
  */
 package org.noise_planet.noisemodelling.jdbc.utils;
 
+import org.locationtech.jts.algorithm.ConvexHull;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Envelope;
+import org.locationtech.jts.geom.GeometryFactory;
 
 
 /**
- * This class collects coordinates and keeps the Z values of points nearest to each corner of the envelope.
- * It stores only the 4 best candidates found so far, avoiding a full list in memory (O(1) additional memory).
+ * This class collects coordinates and, for each corner of the final envelope, keeps the Z value of the
+ * point that is nearest to that corner.
+ *
+ * <p>Only the convex hull vertices of the collected points are retained. Each corner of the (expanded)
+ * envelope lies outside, or on, the point set, and the nearest point of a set to such an exterior query
+ * point is always a vertex of the convex hull. Restricting the nearest-point search to hull vertices is
+ * therefore exact. The hull is maintained incrementally: the convex hull of a set equals the convex hull
+ * of its current hull vertices plus any new point, and a point that is interior to the current hull can
+ * never become a hull vertex later (the hull only grows), so interior points can be safely dropped.
+ * Memory is therefore proportional to the number of hull vertices rather than the total number of points
  */
 public class CornerZCollector {
 
-    private final Envelope envelope = new Envelope();
-    // Stores the current best point (the one that provided the Z value) for each corner
-    private final Coordinate[] bestPoints = new Coordinate[4];
-    // Distance between each corner and its current best point, for the current corner positions
-    private final double[] minDistances = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE};
+    private static final GeometryFactory GEOMETRY_FACTORY = new GeometryFactory();
 
-    // Cached corner points
-    private final Coordinate[] corners = new Coordinate[] {
-            new Coordinate(), new Coordinate(), new Coordinate(), new Coordinate()
-    };
+    private final Envelope envelope = new Envelope();
+    // Current convex hull vertices, null until at least one point is added
+    private Coordinate[] hull;
 
     /**
      * Adds a coordinate to the collector.
      * @param c The coordinate to add.
      */
     public void addCoordinate(Coordinate c) {
-        if (envelope.isNull()) {
-            envelope.init(c);
-            updateCorners();
-            // Initialize best points with the first point
-            for (int i = 0; i < 4; i++) {
-                bestPoints[i] = c;
-                minDistances[i] = corners[i].distance(c);
-            }
-        } else if (!envelope.contains(c)) {
-            envelope.expandToInclude(c);
-            updateCorners();
-            // Corners have moved: recompute the distance of each stored best point to its new corner
-            reevaluateDistances();
-            updateBestPoint(c);
+        envelope.expandToInclude(c);
+        if (hull == null) {
+            hull = new Coordinate[] {c};
         } else {
-            // Envelope unchanged, only compare with current cached corners
-            updateBestPoint(c);
+            Coordinate[] combined = new Coordinate[hull.length + 1];
+            System.arraycopy(hull, 0, combined, 0, hull.length);
+            combined[hull.length] = c;
+            hull = new ConvexHull(combined, GEOMETRY_FACTORY).getConvexHull().getCoordinates();
         }
-    }
-
-    /**
-     * Recomputes the distance of each stored best point to its (possibly moved) corner, so that
-     * subsequently added points are compared fairly against the best point at the new corner position.
-     */
-    private void reevaluateDistances() {
-        for (int i = 0; i < 4; i++) {
-            minDistances[i] = corners[i].distance(bestPoints[i]);
-        }
-    }
-
-    /**
-     * Replaces the best point of a corner if the given coordinate is closer to that corner than the
-     * current best point.
-     * @param c The coordinate to evaluate.
-     */
-    private void updateBestPoint(Coordinate c) {
-        for (int i = 0; i < 4; i++) {
-            double dist = corners[i].distance(c);
-            if (dist < minDistances[i]) {
-                minDistances[i] = dist;
-                bestPoints[i] = c;
-            }
-        }
-    }
-
-    /**
-     * Updates the corner points based on the current envelope.
-     */
-    private void updateCorners() {
-        corners[0].setCoordinate(new Coordinate(envelope.getMinX(), envelope.getMinY()));
-        corners[1].setCoordinate(new Coordinate(envelope.getMaxX(), envelope.getMinY()));
-        corners[2].setCoordinate(new Coordinate(envelope.getMaxX(), envelope.getMaxY()));
-        corners[3].setCoordinate(new Coordinate(envelope.getMinX(), envelope.getMaxY()));
     }
 
     public void expandEnvelope(double distance) {
         envelope.expandBy(distance);
-        updateCorners();
-        if (bestPoints[0] != null) {
-            reevaluateDistances();
-        }
     }
 
     /**
-     * Returns the coordinates of the corners with the best Z values.
+     * Returns the coordinates of the corners with the Z values of the nearest collected point.
      * @return An array of coordinates representing the corners with the best Z values or null if no points have been added.
      */
     public Coordinate[] getCorners() {
-        if (bestPoints[0] == null) return null;
+        if (hull == null) return null;
 
-        return new Coordinate[] {
-                new Coordinate(corners[0].x, corners[0].y, bestPoints[0].getZ()),
-                new Coordinate(corners[1].x, corners[1].y, bestPoints[1].getZ()),
-                new Coordinate(corners[2].x, corners[2].y, bestPoints[2].getZ()),
-                new Coordinate(corners[3].x, corners[3].y, bestPoints[3].getZ())
+        Coordinate[] corners = new Coordinate[] {
+                new Coordinate(envelope.getMinX(), envelope.getMinY()),
+                new Coordinate(envelope.getMaxX(), envelope.getMinY()),
+                new Coordinate(envelope.getMaxX(), envelope.getMaxY()),
+                new Coordinate(envelope.getMinX(), envelope.getMaxY())
         };
+
+        Coordinate[] result = new Coordinate[4];
+        for (int i = 0; i < 4; i++) {
+            Coordinate bestPoint = hull[0];
+            double bestDist = corners[i].distance(bestPoint);
+            for (int j = 1; j < hull.length; j++) {
+                Coordinate c = hull[j];
+                double dist = corners[i].distance(c);
+                if (dist < bestDist) {
+                    bestDist = dist;
+                    bestPoint = c;
+                }
+            }
+            result[i] = new Coordinate(corners[i].x, corners[i].y, bestPoint.getZ());
+        }
+        return result;
     }
 }
