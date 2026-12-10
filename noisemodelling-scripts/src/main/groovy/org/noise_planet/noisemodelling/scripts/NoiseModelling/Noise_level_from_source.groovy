@@ -189,7 +189,7 @@ inputs = [
         confMaxSrcDist          : [
                 name       : 'Maximum source-receiver distance',
                 title      : 'Maximum source-receiver distance',
-                description: 'Maximum distance between source and receiver (FLOAT, in meters). </br> </br>' +
+                description: 'Maximum distance between source and receiver (FLOAT, in meters). For roads and other line sources, a whole section of the line is kept or ignored depending on the distance to its centre, so long segments near this limit can noticeably change the levels. </br> </br>' +
                              '<img src="wps_images/acoustics_parameters_confMaxSrcDist.png" alt="Noise level from source" width="95%" align="center">',
                 default    : 150,
                 type: Double.class
