@@ -1,5 +1,5 @@
 .. DO NOT UPDATE THIS FILE!!
-.. This document has been automatically generated with noisemodelling-scripts/src/main/java/org/noise_planet/noisemodelling/webserver/script/GenerateFunctionsDocs.java
+.. This document has been automatically generated with noisemodelling-scripts/src/main/java/org/noise_planet/noisemodelling/autodoc/GenerateFunctionsDocs.java
 
 Railway Emission from Traffic
 =============================
@@ -24,7 +24,7 @@ Mandatory inputs
    
    * IDSECTION* : A section identifier (PRIMARY KEY) (INTEGER)
    
-   * NTRACK* : Number of tracks (INTEGER)
+   * NTRACK : Number of tracks (INTEGER). Optional: when the column is absent, two tracks are assumed. If present, it must be a positive integer; NULL is rejected.
    
    * TRACKSPD* : Maximum speed on the section (in km/h) (DOUBLE)
    
@@ -38,7 +38,11 @@ Mandatory inputs
    
    * BRIDGE : Bridge transfer function identifier, e.g. "EU3", empty for none (VARCHAR)
    
-   * TRACKSPD : Commercial speed on the section (in km/h) (DOUBLE)
+   * COMSPD : Commercial speed on the section (in km/h) (DOUBLE)
+   
+   * PLATFORM : Railway platform identifier, listed in the RailwayPlatforms.json file, e.g. "DEFAULT", "SNCF" or "SNCF_LGV" (VARCHAR, optional). If absent or empty, the DEFAULT platform is used. This input only affects emission and propagation calculations; it does not modify the site topography or its land cover. To update those, use the Enrich Landcover with railways and Enrich DEM with railways blocks
+   
+   * GS : Ground factor between the rails from 0 (hard) to 1 (soft) (DOUBLE, optional). Overrides the platform g3 value. If absent or null, the selected platform g3 is used (1 for DEFAULT)
    
    * ISTUNNEL : Indicates whether the section is a tunnel or not (0 = no / 1 = yes) (BOOLEAN)
 
@@ -50,7 +54,7 @@ Mandatory inputs
    
    * IDTRAFFIC* : A traffic identifier (PRIMARY KEY) (INTEGER)
    
-   * IDSECTION* : A section identifier, refering to RAIL_SECTIONS table (INTEGER)
+   * IDSECTION* : A section identifier, referring to RAIL_SECTIONS table (INTEGER)
    
    * TRAINTYPE* : Type of vehicle, listed in the Rail_Train_SNCF_2021 file (mainly for french SNCF) (STRING)
    
@@ -62,6 +66,13 @@ Mandatory inputs
 
 Optional inputs
 ~~~~~~~~~~~~~~~
+
+``octaveOutput`` — *Output table in octaves*
+   Generate the output table with emissions per octave band, not per third octave band.
+
+   Type: ``Boolean``
+
+   Default: ``false``
 
 ``railwayEmissionDataFile`` — *Railway emission data file*
    URL of the railway emission data file in CNOSSOS format (json). By default, the file provided with NoiseModelling is used.

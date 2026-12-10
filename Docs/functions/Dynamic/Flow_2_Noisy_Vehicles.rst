@@ -1,5 +1,5 @@
 .. DO NOT UPDATE THIS FILE!!
-.. This document has been automatically generated with noisemodelling-scripts/src/main/java/org/noise_planet/noisemodelling/webserver/script/GenerateFunctionsDocs.java
+.. This document has been automatically generated with noisemodelling-scripts/src/main/java/org/noise_planet/noisemodelling/autodoc/GenerateFunctionsDocs.java
 
 Flow 2 Noisy Vehicles
 =====================
@@ -38,6 +38,13 @@ Mandatory inputs
 Optional inputs
 ~~~~~~~~~~~~~~~
 
+``confTemperature`` — *Air temperature*
+   🌡 Air temperature (°C)
+
+   Type: ``Double``
+
+   Default: ``20``
+
 ``duration`` — *duration in sec.*
    Number of seconds to compute (INTEGER).
 
@@ -55,7 +62,7 @@ Optional inputs
 ``timestep``
    Number of iterations. Timestep in sec.
 
-   Type: ``Integer``
+   Type: ``Double``
 
    Default: ``1``
 

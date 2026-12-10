@@ -1,5 +1,5 @@
 .. DO NOT UPDATE THIS FILE!!
-.. This document has been automatically generated with noisemodelling-scripts/src/main/java/org/noise_planet/noisemodelling/webserver/script/GenerateFunctionsDocs.java
+.. This document has been automatically generated with noisemodelling-scripts/src/main/java/org/noise_planet/noisemodelling/autodoc/GenerateFunctionsDocs.java
 
 Atmospheric Template
 ====================
@@ -33,7 +33,7 @@ Optional inputs
 
    Type: ``String``
 
-   Default: ````
+   Default: (empty string)
 
 ``confHumidity`` — *Relative humidity*
    🌧 Humidity for noise propagation (%) [0,100]

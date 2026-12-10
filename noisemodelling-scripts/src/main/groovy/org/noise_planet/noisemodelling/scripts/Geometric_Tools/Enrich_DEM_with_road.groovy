@@ -26,6 +26,7 @@ import org.h2gis.api.ProgressVisitor
 import org.h2gis.utilities.GeometryTableUtilities
 import org.h2gis.utilities.JDBCUtilities
 import org.h2gis.utilities.TableLocation
+import org.noise_planet.noisemodelling.jdbc.utils.DataBaseUtilities
 import org.noise_planet.noisemodelling.pathfinder.utils.profiler.RootProgressVisitor
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
@@ -47,7 +48,8 @@ description = '&#10145;&#65039; Insert altimetric points coming from roads into 
                 '<li>Road platform height (hRoad): Roads platform height (Optional). Default value = 0.0m</li>' +
                 '<li>Input SRID (inputSRID): SRID of the input tables (Optional)</li>' +
                 '<li>Output suffix (outputSuffix): Suffix applied at the end of the resulting table name (Optional). If not specified, "ENRICHED" is applied</li>' +
-              '</ul>'
+              '</ul>' +
+              'The input roads must have a Z coordinate (3D geometries). A road without Z stops the script with an explicit message.'
 
 
 inputs = [
@@ -101,43 +103,6 @@ outputs = [
                 type       : String.class
         ]
 ]
-
-@CompileStatic
-static def parseScript(String sqlInstructions, Sql sql, ProgressVisitor progressVisitor, Logger logger) {
-    Reader reader = null
-    ByteArrayInputStream s = new ByteArrayInputStream(sqlInstructions.getBytes())
-    InputStream is = s
-    List<String> statementList = new LinkedList<>()
-    try {
-        reader  = new InputStreamReader(is)
-        ScriptReader scriptReader = new ScriptReader(reader)
-        scriptReader.setSkipRemarks(false)
-        String statement = scriptReader.readStatement()
-        while (statement != null && !statement.trim().isEmpty()) {
-            statementList.add(statement)
-            statement = scriptReader.readStatement()
-        }
-    } finally {
-        reader.close()
-    }
-    int idStatement = 0
-    final int nbStatements = statementList.size()
-    ProgressVisitor evalProgress = progressVisitor.subProcess(nbStatements)
-    for(String statement : statementList) {
-        for(String subStatement : statement.split("\n")) {
-            if(subStatement.trim().startsWith("--")){
-                logger.info(String.format(Locale.ROOT, "%d/%d %s", idStatement + 1, nbStatements, subStatement.replace("--", "")))            
-            }
-        } 
-        idStatement++
-        sql.execute(statement)
-        evalProgress.endStep()
-        if(evalProgress.isCanceled()) {
-            throw new SQLException("Canceled by user")
-        }
-    }
-}
-
 
 def exec(Connection connection, input) {
 
@@ -193,15 +158,16 @@ def exec(Connection connection, input) {
     logger.info('Start enrich the DEM')
 
     def sql = new Sql(connection)
+    DataBaseUtilities.checkLinesHaveZ(connection, inputRoad)
 
     def import_roads = """
     ------------
-    -- Import roads
+    -- Import roads (only 3D roads, whatever their altitude)
     -- Road width is precalculated into WIDTH column. When largeur < 3, then 3m
 
     DROP TABLE IF EXISTS dem_roads;
-    CREATE TABLE dem_roads AS SELECT THE_GEOM, 'ROAD' as SOURCE, (CASE WHEN $roadWidth IS NOT NULL AND $roadWidth>3 THEN $roadWidth/2 ELSE 1.5 END) as WIDTH 
-        FROM $inputRoad WHERE st_zmin(THE_GEOM) > 0;
+    CREATE TABLE dem_roads AS SELECT THE_GEOM, 'ROAD' as SOURCE, (CASE WHEN $roadWidth IS NOT NULL AND $roadWidth>3 THEN $roadWidth/2.0 ELSE 1.5 END) as WIDTH 
+        FROM $inputRoad WHERE ST_CoordDim(THE_GEOM) = 3;
     CREATE SPATIAL INDEX ON dem_roads(THE_GEOM);
     ALTER TABLE dem_roads ADD PK_LINE INT AUTO_INCREMENT NOT NULL;
     ALTER TABLE dem_roads add primary key(PK_LINE);
@@ -215,9 +181,9 @@ def exec(Connection connection, input) {
 
     DROP TABLE DEM_WITHOUT_PTLINE IF EXISTS;
     CREATE TABLE DEM_WITHOUT_PTLINE(THE_GEOM geometry(POINTZ, $srid), source varchar) AS SELECT st_setsrid(THE_GEOM, $srid), 'DEM' FROM $inputDEM;
-    -- Remove DEM points that are less than $roadWidth far FROM roads
+    -- Remove DEM points that are less than the road half-width + 5 m far FROM roads
     DELETE FROM DEM_WITHOUT_PTLINE WHERE EXISTS (SELECT 1 FROM dem_roads b 
-        WHERE ST_EXPAND(DEM_WITHOUT_PTLINE.THE_GEOM, 20) && b.THE_GEOM 
+        WHERE ST_EXPAND(DEM_WITHOUT_PTLINE.THE_GEOM, (SELECT COALESCE(MAX(WIDTH), 0) + 5 FROM dem_roads)) && b.THE_GEOM 
         AND ST_DISTANCE(DEM_WITHOUT_PTLINE.THE_GEOM, b.THE_GEOM)< b.WIDTH+5 LIMIT 1) ;
     
     -- Create buffer points from roads and copy the elevation from the roads to the point
@@ -256,7 +222,7 @@ def exec(Connection connection, input) {
 
     def binding = ["inputDEM": inputDEM, "inputRoad": inputRoad, "roadWidth": roadWidth, "outputSuffix": outputSuffix, "srid": srid, "hRoad": hRoad]
     def template = engine.createTemplate(stringBuilder.toString()).make(binding)
-    parseScript(template.toString(), sql, progress, logger)
+    DataBaseUtilities.parseScript(template.toString(), connection, progress, logger)
 
     return "DEM successfully enriched in the table " + enrichedDEM
 }

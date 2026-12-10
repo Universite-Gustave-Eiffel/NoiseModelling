@@ -115,7 +115,6 @@
                                             <directory>${project.build.directory}</directory>
                                             <includes>
                                                 <include>${project.build.finalName}.jar</include>
-                                                <include>help/**</include>
                                             </includes>
                                         </resource>
                                     </resources>
@@ -136,6 +135,22 @@
                                             <includes>
                                                 <include>**</include>
                                             </includes>
+                                        </resource>
+                                    </resources>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>copy-tutorial-resources</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>copy-resources</goal>
+                                </goals>
+                                <configuration>
+                                    <outputDirectory>${project.build.directory}/macos-stage/resources</outputDirectory>
+                                    <resources>
+                                        <!-- The tutorial data (same content as resources/ in the zip archive) -->
+                                        <resource>
+                                            <directory>${project.basedir}/src/test/resources/org/noise_planet/noisemodelling/scripts</directory>
                                         </resource>
                                     </resources>
                                 </configuration>
@@ -382,11 +397,11 @@
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
-                <version>3.5.1</version>
                 <executions>
                     <execution>
                         <id>generate-functions-docs</id>
-                        <phase>package</phase>
+                        <!-- prepare-package: documentation must exist before the macOS/zip packaging copies it -->
+                        <phase>prepare-package</phase>
                         <goals>
                             <goal>exec</goal>
                         </goals>
@@ -403,7 +418,8 @@
                     </execution>
                     <execution>
                         <id>generate-cnossos-report</id>
-                        <phase>package</phase>
+                        <!-- prepare-package: documentation must exist before the macOS/zip packaging copies it -->
+                        <phase>prepare-package</phase>
                         <goals>
                             <goal>exec</goal>
                         </goals>
@@ -419,7 +435,8 @@
                     </execution>
                     <execution>
                         <id>generate-documentation</id>
-                        <phase>package</phase>
+                        <!-- prepare-package: documentation must exist before the macOS/zip packaging copies it -->
+                        <phase>prepare-package</phase>
                         <goals>
                             <goal>exec</goal>
                         </goals>
@@ -439,7 +456,6 @@
             <plugin>
                 <groupId>org.codehaus.gmavenplus</groupId>
                 <artifactId>gmavenplus-plugin</artifactId>
-                <version>4.2.1</version>
                 <executions>
                     <execution>
                         <goals>
@@ -473,7 +489,6 @@
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>appassembler-maven-plugin</artifactId>
-                <version>2.1.0</version>
                 <executions>
                     <execution>
                         <id>assemble</id>
@@ -505,7 +520,6 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-assembly-plugin</artifactId>
-                <version>3.3.0</version>
                 <executions>
                     <execution>
                         <id>create-distribution</id>
@@ -516,6 +530,8 @@
                         <configuration>
                             <finalName>NoiseModelling_${project.parent.version}</finalName>
                             <appendAssemblyId>false</appendAssemblyId>
+                            <!-- Prevents the ZIP from being attached for deploy/install to maven central (too heavy) -->
+                            <attach>false</attach>
                             <descriptors>
                                 <descriptor>src/assembly/distribution.xml</descriptor>
                             </descriptors>
@@ -526,7 +542,6 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>
-                <version>3.2.0</version>
                 <configuration>
                     <archive>
                         <!-- This points the JAR plugin to the file generated by the bundle plugin -->
@@ -537,7 +552,6 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-source-plugin</artifactId>
-                <version>3.0.1</version>
                 <executions>
                     <execution>
                         <id>attach-sources</id>
@@ -555,7 +569,6 @@
             <plugin>
                 <groupId>org.apache.felix</groupId>
                 <artifactId>maven-bundle-plugin</artifactId>
-                <version>5.1.1</version>
                 <extensions>true</extensions>
                 <executions>
                     <execution>
@@ -575,12 +588,11 @@
                     <instructions>
                         <Public-Package>org.noise_planet.noisemodelling.*</Public-Package>
                         <Bundle-Vendor>UMRAE team (Eiffel University), DECIDE team (Lab-STICC) </Bundle-Vendor>
-                        <Import-Package>org.slf4j;version="[1.6.0,2)",!org.h2.*,*</Import-Package>
+                        <Import-Package>org.slf4j;version="[2.0.13,3)",*</Import-Package>
                         <Implementation-Build>${buildNumber}</Implementation-Build>
                     </instructions>
                 </configuration>
             </plugin>
         </plugins>
     </build>
-
 </project>

@@ -1,5 +1,5 @@
 .. DO NOT UPDATE THIS FILE!!
-.. This document has been automatically generated with noisemodelling-scripts/src/main/java/org/noise_planet/noisemodelling/webserver/script/GenerateFunctionsDocs.java
+.. This document has been automatically generated with noisemodelling-scripts/src/main/java/org/noise_planet/noisemodelling/autodoc/GenerateFunctionsDocs.java
 
 Enrich DEM with road
 ====================
@@ -25,6 +25,8 @@ And four parameters:
 * Input SRID (inputSRID): SRID of the input tables (Optional)
 
 * Output suffix (outputSuffix): Suffix applied at the end of the resulting table name (Optional). If not specified, "ENRICHED" is applied
+
+The input roads must have a Z coordinate (3D geometries). A road without Z stops the script with an explicit message.
 
 Arguments
 ---------

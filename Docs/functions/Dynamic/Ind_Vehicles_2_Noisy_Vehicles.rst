@@ -1,5 +1,5 @@
 .. DO NOT UPDATE THIS FILE!!
-.. This document has been automatically generated with noisemodelling-scripts/src/main/java/org/noise_planet/noisemodelling/webserver/script/GenerateFunctionsDocs.java
+.. This document has been automatically generated with noisemodelling-scripts/src/main/java/org/noise_planet/noisemodelling/autodoc/GenerateFunctionsDocs.java
 
 Ind Vehicles 2 Noisy Vehicles
 =============================
@@ -34,6 +34,13 @@ Mandatory inputs
 
 Optional inputs
 ~~~~~~~~~~~~~~~
+
+``confTemperature`` — *Air temperature*
+   🌡 Air temperature (°C)
+
+   Type: ``Double``
+
+   Default: ``20``
 
 ``distance2snap`` — *Maximum distance to snap on the network point sources*
    Maximum distance to snap on the network point sources

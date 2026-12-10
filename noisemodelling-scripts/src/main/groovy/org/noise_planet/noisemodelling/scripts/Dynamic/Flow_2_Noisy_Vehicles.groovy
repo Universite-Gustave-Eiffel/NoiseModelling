@@ -32,6 +32,7 @@ import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import java.security.InvalidParameterException
 import java.sql.Connection
+import java.sql.PreparedStatement
 import java.sql.ResultSet
 import java.sql.SQLException
 import java.util.stream.Collectors
@@ -73,7 +74,7 @@ inputs = [
                     title : "timestep",
                     description : "Number of iterations. Timestep in sec.",
                     default : 1,
-                    type: Integer.class],
+                    type: Double.class],
 
         gridStep : [name : 'gridStep',
                     title : "gridStep",
@@ -85,6 +86,13 @@ inputs = [
                    description: 'Number of seconds to compute (INTEGER).',
                    default    : 60,
                    type       : Integer.class],
+        confTemperature         : [
+                name       : 'Temperature',
+                title      : 'Air temperature',
+                description: '&#127777; Air temperature (°C)',
+                default    : 20,
+                type       : Double.class
+        ]
 ]
 
 outputs = [
@@ -120,7 +128,7 @@ def exec(Connection connection, input) {
 
     int duration = input.getOrDefault("duration", 60) as Integer
 
-    int timestep = input.getOrDefault("timestep", 1) as Integer
+    double timestep = input.getOrDefault("timestep", 1) as Double
 
     int gridStep = input.getOrDefault("gridStep", 10) as Integer
 
@@ -130,6 +138,7 @@ def exec(Connection connection, input) {
     if (input['method']) {
         method = input['method'] as String
     }
+    double temperature = input.getOrDefault("confTemperature",20.0) as Double
 
     String sources_table_name = input['tableRoads']
     // do it case-insensitive
@@ -160,6 +169,7 @@ def exec(Connection connection, input) {
                 "ALTER TABLE VEHICLES_PROBA ALTER COLUMN HGV_DENS_D double;" )
 
         IndividualVehicleEmissionProcessData probabilisticProcessData = new IndividualVehicleEmissionProcessData()
+        probabilisticProcessData.setTemperature(temperature)
         probabilisticProcessData.setDynamicEmissionTable("VEHICLES_PROBA", sql)
 
 
@@ -184,7 +194,7 @@ def exec(Connection connection, input) {
             }
             sql.withBatch(100, qry) { ps ->
                 for (Map.Entry<Integer, double[]> s : sourceLev.entrySet()) {
-                    int time = it*timestep
+                    double time = it*timestep
                     ps.addBatch(time as String, s.key as Integer,
                             s.value[0] as Double, s.value[1] as Double, s.value[2] as Double,
                             s.value[3] as Double, s.value[4] as Double, s.value[5] as Double,
@@ -200,16 +210,26 @@ def exec(Connection connection, input) {
 
         String insert = "INSERT INTO SOURCES_EMISSION VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
 
+        // the source points of each road are fetched by ROAD_ID below
+        sql.execute("CREATE INDEX ON SOURCES_GEOM(ROAD_ID)")
+
         int roadCount = JDBCUtilities.getRowCount(connection, sources_table_name)
 
-        sql.query("SELECT * FROM    "+sources_table_name+"   ;    ", { ResultSet result ->
+        // group the inserts in batches instead of one INSERT statement per emitting point,
+        // keeping autocommit on: on H2 one large transaction is slower than autocommit batches
+        PreparedStatement batchInsert = connection.prepareStatement(insert)
+        int pendingInserts = 0
+
+        sql.query("SELECT * FROM    " + sources_table_name + "   ;    ", { ResultSet result ->
 
             SpatialResultSet rs = result.unwrap(SpatialResultSet.class)
-            int k=1
+            int k = 1
 
             while (rs.next()) {
                 Road road = new Road()
-                logger.info(k + "/" + roadCount + "    % " + 100*k/roadCount)
+                if (k % 100 == 0 || k == roadCount) {
+                    logger.info(k + "/" + roadCount + "    % " + 100 * k / roadCount)
+                }
                 k++
 
                 road.setRoad(
@@ -221,6 +241,7 @@ def exec(Connection connection, input) {
                         rs.getInt('HGV_D'),
                         rs.getDouble('HGV_SPD_D')
                 )
+                road.setTemperature(temperature)
 
                 sql.query("SELECT * FROM SOURCES_GEOM WHERE ROAD_ID = " + road.id, { ResultSet result2 ->
                     SpatialResultSet rs2 = result2.unwrap(SpatialResultSet.class)
@@ -233,29 +254,31 @@ def exec(Connection connection, input) {
                 })
 
 
-                for (int time = 0; time < duration; time += timestep) {
+                for (double time = 0; time < duration; time += timestep) {
                     road.move(time, duration)
 
                     for (SourcePoint source in road.source_points) {
                         if (source.levels[0]> 0.0){
-                            sql.execute(insert, [
-                                    time,
-                                    source.id,
-                                    source.levels[0],
-                                    source.levels[1],
-                                    source.levels[2],
-                                    source.levels[3],
-                                    source.levels[4],
-                                    source.levels[5],
-                                    source.levels[6],
-                                    source.levels[7]
-                            ])
+                            batchInsert.setDouble(1, time)
+                            batchInsert.setLong(2, source.id)
+                            for (int freq = 0; freq < 8; freq++) {
+                                batchInsert.setDouble(3 + freq, source.levels[freq])
+                            }
+                            batchInsert.addBatch()
+                            if (++pendingInserts >= 500) {
+                                batchInsert.executeBatch()
+                                pendingInserts = 0
+                            }
                         }
                     }
 
                 }
             }
         })
+        if (pendingInserts > 0) {
+            batchInsert.executeBatch()
+        }
+        batchInsert.close()
     }
     // IDSOURCE must be the leading column: both the per-cell emission fetch and the
     // Noise_From_Attenuation_Matrix join look rows up by IDSOURCE (H2 nested-loop joins
@@ -356,6 +379,12 @@ class Road {
         }
         for (Vehicle vehicle: vehicles) {
             vehicle.lw_correction = 2 //lw_corr_generators.get(vehicle.vehicle_type).generate()
+        }
+    }
+
+    void setTemperature(double temperature) {
+        for (Vehicle vehicle : vehicles) {
+            vehicle.temperature = temperature
         }
     }
 
@@ -485,6 +514,7 @@ class Vehicle {
     boolean backward = false
 
     double lw_correction = 0.0
+    double temperature = 20
 
     static int getNextId() {
         last_id++
@@ -551,7 +581,8 @@ class Vehicle {
 
             RoadVehicleCnossosvarParameters rsParametersDynamic = new RoadVehicleCnossosvarParameters(
                     speed * 3.6, 0, vehicle_type, 0,  true, 1, id      )
-            rsParametersDynamic.setRoadSurface("DEF")
+            rsParametersDynamic.setRoadSurface("REF")
+            rsParametersDynamic.setTemperature(temperature)
             rsParametersDynamic.setFrequency(freqs[i])
             // remove lw_correction
             result[i] = RoadVehicleCnossosvar.evaluate(rsParametersDynamic) + lw_correction;
@@ -720,84 +751,67 @@ class DisplacedNegativeExponentialDistribution extends HeadwayDistribution {
  */
 class IndividualVehicleEmissionProcessData {
 
+    double temperature = 20
+
     Map<Integer, Double> SPEED_LV = new HashMap<>()
     Map<Integer, Double> SPEED_HV = new HashMap<>()
     Map<Integer, Double> LV = new HashMap<>()
     Map<Integer, Double> HV = new HashMap<>()
+    // The spectra only depend on the source speeds, so the possible outputs of
+    // getCarsLevel are computed once per source instead of once per source and time step
+    Map<Integer, double[]> LEVEL_LV_ONLY = new HashMap<>()
+    Map<Integer, double[]> LEVEL_HV_ONLY = new HashMap<>()
+    Map<Integer, double[]> LEVEL_LV_AND_HV = new HashMap<>()
+    final double[] LEVEL_NO_VEHICLE = new double[8]
     int nCars = 0
 
     double[] getCarsLevel(int idSource) throws SQLException {
-        double[] res_d = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-        double[] res_LV = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-        double[] res_HV = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        boolean lvPresent = Math.random() < LV.get(idSource)
+        boolean hvPresent = Math.random() < HV.get(idSource)
+        if (lvPresent && hvPresent) {
+            return LEVEL_LV_AND_HV.get(idSource)
+        } else if (lvPresent) {
+            return LEVEL_LV_ONLY.get(idSource)
+        } else if (hvPresent) {
+            return LEVEL_HV_ONLY.get(idSource)
+        }
+        return LEVEL_NO_VEHICLE
+    }
+
+    double[] vehicleSpectrum(double speed, String veh_type) {
         def list = [63, 125, 250, 500, 1000, 2000, 4000, 8000]
-
-
-        def random = Math.random()
-        if (random < LV.get(idSource)) {
-            int kk = 0
-            for (f in list) {
-
-                double speed = SPEED_LV.get(idSource)
-                int acc = 0
-                int FreqParam = f
-                double Temperature = 20
-                String RoadSurface = "DEF"
-                boolean Stud = false
-                double Junc_dist = 200
-                int Junc_type = 1
-                String veh_type = "1"
-                int acc_type = 1
-                double LwStd = 1
-                int VehId = 10
-
-                RoadVehicleCnossosvarParameters rsParameters = new RoadVehicleCnossosvarParameters(speed, acc, veh_type, acc_type, Stud, LwStd, VehId)
-                rsParameters.setRoadSurface(RoadSurface)
-                rsParameters.setSlopePercentage(0)
-                rsParameters.setFrequency(FreqParam)
-
-                res_LV[kk] = RoadVehicleCnossosvar.evaluate(rsParameters)
-                kk++
-            }
-
-        }
-        random = Math.random()
-        if (random < HV.get(idSource)) {
-            int kk = 0
-            for (f in list) {
-                double speed = SPEED_HV.get(idSource)
-                double acc = 0
-                int FreqParam = f
-                double Temperature = 20
-                String RoadSurface = "DEF"
-                boolean Stud = false
-                double Junc_dist = 200
-                int Junc_type = 1
-                String veh_type = "3"
-                int acc_type = 1
-                double LwStd = 1
-                int VehId = 10
-
-                RoadVehicleCnossosvarParameters rsParameters = new RoadVehicleCnossosvarParameters(speed, acc, veh_type, acc_type, Stud, LwStd, VehId)
-                rsParameters.setSlopePercentage(0)
-                rsParameters.setRoadSurface(RoadSurface)
-                rsParameters.setFrequency(FreqParam)
-                res_HV[kk] = RoadVehicleCnossosvar.evaluate(rsParameters)
-                kk++
-            }
-        }
+        double[] result = new double[list.size()]
         int kk = 0
         for (f in list) {
+            int acc = 0
+            String RoadSurface = "REF"
+            boolean Stud = false
+            int acc_type = 1
+            double LwStd = 1
+            int VehId = 10
+
+            RoadVehicleCnossosvarParameters rsParameters = new RoadVehicleCnossosvarParameters(speed, acc, veh_type, acc_type, Stud, LwStd, VehId)
+            rsParameters.setTemperature(temperature)
+            rsParameters.setRoadSurface(RoadSurface)
+            rsParameters.setSlopePercentage(0)
+            rsParameters.setFrequency(f)
+
+            result[kk] = RoadVehicleCnossosvar.evaluate(rsParameters)
+            kk++
+        }
+        return result
+    }
+
+    static double[] combineSpectrums(double[] res_LV, double[] res_HV) {
+        double[] res_d = new double[res_LV.length]
+        for (int kk = 0; kk < res_d.length; kk++) {
             res_d[kk] = 10 * Math.log10(
                     (1.0 / 2.0) *
                             (Math.pow(10, (10 * Math.log10(Math.pow(10, res_LV[kk] / 10))) / 10)
                                     + Math.pow(10, (10 * Math.log10(Math.pow(10, res_HV[kk] / 10))) / 10)
                             )
             )
-            kk++
         }
-
-
         return res_d
     }
 
@@ -805,6 +819,10 @@ class IndividualVehicleEmissionProcessData {
         nCars = SPEED_LV.size()
         return nCars
     }
+    void setTemperature(double temperature) {
+        this.temperature = temperature
+    }
+
     void setDynamicEmissionTable(String tablename, Sql sql) {
         //////////////////////
         // Import file text
@@ -817,6 +835,14 @@ class IndividualVehicleEmissionProcessData {
             LV.put(pk, (double) row[2])
             SPEED_HV.put(pk, (double) row[3])
             HV.put(pk, (double) row[4])
+        }
+        double[] noVehicle = new double[8]
+        for (Integer pk : SPEED_LV.keySet()) {
+            double[] lv = vehicleSpectrum(SPEED_LV.get(pk), "1")
+            double[] hv = vehicleSpectrum(SPEED_HV.get(pk), "3")
+            LEVEL_LV_ONLY.put(pk, combineSpectrums(lv, noVehicle))
+            LEVEL_HV_ONLY.put(pk, combineSpectrums(noVehicle, hv))
+            LEVEL_LV_AND_HV.put(pk, combineSpectrums(lv, hv))
         }
     }
 }

@@ -1,5 +1,5 @@
 .. DO NOT UPDATE THIS FILE!!
-.. This document has been automatically generated with noisemodelling-scripts/src/main/java/org/noise_planet/noisemodelling/webserver/script/GenerateFunctionsDocs.java
+.. This document has been automatically generated with noisemodelling-scripts/src/main/java/org/noise_planet/noisemodelling/autodoc/GenerateFunctionsDocs.java
 
 Traffic From Events
 ===================
@@ -37,7 +37,7 @@ Optional inputs
 
    Type: ``Integer``
 
-``exportTraffic`` — *Export additionnal traffic data ?*
+``exportTraffic`` — *Export additional traffic data ?*
    Define if you want to output average speed and flow per vehicle category in an additional table
 
    Type: ``Boolean``
@@ -57,7 +57,7 @@ Optional inputs
 ``outTableName`` — *Output table name*
    Name of the table you want to create.
    A table with this name will be created plus another with a "_LW" suffix
-   For exemple if set to "MATSIM_ROADS (default value)":
+   For example if set to "MATSIM_ROADS (default value)":
    
    - the table MATSIM_ROADS, with the link ID and the geometry field
    
@@ -97,7 +97,7 @@ Optional inputs
 ``timeBinSize`` — *The size of time bins in seconds.*
    This parameter dictates the time resolution of the resulting data
    The time information stored will be the starting time of the time bins
-   For exemple with a timeBinSize of 3600, the data will be analysed using the following timeBins:
+   For example with a timeBinSize of 3600, the data will be analysed using the following timeBins:
    0, 3600, 7200, ..., 79200, 82800
 
    Type: ``Integer``
