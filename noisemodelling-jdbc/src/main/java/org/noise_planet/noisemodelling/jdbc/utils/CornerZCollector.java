@@ -11,18 +11,18 @@ package org.noise_planet.noisemodelling.jdbc.utils;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Envelope;
 
-import java.util.ArrayList;
-import java.util.List;
-
 
 /**
- * This class collects coordinates and gives each corner of their envelope the Z value of the nearest point.
+ * This class collects coordinates and keeps the Z values of points nearest to each corner of the envelope.
+ * It stores only the 4 best candidates found so far, avoiding a full list in memory (O(1) additional memory).
  */
 public class CornerZCollector {
 
     private final Envelope envelope = new Envelope();
-    // Collected points, the nearest one to each final corner is searched in getCorners
-    private final List<Coordinate> points = new ArrayList<>();
+    // Stores the current best point (the one that provided the Z value) for each corner
+    private final Coordinate[] bestPoints = new Coordinate[4];
+    // Distance between each corner and its current best point, for the current corner positions
+    private final double[] minDistances = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE};
 
     // Cached corner points
     private final Coordinate[] corners = new Coordinate[] {
@@ -34,8 +34,49 @@ public class CornerZCollector {
      * @param c The coordinate to add.
      */
     public void addCoordinate(Coordinate c) {
-        envelope.expandToInclude(c);
-        points.add(c);
+        if (envelope.isNull()) {
+            envelope.init(c);
+            updateCorners();
+            // Initialize best points with the first point
+            for (int i = 0; i < 4; i++) {
+                bestPoints[i] = c;
+                minDistances[i] = corners[i].distance(c);
+            }
+        } else if (!envelope.contains(c)) {
+            envelope.expandToInclude(c);
+            updateCorners();
+            // Corners have moved: recompute the distance of each stored best point to its new corner
+            reevaluateDistances();
+            updateBestPoint(c);
+        } else {
+            // Envelope unchanged, only compare with current cached corners
+            updateBestPoint(c);
+        }
+    }
+
+    /**
+     * Recomputes the distance of each stored best point to its (possibly moved) corner, so that
+     * subsequently added points are compared fairly against the best point at the new corner position.
+     */
+    private void reevaluateDistances() {
+        for (int i = 0; i < 4; i++) {
+            minDistances[i] = corners[i].distance(bestPoints[i]);
+        }
+    }
+
+    /**
+     * Replaces the best point of a corner if the given coordinate is closer to that corner than the
+     * current best point.
+     * @param c The coordinate to evaluate.
+     */
+    private void updateBestPoint(Coordinate c) {
+        for (int i = 0; i < 4; i++) {
+            double dist = corners[i].distance(c);
+            if (dist < minDistances[i]) {
+                minDistances[i] = dist;
+                bestPoints[i] = c;
+            }
+        }
     }
 
     /**
@@ -51,6 +92,9 @@ public class CornerZCollector {
     public void expandEnvelope(double distance) {
         envelope.expandBy(distance);
         updateCorners();
+        if (bestPoints[0] != null) {
+            reevaluateDistances();
+        }
     }
 
     /**
@@ -58,19 +102,7 @@ public class CornerZCollector {
      * @return An array of coordinates representing the corners with the best Z values or null if no points have been added.
      */
     public Coordinate[] getCorners() {
-        if (points.isEmpty()) return null;
-        updateCorners();
-        Coordinate[] bestPoints = new Coordinate[4];
-        double[] minDistances = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE};
-        for (Coordinate c : points) {
-            for (int i = 0; i < 4; i++) {
-                double dist = corners[i].distance(c);
-                if (dist < minDistances[i]) {
-                    minDistances[i] = dist;
-                    bestPoints[i] = c;
-                }
-            }
-        }
+        if (bestPoints[0] == null) return null;
 
         return new Coordinate[] {
                 new Coordinate(corners[0].x, corners[0].y, bestPoints[0].getZ()),
