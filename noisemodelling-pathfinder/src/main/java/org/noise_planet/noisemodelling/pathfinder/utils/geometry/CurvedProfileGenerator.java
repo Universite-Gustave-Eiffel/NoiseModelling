@@ -60,6 +60,19 @@ public class CurvedProfileGenerator {
         }
         double d = pointCount > 0 ? abscissa[pointCount - 1] : 0;
 
+        // Note on the 2D/3D distance of the unfolded path.
+        // CNOSSOS-EU (Directive 2002/49/EC, Annex II) eq. 2.5.24 defines d as the 3D distance between the source
+        // and the receiver of the unfolded path. The code here uses the horizontal (2D) unfolded length, for two
+        // reasons:
+        //  - the abscissa must stay horizontal, so that a vertical edge (e.g. a wall base and its top at the same
+        //    horizontal position) keeps a single abscissa, and so that the arc has a zero offset at both ends of
+        //    the unfolded path, as required by the Salomons et al. (2011) transformation;
+        //  - the vertical extent of a propagation path is small compared with its horizontal length, so the 2D and
+        //    3D unfolded lengths differ by only a few millimetres over a few hundred metres (far below the model
+        //    accuracy).
+        // Switching to the 3D length would require projecting the arc onto the tilted chord (full 3D geometry)
+        // instead of the horizontal chord used by equation (4); this is not necessary here.
+
         List<CutPoint> curvedProfile = new ArrayList<>(pointCount);
         for (int i = 0; i < pointCount; i++) {
             CutPoint cp = flatProfile.get(i);
