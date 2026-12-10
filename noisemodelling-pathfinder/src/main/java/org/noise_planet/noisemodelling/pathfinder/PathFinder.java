@@ -399,12 +399,12 @@ public class PathFinder {
             }
         }
 
-        // do not do horizontal plane diffraction if there is no obstacles between source and receiver
+        // do horizontal plane diffraction only if buildings block the direct ray and the terrain does not
         // ISO/TR 17534-4:2020
         // "As a general principle, lateral diffraction is considered only if the direct line of sight
         // between source and receiver is blocked and does not penetrate the terrain profile.
         // In addition, the source must not be a mirror source due to reflection"
-        if (horizontalDiffraction && !cutProfile.isFreeField()) {
+        if (horizontalDiffraction && cutProfile.hasBuildingIntersection && !cutProfile.hasTopographyIntersection) {
             for(boolean curved : new boolean[]{false, true}) {
                 for(PathFinder.ComputationSide side : PathFinder.ComputationSide.values()) {
                     CutProfile cutProfileSide = computeVEdgeDiffraction(rcv, src, data, side, curved);

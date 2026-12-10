@@ -41,6 +41,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class PathFinderTest {
 
@@ -1631,6 +1632,38 @@ public class PathFinderTest {
                     expected, actual);
             throw new AssertionError(message+result);
         }
+    }
+
+    /**
+     * Lateral diffraction is only considered when the direct ray is above the terrain
+     * (Directive 2002/49/EC, Annex II §2.5.6, vertical edge scenarios). Here a ridge blocks the direct ray.
+     */
+    @Test
+    public void noLateralPathWhenTheTerrainBlocksTheDirectRay() {
+        ProfileBuilder profileBuilder = new ProfileBuilder();
+        profileBuilder.addBuilding(new Coordinate[]{new Coordinate(140, -5, 10), new Coordinate(150, -5, 10),
+                new Coordinate(150, 5, 10), new Coordinate(140, 5, 10), new Coordinate(140, -5, 10)});
+        // Flat ground with a 10 m ridge at x = 40 m across the whole scene
+        for (int x : new int[]{-50, 0, 20, 40, 60, 100, 250}) {
+            double z = x == 40 ? 10 : 0;
+            profileBuilder.addTopographicPoint(new Coordinate(x, -300, z));
+            profileBuilder.addTopographicPoint(new Coordinate(x, 300, z));
+        }
+        profileBuilder.finishFeeding();
+        Scene scene = new ProfileBuilderDecorator(profileBuilder)
+                .addSource(0, 0, 0.05)
+                .addReceiver(200, 0, 4)
+                .vEdgeDiff(true)
+                .build();
+
+        DefaultCutPlaneVisitor propDataOut = new DefaultCutPlaneVisitor(true);
+        PathFinder computeRays = new PathFinder(scene);
+        computeRays.setThreadCount(1);
+        computeRays.run(propDataOut);
+
+        assertTrue(propDataOut.cutProfiles.stream().noneMatch(cutProfile ->
+                cutProfile.profileType == CutProfile.PROFILE_TYPE.LEFT ||
+                        cutProfile.profileType == CutProfile.PROFILE_TYPE.RIGHT));
     }
 
     @Test
