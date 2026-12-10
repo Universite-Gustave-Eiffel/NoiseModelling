@@ -6342,6 +6342,79 @@ public class AttenuationComputeOutputCnossosTest {
         return rA - rB;
     }
 
+    /**
+     * Build the canonical train-body/barrier scene and run the propagation once.
+     * @param hRail if non-null, registers a HRAIL value for the source (marks it as a rail source);
+     *              if null, no HRAIL entry is set (non-rail source)
+     * @param cref  if non-null, registers an explicit CREF value; if null, relies on the default
+     * @param wallX horizontal position of the barrier
+     * @param wallTopZ barrier top height (absolute Z, ground being 0)
+     * @return per-frequency receiver levels
+     */
+    private double[] runRailBodyBarrier(Double hRail, Double cref, double wallX, double wallTopZ) {
+        GeometryFactory f = new GeometryFactory();
+        List<Double> alphas = Arrays.asList(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+        ProfileBuilder profileBuilder = new ProfileBuilder();
+        profileBuilder
+                .addWall(new Coordinate[]{
+                        new Coordinate(wallX, -100, wallTopZ),
+                        new Coordinate(wallX, 100, wallTopZ)
+                }, alphas, 1)
+                .finishFeeding();
+
+        SceneWithAttenuation scene = new SceneWithAttenuation(profileBuilder);
+        scene.addSource(0L, f.createPoint(new Coordinate(0, 0, 0.)));
+        scene.addReceiver(new Coordinate(28, 0, 3.5));
+        scene.defaultGroundAttenuation = 1.0;
+        scene.reflexionOrder = 1;
+        scene.maxSrcDist = 1000;
+        scene.setComputeHorizontalDiffraction(false);
+        scene.setComputeVerticalDiffraction(true);
+        if (hRail != null) {
+            scene.sourceHRail.put(0L, hRail);
+        }
+        if (cref != null) {
+            scene.sourceCref.put(0L, cref);
+        }
+        scene.bodyBarrierMaxReflectionOrder = 3;
+
+        AttenuationParameters attData = new AttenuationParameters();
+        attData.setHumidity(HUMIDITY);
+        attData.setTemperature(TEMPERATURE);
+        scene.defaultCnossosParameters = attData;
+
+        AttenuationComputeOutput propDataOut = new AttenuationComputeOutput(true, true, scene);
+        PathFinder computeRays = new PathFinder(scene);
+        computeRays.setThreadCount(1);
+        computeRays.run(propDataOut);
+        return propDataOut.receiversAttenuationLevels.pop().levels;
+    }
+
+    /**
+     * §2.5.6: Cref is normally 1; a rail source without an explicit CREF must fall back to 1,
+     * while a non-rail source (no HRAIL) must stay at 0 so the correction is never applied to it.
+     */
+    @Test
+    public void testBodyBarrierCrefDefaults() {
+        // Rail source (HRAIL present) without explicit CREF defaults to Cref=1.
+        double[] railDefault = runRailBodyBarrier(0.18, null, 3.0, 2.0);
+        double[] railCref1 = runRailBodyBarrier(0.18, 1.0, 3.0, 2.0);
+        assertDoubleArrayEquals("Rail source without CREF defaults to Cref=1", railCref1, railDefault, 1e-6);
+
+        // Non-rail source (no HRAIL) without CREF stays at 0 (no train-body correction).
+        double[] nonRailDefault = runRailBodyBarrier(null, null, 3.0, 2.0);
+        double[] nonRailCref0 = runRailBodyBarrier(null, 0.0, 3.0, 2.0);
+        assertDoubleArrayEquals("Non-rail source without CREF stays at Cref=0", nonRailCref0, nonRailDefault, 1e-6);
+
+        // The two defaults must differ: correction active for rail, inactive for non-rail.
+        double delta = 0;
+        for (int i = 0; i < railDefault.length; i++) {
+            delta = Math.max(delta, Math.abs(railDefault[i] - nonRailDefault[i]));
+        }
+        assertTrue(delta > 0.1,
+                "Rail default must apply the body-barrier correction (differ from non-rail); delta=" + delta);
+    }
+
     @Test
     public void testBodyBarrier() {
         // ===== N=3 interactions (recommended by NMPB guide) =====

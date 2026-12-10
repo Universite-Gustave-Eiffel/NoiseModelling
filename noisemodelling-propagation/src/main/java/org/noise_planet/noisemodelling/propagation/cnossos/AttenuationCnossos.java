@@ -649,12 +649,19 @@ public class AttenuationCnossos {
         PointPath pDif = ptList.stream().filter(p -> p.type.equals(PointPath.POINT_TYPE.DIFH)).findFirst().orElse(null);
 
         if (pDif != null && !pDif.alphaWall.isEmpty()) {
-            // Get Cref for this source (0 = no body barrier for road/open freight, 1 = fully reflecting)
-            double cref = scene == null ? 0.0 : scene.sourceCref.getOrDefault(cnossosPath.cutProfile.getSource().sourcePk, 0.0);
+            // §2.5.6: the vehicle body has an equivalent reflection coefficient Cref that is normally
+            // 1 (0 only for open flat-bed freight wagons). A source is a rail source if it carries a
+            // HRAIL value (rail sources always do; road/industrial sources never do). Rail sources
+            // without an explicit CREF default to 1 per the method; non-rail sources default to 0 so
+            // the train-body correction is never applied to them.
+            long sourcePk = cnossosPath.cutProfile.getSource().sourcePk;
+            boolean isRailSource = scene != null && scene.sourceHRail.containsKey(sourcePk);
+            double cref = scene == null ? 0.0
+                    : scene.sourceCref.getOrDefault(sourcePk, isRailSource ? 1.0 : 0.0);
             if (cref > 0){
                 // Get hRail for this source (rail-specific, default 0.18m)
                 // Default is 0.18m (rail above ballast; ballast is considered as ground reference)
-                double hRail = scene.sourceHRail.getOrDefault(cnossosPath.cutProfile.getSource().sourcePk, DEFAULT_H_RAIL);
+                double hRail = scene.sourceHRail.getOrDefault(sourcePk, DEFAULT_H_RAIL);
                 int nMax = scene.bodyBarrierMaxReflectionOrder; // maximum reflection order N
                 Coordinate rcv = ptList.get(ptList.size() - 1).coordinate;
 
