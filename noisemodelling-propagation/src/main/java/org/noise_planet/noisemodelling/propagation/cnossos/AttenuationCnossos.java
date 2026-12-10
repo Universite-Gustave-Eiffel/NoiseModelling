@@ -679,10 +679,13 @@ public class AttenuationCnossos {
                 double hs = src.y - h0;
                 // hr = receiver height above rail top
                 double hr = rcv.y - h0;
-                // hbRel = barrier height above rail top (for the dB < 5·hB condition)
+                // hbRel = barrier height above rail top (for the dB ≤ 5·hB condition)
                 double hbRel = hb - h0;
 
-                if (db < 5 * hbRel) {
+                // §2.5.6: "If dB > 5·hB or α(f) > 0,8 no train barrier interaction is taken into
+                // account". The interaction therefore still applies at the d_B = 5·h_B boundary,
+                // so the gate is ≤ (not <).
+                if (db <= 5 * hbRel) {
                     double[] deltaL = new double[data.getFrequencies().size()];
                     for (int idfreq = 0; idfreq < data.getFrequencies().size(); idfreq++) {
                         if (pDif.alphaWall.get(idfreq) < 0.8){

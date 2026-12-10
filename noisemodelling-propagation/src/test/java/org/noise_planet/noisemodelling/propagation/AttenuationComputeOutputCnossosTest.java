@@ -6415,6 +6415,21 @@ public class AttenuationComputeOutputCnossosTest {
                 "Rail default must apply the body-barrier correction (differ from non-rail); delta=" + delta);
     }
 
+    /**
+     * §2.5.6: interaction is dropped only when d_B > 5·h_B, so at d_B = 5·h_B it must still apply.
+     * With hRail=0 and barrier top 2 m above the railhead, h_B=2 → 5·h_B = 10 m, so the wall is at x=10.
+     */
+    @Test
+    public void testBodyBarrierActiveAtFiveTimesBarrierHeight() {
+        double[] withInteraction = runRailBodyBarrier(0.0, 1.0, 10.0, 2.0);
+        double[] withoutInteraction = runRailBodyBarrier(0.0, 0.0, 10.0, 2.0);
+        double delta = 0;
+        for (int i = 0; i < withInteraction.length; i++) {
+            delta = Math.max(delta, Math.abs(withInteraction[i] - withoutInteraction[i]));
+        }
+        assertTrue(delta > 0.1, "Body-barrier correction must apply at d_B = 5·h_B (≤, not <); delta=" + delta);
+    }
+
     @Test
     public void testBodyBarrier() {
         // ===== N=3 interactions (recommended by NMPB guide) =====
