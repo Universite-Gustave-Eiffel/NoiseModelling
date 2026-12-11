@@ -85,7 +85,7 @@ public class DemBoundaryZCollectorTest {
 
     private boolean containsCoordinate(Coordinate[] coords, Coordinate target) {
         for (Coordinate c : coords) {
-            if (target.equals2D(c)) return true;
+            if (target.equals3D(c)) return true;
         }
         return false;
     }
