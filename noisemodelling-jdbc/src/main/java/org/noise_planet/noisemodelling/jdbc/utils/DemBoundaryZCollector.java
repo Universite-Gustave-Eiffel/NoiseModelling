@@ -13,10 +13,22 @@ import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Envelope;
 import org.locationtech.jts.geom.GeometryFactory;
 
+import java.util.LinkedHashSet;
+import java.util.Set;
+
 
 /**
- * This class collects coordinates and, for each corner of the final envelope, keeps the Z value of the
- * point that is nearest to that corner.
+ * This class collects coordinates and produces the points to place on the expanded envelope that bound
+ * the DEM data, so that the mesh built outside the DEM ("out of the dem" triangles) extends the terrain
+ * towards the simulation envelope in a continuous way.
+ *
+ * <p>It returns two kinds of points:
+ * <ul>
+ *   <li>the four corners of the (expanded) envelope, each taking the Z value of the collected point that
+ *       is nearest to that corner;</li>
+ *   <li>for each convex hull vertex of the collected points, its orthogonal projection onto the closest
+ *       side of the (expanded) envelope, keeping the Z value of that vertex.</li>
+ * </ul>
  *
  * <p>Only the convex hull vertices of the collected points are retained. Each corner of the (expanded)
  * envelope lies outside, or on, the point set, and the nearest point of a set to such an exterior query
@@ -26,7 +38,7 @@ import org.locationtech.jts.geom.GeometryFactory;
  * never become a hull vertex later (the hull only grows), so interior points can be safely dropped.
  * Memory is therefore proportional to the number of hull vertices rather than the total number of points
  */
-public class CornerZCollector {
+public class DemBoundaryZCollector {
 
     private static final GeometryFactory GEOMETRY_FACTORY = new GeometryFactory();
 
@@ -55,8 +67,9 @@ public class CornerZCollector {
     }
 
     /**
-     * Returns the coordinates of the corners with the Z values of the nearest collected point.
-     * @return An array of coordinates representing the corners with the best Z values or null if no points have been added.
+     * Returns the coordinates of the envelope corners (with the Z values of the nearest collected point)
+     * followed by the projections of each hull vertex onto the closest side of the envelope.
+     * @return An array of coordinates representing the boundary points with their Z values or null if no points have been added.
      */
     public Coordinate[] getCorners() {
         if (hull == null) return null;
@@ -68,7 +81,8 @@ public class CornerZCollector {
                 new Coordinate(envelope.getMinX(), envelope.getMaxY())
         };
 
-        Coordinate[] result = new Coordinate[4];
+        Set<Coordinate> result = new LinkedHashSet<>(4 + hull.length);
+
         for (int i = 0; i < 4; i++) {
             Coordinate bestPoint = hull[0];
             double bestDist = corners[i].distance(bestPoint);
@@ -80,8 +94,45 @@ public class CornerZCollector {
                     bestPoint = c;
                 }
             }
-            result[i] = new Coordinate(corners[i].x, corners[i].y, bestPoint.getZ());
+            result.add(new Coordinate(corners[i].x, corners[i].y, bestPoint.getZ()));
         }
-        return result;
+
+        // Project each hull vertex onto the closest side of the expanded envelope,
+        // keeping the Z value of that vertex.
+        for (Coordinate c : hull) {
+            result.add(projectToClosestSide(c));
+        }
+
+        return result.toArray(new Coordinate[0]);
+    }
+
+    /**
+     * Projects a coordinate orthogonally onto the closest side of the expanded envelope,
+     * preserving its Z value.
+     * @param c The coordinate to project.
+     * @return The projected coordinate lying on the envelope boundary.
+     */
+    private Coordinate projectToClosestSide(Coordinate c) {
+        double dxLeft = c.x - envelope.getMinX();
+        double dxRight = envelope.getMaxX() - c.x;
+        double dyBottom = c.y - envelope.getMinY();
+        double dyTop = envelope.getMaxY() - c.y;
+
+        double minX = Math.min(dxLeft, dxRight);
+        double minY = Math.min(dyBottom, dyTop);
+
+        if (minX < minY) {
+            if (dxLeft <= dxRight) {
+                return new Coordinate(envelope.getMinX(), c.y, c.getZ());
+            } else {
+                return new Coordinate(envelope.getMaxX(), c.y, c.getZ());
+            }
+        } else {
+            if (dyBottom <= dyTop) {
+                return new Coordinate(c.x, envelope.getMinY(), c.getZ());
+            } else {
+                return new Coordinate(c.x, envelope.getMaxY(), c.getZ());
+            }
+        }
     }
 }
