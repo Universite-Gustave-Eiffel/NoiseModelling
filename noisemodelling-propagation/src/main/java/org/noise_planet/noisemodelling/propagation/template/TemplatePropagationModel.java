@@ -37,14 +37,16 @@ public class TemplatePropagationModel implements PropagationModel {
     }
 
     /**
-     * Compute the attenuation for a given cut-profile
+     * Compute the attenuation for a given cut-profile and a given period
      *
-     * @param scene Geometrical information about the propagation scene
+     * @param scene Information about the propagation scene
      * @param cutProfile Geometrical cross-section
+     * @param attenuationParameters parameters of the computation for the period considered
      * @param isExportAttenuationMatrix if true, store intermediate values in attenuationOutput for debugging purpose
      * @return List of AttenuationOutput objects
      */
     public List<AttenuationOutput> computeAttenuation(SceneWithAttenuation scene, CutProfile cutProfile,
+                                                      AttenuationParameters attenuationParameters,
                                                       boolean isExportAttenuationMatrix) {
         // Attenuation computation here
         List<AttenuationOutput> attenuationOutputs = new ArrayList<>();

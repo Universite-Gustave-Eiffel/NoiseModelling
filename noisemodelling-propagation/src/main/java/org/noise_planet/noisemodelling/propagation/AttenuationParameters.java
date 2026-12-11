@@ -26,7 +26,7 @@ public class AttenuationParameters {
     public static final double K_0 = 273.15; // Absolute zero in Celsius
     public static final double Pref = 101325; // Standard atmosphere atm (Pa)
     public static final double Kref = 293.15;	// Reference ambient atmospheric temperature (K)
-    /** Temperature in Celsius */
+    /** Temperature in celsius */
     public double temperature = 15;
     /**
      * Represents the relative humidity in percentage, ranging from 0 to 100.
@@ -49,10 +49,10 @@ public class AttenuationParameters {
      * Standard conditions assume a temperature of 15°C at sea level atmospheric pressure.
      */
     public double celerity = 340;
-
     public AttenuationParameters() {
         this(false);
     }
+
 
     public AttenuationParameters(boolean thirdOctave) {
         if(!thirdOctave) {
@@ -71,6 +71,7 @@ public class AttenuationParameters {
 
     /**
      * Copy constructor
+     * @param other object to be copied
      */
     public AttenuationParameters(AttenuationParameters other) {
         this.humidity = other.humidity;
@@ -88,7 +89,7 @@ public class AttenuationParameters {
     }
 
     /**
-     * @param temperature Temperature in ° Celsius
+     * @param temperature Temperature in ° celsius
      */
     public AttenuationParameters setTemperature(double temperature) {
         this.temperature = temperature;
@@ -166,7 +167,7 @@ public class AttenuationParameters {
         double P_ref = 101.325;         //Reference atmospheric P = 101.325 kPa
         double P_rel = (pressure / 1e3) / P_ref;       //Relative pressure
 
-        //Get Molecular Concentration of water vapor
+        //Get Molecular Concentration of water vapour
         double P_sat_over_P_ref = Math.pow(10,((-6.8346 * Math.pow((T_01 / T_kel), 1.261)) + 4.6151));
         double H = humidity * (P_sat_over_P_ref/P_rel); 		// h from ISO 9613-1, Annex B, B.1
 

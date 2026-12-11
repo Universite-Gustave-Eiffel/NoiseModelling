@@ -63,10 +63,12 @@ public class AttenuationVisitor implements CutPlaneVisitor {
         if(!multiThreadParent.scene.attenuationParametersPerPeriod.isEmpty()) {
             for (Map.Entry<String, AttenuationParameters> attenuationParametersEntry :
                     multiThreadParent.scene.attenuationParametersPerPeriod.entrySet()) {
-                processAndStoreAttenuation(scene, cutProfile, attenuationParametersEntry.getKey());
+                processAndStoreAttenuation(scene, cutProfile, attenuationParametersEntry.getKey(),
+                        attenuationParametersEntry.getValue());
             }
         } else {
-            processAndStoreAttenuation(scene, cutProfile, "");
+            processAndStoreAttenuation(scene, cutProfile, "",
+                    multiThreadParent.scene.defaultParameters);
         }
 
         return PathSearchStrategy.CONTINUE;
@@ -83,12 +85,14 @@ public class AttenuationVisitor implements CutPlaneVisitor {
      * @param scene Geometrical information about the propagation scene
      * @param cutProfile Geometrical cross-section
      * @param period Period identifier
+     * @param attenuationParameters parameters of the propagation computation
      */
     private void processAndStoreAttenuation(SceneWithAttenuation scene, CutProfile cutProfile,
-                                            String period) {
+                                            String period, AttenuationParameters attenuationParameters) {
         List<AttenuationOutput> attenuationList = propagationModel.computeAttenuation(scene, cutProfile,
-                multiThreadParent.exportAttenuationMatrix);
+                attenuationParameters,multiThreadParent.exportAttenuationMatrix);
         for (AttenuationOutput attenuationOutput : attenuationList) {
+            attenuationOutput.setTimePeriod(period);
             double[] aGlobalMeteo = attenuationOutput.getaGlobal();
             if (aGlobalMeteo != null && aGlobalMeteo.length > 0) {
                 receiverAttenuationLevels.add(new ReceiverNoiseLevel(

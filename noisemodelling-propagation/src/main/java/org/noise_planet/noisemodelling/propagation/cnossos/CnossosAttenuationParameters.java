@@ -5,6 +5,8 @@ import org.noise_planet.noisemodelling.propagation.AttenuationParameters;
 
 import java.sql.*;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -56,6 +58,19 @@ public class CnossosAttenuationParameters extends AttenuationParameters {
         this.gDisc = other.gDisc;
         this.prime2520 = other.prime2520;
         this.windRose = other.windRose;
+    }
+
+    /**
+     * @param freq_lvl Frequency values for column names
+     * @param freq_lvl_exact Exact frequency values for computations
+     * @param freq_lvl_a_weighting A weighting values
+     */
+    public CnossosAttenuationParameters(List<Integer> freq_lvl, List<Double> freq_lvl_exact,
+                                 List<Double> freq_lvl_a_weighting) {
+        this.freq_lvl = Collections.unmodifiableList(freq_lvl);
+        this.freq_lvl_exact = Collections.unmodifiableList(freq_lvl_exact);
+        this.freq_lvl_a_weighting = Collections.unmodifiableList(freq_lvl_a_weighting);
+        init();
     }
 
     @Override

@@ -97,14 +97,15 @@ public class AttenuationOutputSingleThread implements CutPlaneVisitor {
      * results.
      *
      * @param cutProfile geometrical cross-section
+     * @param data attenuation computation parameters
      * @param period period identifier
      * @param emission source emission levels for the period
      * @param sourcePk source identifier
      * @return path search strategy
      */
-    private PathSearchStrategy processAndStoreAttenuation(CutProfile cutProfile, String period, double[] emission,
-                                                          long sourcePk) {
-        return processAndStoreAttenuation(cutProfile, period, emission, sourcePk, new ArrayList<>());
+    private PathSearchStrategy processAndStoreAttenuation(CutProfile cutProfile, AttenuationParameters data,
+                                                          String period, double[] emission, long sourcePk) {
+        return processAndStoreAttenuation(cutProfile, data, period, emission, sourcePk, new ArrayList<>());
     }
 
     /**
@@ -112,14 +113,16 @@ public class AttenuationOutputSingleThread implements CutPlaneVisitor {
      * results.
      *
      * @param cutProfile geometrical cross-section
+     * @param data attenuation computation parameters
      * @param period period identifier
      * @param emission source emission levels for the period
      * @param sourcePk source identifier
      * @param defaultAttenuation attenuation computed with default parameters
      * @return path search strategy
      */
-    private PathSearchStrategy processAndStoreAttenuation(CutProfile cutProfile, String period, double[] emission,
-                                                          long sourcePk, List<AttenuationOutput> defaultAttenuation) {
+    private PathSearchStrategy processAndStoreAttenuation(CutProfile cutProfile, AttenuationParameters data,
+                                                          String period, double[] emission, long sourcePk,
+                                                          List<AttenuationOutput> defaultAttenuation) {
         PathSearchStrategy strategy = PathSearchStrategy.CONTINUE;
         final SceneWithEmission scene = multiThread.sceneWithEmission;
         // Avoid multiple attenuation computation with default attenuation parameters
@@ -127,7 +130,7 @@ public class AttenuationOutputSingleThread implements CutPlaneVisitor {
         if(!defaultAttenuation.isEmpty()){
             attenuationList = defaultAttenuation;
         } else {
-            attenuationList = propagationModel.computeAttenuation(scene, cutProfile,
+            attenuationList = propagationModel.computeAttenuation(scene, cutProfile, data,
                     multiThread.noiseMapDatabaseParameters.exportAttenuationMatrix);
             defaultAttenuation.addAll(attenuationList);
         }
@@ -141,6 +144,7 @@ public class AttenuationOutputSingleThread implements CutPlaneVisitor {
             }
         }
         for (AttenuationOutput attenuationOutput : attenuationList) {
+            attenuationOutput.setTimePeriod(period);
             double[] attenuationDb = attenuationOutput.getaGlobal();
             double[] attenuation = dBToW(attenuationDb);
             double[] levels;
@@ -268,11 +272,12 @@ public class AttenuationOutputSingleThread implements CutPlaneVisitor {
             if(!scene.attenuationParametersPerPeriod.isEmpty()) {
                 for (Map.Entry<String, AttenuationParameters> propagationParametersEntry :
                         scene.attenuationParametersPerPeriod.entrySet()) {
-                    strategy = processAndStoreAttenuation(cutProfile, propagationParametersEntry.getKey(),
-                            new double[0], sourcePk);
+                    strategy = processAndStoreAttenuation(cutProfile, propagationParametersEntry.getValue(),
+                            propagationParametersEntry.getKey(), new double[0], sourcePk);
                 }
             } else {
-                strategy = processAndStoreAttenuation(cutProfile,"", new double[0], sourcePk);
+                strategy = processAndStoreAttenuation(cutProfile, scene.defaultParameters,
+                        "", new double[0], sourcePk);
             }
         } else {
             // Apply period attenuation to emission for each time period covered by the source emission
@@ -283,10 +288,12 @@ public class AttenuationOutputSingleThread implements CutPlaneVisitor {
                     String period = periodEmission.period;
                     // look for specific atmospheric settings for this period
                     if(scene.attenuationParametersPerPeriod.containsKey(period)) {
-                        strategy = processAndStoreAttenuation(cutProfile, period, periodEmission.emission, sourcePk);
+                        strategy = processAndStoreAttenuation(cutProfile,
+                                scene.attenuationParametersPerPeriod.get(period), period,
+                                periodEmission.emission, sourcePk);
                     } else {
-                        strategy = processAndStoreAttenuation(cutProfile, period, periodEmission.emission, sourcePk,
-                                defaultAttenuation);
+                        strategy = processAndStoreAttenuation(cutProfile, scene.defaultParameters,
+                                period, periodEmission.emission, sourcePk, defaultAttenuation);
                     }
                 }
             }

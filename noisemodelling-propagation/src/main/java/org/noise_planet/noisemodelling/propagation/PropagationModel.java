@@ -28,14 +28,16 @@ public interface PropagationModel {
     void initialize();
 
     /**
-     * Compute the attenuation for a given cut-profile
+     * Compute the attenuation for a given cut-profile and a given period
      *
-     * @param scene Geometrical information about the propagation scene
+     * @param scene Information about the propagation scene
      * @param cutProfile Geometrical cross-section
+     * @param attenuationParameters parameters of the computation for the period considered
 
      * @param isExportAttenuationMatrix if true, store intermediate values in AttenuationOutput for debugging purpose
      * @return List of AttenuationOutput objects (some propagation models return several AttenuationOutput per cutProfile)
      */
     List<AttenuationOutput> computeAttenuation(SceneWithAttenuation scene, CutProfile cutProfile,
+                                      AttenuationParameters attenuationParameters,
                                       boolean isExportAttenuationMatrix);
 }

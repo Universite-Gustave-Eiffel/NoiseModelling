@@ -18,6 +18,7 @@ import org.slf4j.LoggerFactory;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static java.lang.Math.*;
 import static org.noise_planet.noisemodelling.pathfinder.utils.AcousticIndicatorsFunctions.*;
@@ -28,7 +29,7 @@ import static org.noise_planet.noisemodelling.propagation.cnossos.PointPath.POIN
 /**
  * Return the dB value corresponding to the parameters
  * Following Directive 2015/996/EN
- * <a href="https://circabc.europa.eu/sd/a/9566c5b9-8607-4118-8427-906dab7632e2/Directive_2015_996_EN.pdf">...</a>
+ * https://circabc.europa.eu/sd/a/9566c5b9-8607-4118-8427-906dab7632e2/Directive_2015_996_EN.pdf
  * @author Pierre Aumond
  */
 
@@ -165,7 +166,7 @@ public class AttenuationCnossos {
      */
     private static double[] aGround(SegmentPath segmentPath, CnossosPath cnossosPath,
                                     CnossosAttenuationOutput attenuationOutput, CnossosAttenuationParameters data) {
-        // Here there is a debate weather the condition isgDisc should be used or not
+        // Here there is a debate if use the condition isgDisc or not
         // In Directive 2015-2019, isgDisc == true because the term – 3(1 – Gm) takes into account the fact that when the source and the receiver are far apart, the first reflection source side is no longer on the platform but on natural land.
         if (!(segmentPath.gPath == 0 && data.isgDisc())) {
             return getAGroundCore(cnossosPath, segmentPath, attenuationOutput, data);
@@ -260,11 +261,12 @@ public class AttenuationCnossos {
         double[] aDif = new double[data.getFrequencies().size()];
         List<PointPath> diffPts = path.getPointList().stream().
                 filter(pointPath -> pointPath.type.equals(DIFH_RCRIT) || pointPath.type.equals(DIFH)
-                        || pointPath.type.equals(DIFV)).toList();
+                        || pointPath.type.equals(DIFV)).collect(Collectors.toList());
         attenuationOutput.aBoundary.init(data.getFrequencies().size());
         // Without diff
         for(int i=0; i<data.getFrequencies().size(); i++) {
-            boolean isValidRCriterion = isValidRcrit(path, data.getFrequencies().get(i));
+            int finalI = i;
+            boolean isValidRCriterion = isValidRcrit(path, data.getFrequencies().get(finalI));
             PointPath first = diffPts.stream()
                     .filter(pp -> pp.type.equals(PointPath.POINT_TYPE.DIFH) || pp.type.equals(DIFV) ||
                             (pp.type.equals(DIFH_RCRIT) && isValidRCriterion ))
@@ -492,8 +494,8 @@ public class AttenuationCnossos {
      * @param path Cnossos path segment
      * @param data Parameters of the attenuation computation
      * @param idFreq Frequency index
-     * @param forceGPath true to force GPath
-     * @return Cfk value
+     * @param forceGPath
+     * @return
      */
     private static double[] computeCfKValues(CnossosPath cnossosPath, SegmentPath path,
                                              CnossosAttenuationParameters data, int idFreq, boolean forceGPath) {
@@ -517,7 +519,7 @@ public class AttenuationCnossos {
      * @param attenuationOutput Output of the attenuation computation
      * @param data Parameters of the attenuation computation
      * @param idFreq Frequency index
-     * @return homogeneous ground Attenuation in db
+     * @return homogeneous ground Atktenuation in db
      */
     public static double aGroundH(CnossosPath cnossosPath, SegmentPath path, CnossosAttenuationOutput attenuationOutput,
                                   CnossosAttenuationParameters data, int idFreq) {
@@ -531,7 +533,7 @@ public class AttenuationCnossos {
      * @param attenuationOutput Output of the attenuation computation
      * @param data Parameters of the attenuation computation
      * @param idFreq Frequency index
-     * @param forceGPath true to force GPath
+     * @param forceGPath
      * @return homogeneous ground Attenuation in db
      */
     public static double aGroundH(CnossosPath cnossosPath, SegmentPath path, CnossosAttenuationOutput attenuationOutput,
@@ -571,7 +573,7 @@ public class AttenuationCnossos {
      * @param attenuationOutput Output of the attenuation computation
      * @param data Parameters of the attenuation computation
      * @param idFreq Frequency index
-     * @param forceGPath true to force GPath
+     * @param forceGPath
      * @return favourable ground Attenuation in db
      */
     public static double aGroundF(CnossosPath cnossosPath, SegmentPath path, CnossosAttenuationOutput attenuationOutput,
@@ -601,15 +603,19 @@ public class AttenuationCnossos {
     }
 
     /**
-     * Compute the Attenuation for each frequency with a given sourceId, sourceLi and sourceId
+     * Compute the Attenuation for each frequency with a given sourceId, sourceLi and sourceId and for a given period
      *
+     * @param data Attenuation parameters for the period considered
      * @param scene Scene with attenuation data
      * @param attenuationOutput Output of the attenuation computation
      * @param exportAttenuationMatrix if true, store intermediate values in attenuationOutput for debugging purpose
      */
-    public static void computeCnossosAttenuation(SceneWithAttenuation scene,
+    public static void computeCnossosAttenuation(CnossosAttenuationParameters data, SceneWithAttenuation scene,
                                                  CnossosAttenuationOutput attenuationOutput, boolean exportAttenuationMatrix) {
-        CnossosAttenuationParameters data = (CnossosAttenuationParameters) scene.defaultParameters;
+        if (data == null) {
+            attenuationOutput.aGlobal = new double[0];
+            return;
+        }
         CnossosPath cnossosPath = attenuationOutput.propagationPath;
         // cache frequencies
         double[] frequencies = new double[0];
@@ -652,7 +658,7 @@ public class AttenuationCnossos {
                 // Default is 0.18m (rail above ballast; ballast is considered as ground reference)
                 double hRail = scene.sourceHRail.getOrDefault(cnossosPath.cutProfile.getSource().sourcePk, DEFAULT_H_RAIL);
                 int nMax = scene.bodyBarrierMaxReflectionOrder; // maximum reflection order N
-                Coordinate rcv = ptList.getLast().coordinate;
+                Coordinate rcv = ptList.get(ptList.size() - 1).coordinate;
 
                 // Barrier position in 2D profile (absolute coordinates)
                 double db = pDif.coordinate.x;       // dB: horizontal distance source → barrier

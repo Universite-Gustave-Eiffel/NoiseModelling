@@ -6620,6 +6620,48 @@ public class AttenuationComputeOutputCnossosTest {
         }
     }
 
+    /**
+     * Test that checks different period settings produce the expected different levels.
+     */
+    @Test
+    public void testPeriodSettings() {
+        //Profile building
+        GeometryFactory f = new GeometryFactory();
+        ProfileBuilder profileBuilder = new ProfileBuilder();
+        profileBuilder.finishFeeding();
+
+        //Propagation data building
+        SceneWithAttenuation scene = new SceneWithAttenuation(profileBuilder);
+        scene.addSource(f.createPoint(new Coordinate(30, -10, 2)));
+        scene.addReceiver(new Coordinate(30, 20, 2));
+        scene.setDefaultGroundAttenuation(0.0);
+
+        //Propagation process path data building
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
+        attData.setHumidity(HUMIDITY);
+        attData.setTemperature(TEMPERATURE);
+        CnossosAttenuationParameters daySettings = new CnossosAttenuationParameters();
+        daySettings.setTemperature(20);
+        CnossosAttenuationParameters nightSettings = new CnossosAttenuationParameters();
+        nightSettings.setTemperature(10);
+        scene.attenuationParametersPerPeriod.put("D", daySettings);
+        scene.attenuationParametersPerPeriod.put("N", nightSettings);
+
+        //Run computation
+        AttenuationComputeOutput attenuationManager = new AttenuationComputeOutput(true, true, scene);
+        PathFinder pathFinder = new PathFinder(scene);
+        pathFinder.setThreadCount(1);
+        scene.reflexionOrder=0;
+        pathFinder.run(attenuationManager);
+
+        // Check outputs
+        AttenuationOutput[] outputs = new AttenuationOutput[attenuationManager.attenuationOutputs.size()];
+        outputs = attenuationManager.attenuationOutputs.toArray(outputs);
+        assertEquals("D", outputs[0].timePeriod);
+        assertEquals("N", outputs[2].timePeriod);
+        assertNotEquals(outputs[0].aGlobal[0], outputs[2].aGlobal[0]);
+    }
+
     @Test
     public void northSouthGroundTest() {
         //Profile building

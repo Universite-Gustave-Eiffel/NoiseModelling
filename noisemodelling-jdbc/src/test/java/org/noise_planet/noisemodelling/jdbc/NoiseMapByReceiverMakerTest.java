@@ -39,6 +39,7 @@ import org.noise_planet.noisemodelling.propagation.AttenuationOutput;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.GroundAbsorption;
 import org.noise_planet.noisemodelling.pathfinder.utils.geometry.Orientation;
 import org.noise_planet.noisemodelling.propagation.cnossos.CnossosAttenuationOutput;
+import org.noise_planet.noisemodelling.propagation.cnossos.CnossosAttenuationParameters;
 import org.noise_planet.noisemodelling.propagation.cnossos.PointPath;
 import org.noise_planet.noisemodelling.propagation.template.TemplatePropagationModelFactory;
 
@@ -473,11 +474,11 @@ public class NoiseMapByReceiverMakerTest {
             // Use train directivity functions instead of discrete directivity
             DefaultTableLoader defaultTableLoader = ((DefaultTableLoader) noiseMapByReceiverMaker.getPropagationProcessDataFactory());
             defaultTableLoader.insertTrainDirectivity();
-            AttenuationParameters daySettings = new AttenuationParameters();
+            CnossosAttenuationParameters daySettings = new CnossosAttenuationParameters();
             daySettings.setTemperature(20);
-            AttenuationParameters eveningSettings = new AttenuationParameters();
+            CnossosAttenuationParameters eveningSettings = new CnossosAttenuationParameters();
             eveningSettings.setTemperature(18);
-            AttenuationParameters nightSettings = new AttenuationParameters();
+            CnossosAttenuationParameters nightSettings = new CnossosAttenuationParameters();
             nightSettings.setTemperature(16);
             defaultTableLoader.attenuationParametersPerPeriod.put("D", daySettings);
             defaultTableLoader.attenuationParametersPerPeriod.put("E", eveningSettings);
@@ -556,11 +557,11 @@ public class NoiseMapByReceiverMakerTest {
             // Use train directivity functions instead of discrete directivity
             DefaultTableLoader defaultTableLoader = ((DefaultTableLoader) noiseMapByReceiverMaker.getPropagationProcessDataFactory());
             defaultTableLoader.insertTrainDirectivity();
-            AttenuationParameters daySettings = new AttenuationParameters();
+            CnossosAttenuationParameters daySettings = new CnossosAttenuationParameters();
             daySettings.setTemperature(20);
-            AttenuationParameters eveningSettings = new AttenuationParameters();
+            CnossosAttenuationParameters eveningSettings = new CnossosAttenuationParameters();
             eveningSettings.setTemperature(18);
-            AttenuationParameters nightSettings = new AttenuationParameters();
+            CnossosAttenuationParameters nightSettings = new CnossosAttenuationParameters();
             nightSettings.setTemperature(16);
             defaultTableLoader.attenuationParametersPerPeriod.put("D", daySettings);
             defaultTableLoader.attenuationParametersPerPeriod.put("E", eveningSettings);
