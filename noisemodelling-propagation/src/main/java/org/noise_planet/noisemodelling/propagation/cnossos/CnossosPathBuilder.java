@@ -17,9 +17,9 @@ import org.noise_planet.noisemodelling.pathfinder.utils.geometry.Orientation;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import static java.lang.Math.*;
@@ -34,116 +34,133 @@ public class CnossosPathBuilder {
     public static final double ALPHA0 = 2e-4;
     private static final double EPSILON = 1e-7;
 
+    /**
+     * Look for a diffraction over an edge of the terrain or of an obstacle when the direct ray is not blocked.
+     * Following Directive 2002/49/EC, Annex II, 2.5.6, the edge D with the largest path difference is selected
+     * first, then the two conditions (path difference above -lambda/20 and Rayleigh criterion) are tested on this
+     * edge only. If they are not met, no diffraction is computed and the path keeps a single mean ground plane.
+     */
     public static void computeRayleighDiff(SegmentPath srSeg, CutProfile cutProfile, CnossosPath pathParameters,
                                      LineSegment dSR, List<SegmentPath> segments, List<PointPath> points,
                                      List<Coordinate> pts2D, Coordinate[] pts2DGround, List<Integer> cut2DGroundIndex,
                                            List<Double> exactFrequencyArray) {
         final List<CutPoint> cuts = cutProfile.cutPoints;
-
         Coordinate src = pts2D.getFirst();
         Coordinate rcv = pts2D.getLast();
+
+        int i0Cut = findLargestPathDifferenceEdge(cuts, cut2DGroundIndex, pts2DGround, src, rcv, dSR, srSeg.d);
+        if (i0Cut < 0) {
+            return;
+        }
+        int iO = cut2DGroundIndex.get(i0Cut);
+        Coordinate o = pts2DGround[iO];
+        double dSO = src.distance(o);
+        double dOR = o.distance(rcv);
+        double deltaH = dSR.orientationIndex(o) * (dSO + dOR - srSeg.d);
+        if (!isAboveInAnyBand(deltaH, -1. / 20, exactFrequencyArray)) {
+            return;
+        }
+
+        //Plane S->O
+        Coordinate[] soCoords = Arrays.copyOfRange(pts2DGround, 0, iO + 1);
+        SegmentPath seg1 = computeSegment(src, o, JTSUtility.getMeanPlaneCoefficients(soCoords));
+        //Plane O->R
+        Coordinate[] orCoords = Arrays.copyOfRange(pts2DGround, iO, pts2DGround.length);
+        SegmentPath seg2 = computeSegment(o, rcv, JTSUtility.getMeanPlaneCoefficients(orCoords));
+
+        // Rayleigh criterion, computed with the image source S* and the image receiver R* of the two mean planes
+        Coordinate srcPrime = new Coordinate(src.x + (seg1.sMeanPlane.x - src.x) * 2, src.y + (seg1.sMeanPlane.y - src.y) * 2);
+        Coordinate rcvPrime = new Coordinate(rcv.x + (seg2.rMeanPlane.x - rcv.x) * 2, rcv.y + (seg2.rMeanPlane.y - rcv.y) * 2);
+        LineSegment dSPrimeRPrime = new LineSegment(srcPrime, rcvPrime);
+        srSeg.dPrime = srcPrime.distance(rcvPrime);
+        seg1.dPrime = srcPrime.distance(o);
+        seg2.dPrime = o.distance(rcvPrime);
+        double deltaPrimeH = dSPrimeRPrime.orientationIndex(o) * (seg1.dPrime + seg2.dPrime - srSeg.dPrime);
+        if (!isAboveInAnyBand(deltaH + deltaPrimeH, 1. / 4, exactFrequencyArray)) {
+            return;
+        }
+
         CutPoint srcCut = cutProfile.getSource();
         CutPoint rcvCut = cutProfile.getReceiver();
-        // Several cut points can map to the same ground point: a wall top is followed by
-        // a ground effect and by the topography points that are hidden by the building.
-        // They all describe the same obstacle, so keep only the first cut point for each
-        // ground point. The LinkedHashMap keeps the candidates in cut-point order.
-        Map<Integer, Integer> candidateByGroundPoint = new LinkedHashMap<>();
-        double maxDeltaH = Double.NEGATIVE_INFINITY;
+        seg1.setGpath(cutProfile.getGPath(srcCut, cuts.get(i0Cut), Scene.DEFAULT_G_BUILDING), srcCut.getGroundCoefficient());
+        seg2.setGpath(cutProfile.getGPath(cuts.get(i0Cut), rcvCut, Scene.DEFAULT_G_BUILDING), srcCut.getGroundCoefficient());
+        double dSPrimeO = seg1.sPrime.distance(o);
+        double dSPrimeR = seg1.sPrime.distance(rcv);
+        double dORPrime = o.distance(seg2.rPrime);
+        double dSRPrime = src.distance(seg2.rPrime);
+        if(!pathParameters.isFavourable()) {
+            pathParameters.delta = deltaH;
+            pathParameters.deltaPrime = deltaPrimeH;
+            LineSegment sPrimeR = new LineSegment(seg1.sPrime, rcv);
+            pathParameters.deltaSPrimeR = sPrimeR.orientationIndex(o)*(dSPrimeO + dOR - dSPrimeR);
+            LineSegment sRPrime = new LineSegment(src, seg2.rPrime);
+            pathParameters.deltaSRPrime = sRPrime.orientationIndex(o)*(dSO + dORPrime - dSRPrime);
+        } else {
+            double dOnR = seg2.d;
+            double dSO0 = seg1.d;
+            pathParameters.deltaSPrimeR = toCurve(dSPrimeO, dSPrimeR) + toCurve(pathParameters.e, dSPrimeR) + toCurve(dOnR, dSPrimeR) - toCurve(dSPrimeR, dSPrimeR);
+            pathParameters.deltaSRPrime = toCurve(dSO0, dSRPrime) + toCurve(pathParameters.e, dSRPrime) + toCurve(dORPrime, dSRPrime) - toCurve(dSRPrime, dSRPrime);
+            if(dSR.orientationIndex(o) == 1) {
+                pathParameters.delta = toCurve(dSO, srSeg.d) + toCurve(dOR, srSeg.d) - toCurve(srSeg.d, srSeg.d);
+            } else {
+                Coordinate pA = dSR.pointAlong((o.x-src.x)/(rcv.x-src.x));
+                pathParameters.delta =2*toCurve(src.distance(pA), srSeg.d) + 2*toCurve(pA.distance(rcv), srSeg.d) - toCurve(dSO, srSeg.d) - toCurve(dOR, srSeg.d) - toCurve(srSeg.d, srSeg.d);
+            }
+            if(dSPrimeRPrime.orientationIndex(o) == 1) {
+                pathParameters.deltaPrime = toCurve(seg1.dPrime, srSeg.dPrime) + toCurve(seg2.dPrime, srSeg.dPrime) - toCurve(srSeg.dPrime, srSeg.dPrime);
+            } else {
+                Coordinate pA = dSPrimeRPrime.pointAlong((o.x-srcPrime.x)/(rcvPrime.x-srcPrime.x));
+                pathParameters.deltaPrime =2*toCurve(srcPrime.distance(pA), srSeg.dPrime) + 2*toCurve(pA.distance(rcvPrime), srSeg.dPrime) - toCurve(seg1.dPrime, srSeg.dPrime) - toCurve(seg2.dPrime, srSeg.dPrime) - toCurve(srSeg.dPrime, srSeg.dPrime);
+            }
+        }
+        segments.add(seg1);
+        segments.add(seg2);
+        points.add(new PointPath(o, o.z, new ArrayList<>(), DIFH_RCRIT));
+    }
+
+    /**
+     * Find the edge D with the largest path difference along the direct ray between the source and the receiver.
+     * Reflection points are not terrain obstacles and are skipped. Several cut points can map to the same ground
+     * point (a wall top followed by a ground effect and by the topography points hidden by the building): they
+     * describe the same obstacle, so only the first of them is considered.
+     * @return the index of the cut point of the edge, or -1 if the profile has no candidate edge
+     */
+    private static int findLargestPathDifferenceEdge(List<CutPoint> cuts, List<Integer> cut2DGroundIndex,
+                                                     Coordinate[] pts2DGround, Coordinate src, Coordinate rcv,
+                                                     LineSegment dSR, double dSRLength) {
+        int bestCut = -1;
+        double bestDeltaH = Double.NEGATIVE_INFINITY;
+        Set<Integer> visitedGroundPoints = new HashSet<>();
         for (int i0Cut = 1; i0Cut < cuts.size() - 1; i0Cut++) {
-            // Reflection points are not terrain obstacles and must not create Rayleigh
-            // diffraction points.
-            if(!(cuts.get(i0Cut) instanceof CutPointReflection)) {
-                candidateByGroundPoint.putIfAbsent(cut2DGroundIndex.get(i0Cut), i0Cut);
+            if (cuts.get(i0Cut) instanceof CutPointReflection) {
+                continue;
             }
-        }
-        for (Map.Entry<Integer, Integer> candidate : candidateByGroundPoint.entrySet()) {
-            int iO = candidate.getKey();
-            int i0Cut = candidate.getValue();
+            int iO = cut2DGroundIndex.get(i0Cut);
+            if (!visitedGroundPoints.add(iO)) {
+                continue;
+            }
             Coordinate o = pts2DGround[iO];
-
-            double dSO = src.distance(o);
-            double dOR = o.distance(rcv);
-            double deltaH = dSR.orientationIndex(o) * (dSO + dOR - srSeg.d);
-            boolean rcrit = false;
-            for(double f : exactFrequencyArray) {
-                if(deltaH > -(340./f) / 20) {
-                    rcrit = true;
-                    break;
-                }
-            }
-            if (rcrit && deltaH > maxDeltaH) {
-                rcrit = false;
-                //Add point path
-
-                //Plane S->O
-                Coordinate[] soCoords = Arrays.copyOfRange(pts2DGround, 0, iO + 1);
-                double[] abs = JTSUtility.getMeanPlaneCoefficients(soCoords);
-                SegmentPath seg1 = computeSegment(src, o, abs);
-
-                //Plane O->R
-                Coordinate[] orCoords = Arrays.copyOfRange(pts2DGround, iO, pts2DGround.length);
-                double[] abr = JTSUtility.getMeanPlaneCoefficients(orCoords);
-                SegmentPath seg2 = computeSegment(o, rcv, abr);
-
-                Coordinate srcPrime = new Coordinate(src.x + (seg1.sMeanPlane.x - src.x) * 2, src.y + (seg1.sMeanPlane.y - src.y) * 2);
-                Coordinate rcvPrime = new Coordinate(rcv.x + (seg2.rMeanPlane.x - rcv.x) * 2, rcv.y + (seg2.rMeanPlane.y - rcv.y) * 2);
-
-                LineSegment dSPrimeRPrime = new LineSegment(srcPrime, rcvPrime);
-                srSeg.dPrime = srcPrime.distance(rcvPrime);
-                seg1.dPrime = srcPrime.distance(o);
-                seg2.dPrime = o.distance(rcvPrime);
-
-                double deltaPrimeH = dSPrimeRPrime.orientationIndex(o) * (seg1.dPrime + seg2.dPrime - srSeg.dPrime);
-                for(double f : exactFrequencyArray) {
-                    if(deltaH > (340./f) / 4 - deltaPrimeH) {
-                        rcrit = true;
-                        break;
-                    }
-                }
-                if (rcrit) {
-                    seg1.setGpath(cutProfile.getGPath(srcCut, cuts.get(i0Cut), Scene.DEFAULT_G_BUILDING), srcCut.getGroundCoefficient());
-                    seg2.setGpath(cutProfile.getGPath(cuts.get(i0Cut), rcvCut, Scene.DEFAULT_G_BUILDING), srcCut.getGroundCoefficient());
-                    double dSPrimeO = seg1.sPrime.distance(o);
-                    double dSPrimeR = seg1.sPrime.distance(rcv);
-                    double dORPrime = o.distance(seg2.rPrime);
-                    double dSRPrime = src.distance(seg2.rPrime);
-                    if(!pathParameters.isFavourable()) {
-                        pathParameters.delta = deltaH;
-                        pathParameters.deltaPrime = deltaPrimeH;
-                        LineSegment sPrimeR = new LineSegment(seg1.sPrime, rcv);
-                        pathParameters.deltaSPrimeR = sPrimeR.orientationIndex(o)*(dSPrimeO + dOR - dSPrimeR);
-                        LineSegment sRPrime = new LineSegment(src, seg2.rPrime);
-                        pathParameters.deltaSRPrime = sRPrime.orientationIndex(o)*(dSO + dORPrime - dSRPrime);
-                    } else {
-                        double dOnR = seg2.d;
-                        double dSO0 = seg1.d;
-                        pathParameters.deltaSPrimeR = toCurve(dSPrimeO, dSPrimeR) + toCurve(pathParameters.e, dSPrimeR) + toCurve(dOnR, dSPrimeR) - toCurve(dSPrimeR, dSPrimeR);
-                        pathParameters.deltaSRPrime = toCurve(dSO0, dSRPrime) + toCurve(pathParameters.e, dSRPrime) + toCurve(dORPrime, dSRPrime) - toCurve(dSRPrime, dSRPrime);
-                        if(dSR.orientationIndex(o) == 1) {
-                            pathParameters.delta = toCurve(dSO, srSeg.d) + toCurve(dOR, srSeg.d) - toCurve(srSeg.d, srSeg.d);
-                        } else {
-                            Coordinate pA = dSR.pointAlong((o.x-src.x)/(rcv.x-src.x));
-                            pathParameters.delta =2*toCurve(src.distance(pA), srSeg.d) + 2*toCurve(pA.distance(rcv), srSeg.d) - toCurve(dSO, srSeg.d) - toCurve(dOR, srSeg.d) - toCurve(srSeg.d, srSeg.d);
-                        }
-                        if(dSPrimeRPrime.orientationIndex(o) == 1) {
-                            pathParameters.deltaPrime = toCurve(seg1.dPrime, srSeg.dPrime) + toCurve(seg2.dPrime, srSeg.dPrime) - toCurve(srSeg.dPrime, srSeg.dPrime);
-                        } else {
-                            Coordinate pA = dSPrimeRPrime.pointAlong((o.x-srcPrime.x)/(rcvPrime.x-srcPrime.x));
-                            pathParameters.deltaPrime =2*toCurve(srcPrime.distance(pA), srSeg.dPrime) + 2*toCurve(pA.distance(rcvPrime), srSeg.dPrime) - toCurve(seg1.dPrime, srSeg.dPrime) - toCurve(seg2.dPrime, srSeg.dPrime) - toCurve(srSeg.dPrime, srSeg.dPrime);
-                        }
-                    }
-
-                    maxDeltaH = deltaH;
-                    segments.clear();
-                    points.clear();
-                    segments.add(seg1);
-                    segments.add(seg2);
-
-                    points.add(new PointPath(o, o.z, new ArrayList<>(), DIFH_RCRIT));
-                }
+            double deltaH = dSR.orientationIndex(o) * (src.distance(o) + o.distance(rcv) - dSRLength);
+            if (deltaH > bestDeltaH) {
+                bestDeltaH = deltaH;
+                bestCut = i0Cut;
             }
         }
+        return bestCut;
+    }
+
+    /**
+     * @return true if value is above wavelengthRatio * lambda for at least one frequency band, with lambda
+     * computed from the band centre frequency and a sound speed of 340 m/s
+     */
+    private static boolean isAboveInAnyBand(double value, double wavelengthRatio,
+                                            List<Double> exactFrequencyArray) {
+        for (double f : exactFrequencyArray) {
+            if (value > wavelengthRatio * (340. / f)) {
+                return true;
+            }
+        }
+        return false;
     }
 
 

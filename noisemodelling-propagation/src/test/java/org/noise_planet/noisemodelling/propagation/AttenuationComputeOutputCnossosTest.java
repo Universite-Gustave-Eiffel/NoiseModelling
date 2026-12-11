@@ -7410,6 +7410,30 @@ public class AttenuationComputeOutputCnossosTest {
         }
     }
 
+    /**
+     * The edge with the largest path difference is a low bump at 15 m. It fails the Rayleigh criterion, so no
+     * diffraction must be computed for the path, even though the other bump at 5 m would pass it
+     * (Directive 2002/49/EC, Annex II, 2.5.6: the conditions are tested on the edge with the largest path
+     * difference only).
+     */
+    @Test
+    public void testRayleighNotAppliedWhenLargestPathDifferenceEdgeFails() {
+        CutProfile cutProfile = new CutProfile(new CutPointSource(new Coordinate(0, 0, 2)),
+                new CutPointReceiver(new Coordinate(100, 0, 2)));
+        cutProfile.insertCutPoint(true,
+                new CutPointTopography(new Coordinate(5, 0, 0.5)),
+                new CutPointTopography(new Coordinate(15, 0, 0.2)));
+        cutProfile.cutPoints.forEach(cutPoint -> {
+            cutPoint.zGround = cutPoint instanceof CutPointTopography ? cutPoint.coordinate.z : 0;
+            cutPoint.groundCoefficient = 0;
+        });
+        CnossosPath path = CnossosPathBuilder.computeCnossosPathFromCutProfile(cutProfile,
+                new ProfileBuilder().exactFrequencyArray, 0, false);
+
+        assertTrue(path.getPointList().stream().noneMatch(p -> p.type == PointPath.POINT_TYPE.DIFH_RCRIT));
+        assertEquals(1, path.getSegmentList().size());
+    }
+
     private AttenuationComputeOutput computeReflectionOnBuildingWallNearReceiver(boolean enableReflectionProfileFilter)
             throws IOException {
         GeometryFactory geometryFactory = new GeometryFactory();
