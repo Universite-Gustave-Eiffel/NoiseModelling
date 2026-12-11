@@ -101,7 +101,7 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
     @Override
     public void initialize(Connection connection, NoiseMapByReceiverMaker noiseMapByReceiverMaker) throws SQLException {
         this.noiseMapByReceiverMaker = noiseMapByReceiverMaker;
-        defaultParameters =  noiseMapByReceiverMaker.propagationModel.createAttenuationParameters();
+//        defaultParameters =  noiseMapByReceiverMaker.propagationModel.createAttenuationParameters();
         reflectionIgnoreWarningCount.set(0);
         DBTypes dbType = DBUtils.getDBType(connection);
         SceneDatabaseInputSettings inputSettings = noiseMapByReceiverMaker.getSceneInputSettings();

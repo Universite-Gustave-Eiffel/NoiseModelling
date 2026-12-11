@@ -469,10 +469,13 @@ public class NoiseMapByReceiverMaker extends GridMapMaker {
     }
 
     /**
-     * Setter for the propagation model to be used
+     * Setter for the propagation model to be used (this method should be called before setting any attenuation
+     * parameter in tableLoader as it resets the defaultParameters)
      * @param propagationModel Propagation model creator
      */
     public void setPropagationModel(PropagationModelFactory propagationModel) {
         this.propagationModel = propagationModel;
+        DefaultTableLoader tableLoader =  (DefaultTableLoader) this.getPropagationProcessDataFactory();
+        tableLoader.defaultParameters = propagationModel.createAttenuationParameters();
     }
 }

@@ -41,6 +41,8 @@ import org.noise_planet.noisemodelling.pathfinder.utils.geometry.Orientation;
 import org.noise_planet.noisemodelling.propagation.cnossos.CnossosAttenuationOutput;
 import org.noise_planet.noisemodelling.propagation.cnossos.CnossosAttenuationParameters;
 import org.noise_planet.noisemodelling.propagation.cnossos.PointPath;
+import org.noise_planet.noisemodelling.propagation.template.TemplateAttenuationParameters;
+import org.noise_planet.noisemodelling.propagation.template.TemplatePropagationModel;
 import org.noise_planet.noisemodelling.propagation.template.TemplatePropagationModelFactory;
 
 import java.io.File;
@@ -1106,6 +1108,31 @@ public class NoiseMapByReceiverMakerTest {
     }
 
     /**
+     * Ensure that non default attention parameters are preserved.
+     *
+     * @throws Exception if the SQL query fails
+     */
+    @Test
+    public void testAttenuationParameters() throws Exception {
+        try (Statement st = connection.createStatement()) {
+            st.execute("CREATE TABLE BUILDINGS(pk serial  PRIMARY KEY, the_geom geometry, height real)");
+            // create source point direction east->90°
+            st.execute(createSource(new GeometryFactory().createPoint(new Coordinate(3.5, 3, 1.0)),
+                    91, new Orientation(90, 0, 0), 4));
+            st.execute("create table receivers(id serial PRIMARY KEY, the_geom GEOMETRY(POINTZ));\n" +
+                    "insert into receivers(the_geom) values ('POINTZ (3.5 4 1.0)');"); //left
+            NoiseMapByReceiverMaker noiseMapByReceiverMaker = new NoiseMapByReceiverMaker("BUILDINGS",
+                    "ROADS_GEOM", "RECEIVERS");
+
+            // Set temperature to 20°C (15°C by default)
+            DefaultTableLoader defaultTableLoader = ((DefaultTableLoader) noiseMapByReceiverMaker.getPropagationProcessDataFactory());
+            defaultTableLoader.defaultParameters.setTemperature(20);
+            noiseMapByReceiverMaker.run(connection, new EmptyProgressVisitor());
+            assertEquals(20, defaultTableLoader.defaultParameters.getTemperature());
+        }
+    }
+
+    /**
      * Example of test for a propagation model through jdbc.
      * Source, receiver and building on the side
      * S            R
@@ -1158,6 +1185,8 @@ public class NoiseMapByReceiverMakerTest {
                 }
             }
             // Assertions
+            DefaultTableLoader defaultTableLoader = ((DefaultTableLoader) noiseMapByReceiverMaker.getPropagationProcessDataFactory());
+            assertInstanceOf(TemplateAttenuationParameters.class, defaultTableLoader.defaultParameters);
             assertEquals(6 , attenuationOutputs.size());
         }
     }
