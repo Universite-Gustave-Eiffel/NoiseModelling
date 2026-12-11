@@ -6380,10 +6380,10 @@ public class AttenuationComputeOutputCnossosTest {
         }
         scene.bodyBarrierMaxReflectionOrder = 3;
 
-        AttenuationParameters attData = new AttenuationParameters();
+        AttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
-        scene.defaultCnossosParameters = attData;
+        scene.defaultParameters = attData;
 
         AttenuationComputeOutput propDataOut = new AttenuationComputeOutput(true, true, scene);
         PathFinder computeRays = new PathFinder(scene);
@@ -7704,10 +7704,10 @@ public class AttenuationComputeOutputCnossosTest {
         scene.sourceCref.put(0L, 1.0);
         scene.sourceHRail.put(0L, hRail);
         scene.bodyBarrierMaxReflectionOrder = nMax;
-        AttenuationParameters attData = new AttenuationParameters();
+        AttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
-        scene.defaultCnossosParameters = attData;
+        scene.defaultParameters = attData;
 
         AttenuationComputeOutput out = new AttenuationComputeOutput(true, true, scene);
         PathFinder finder = new PathFinder(scene);
@@ -7781,10 +7781,10 @@ public class AttenuationComputeOutputCnossosTest {
         scene.sourceCref.put(0L, 1.0);
         scene.sourceHRail.put(0L, hRail);
         scene.bodyBarrierMaxReflectionOrder = 3;
-        AttenuationParameters attData = new AttenuationParameters();
+        AttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
-        scene.defaultCnossosParameters = attData;
+        scene.defaultParameters = attData;
 
         AttenuationComputeOutput out = new AttenuationComputeOutput(true, true, scene);
         PathFinder finder = new PathFinder(scene);
