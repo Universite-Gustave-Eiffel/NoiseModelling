@@ -28,7 +28,7 @@ import org.noise_planet.noisemodelling.emission.railway.cnossos.RailWayCnossosPa
 import org.noise_planet.noisemodelling.jdbc.EmissionTableGenerator;
 import org.noise_planet.noisemodelling.jdbc.NoiseMapByReceiverMaker;
 import org.noise_planet.noisemodelling.jdbc.utils.CellIndex;
-import org.noise_planet.noisemodelling.jdbc.utils.CornerZCollector;
+import org.noise_planet.noisemodelling.jdbc.utils.DemBoundaryZCollector;
 import org.noise_planet.noisemodelling.pathfinder.delaunay.LayerDelaunayError;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.Building;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.ProfileBuilder;
@@ -680,7 +680,7 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
                 throw new SQLException("Digital elevation model table \""+ demTable +"\" must exist and contain a POINT field");
             }
             String topoGeomName = geomFields.getFirst();
-            CornerZCollector cornerZCollector = new CornerZCollector();
+            DemBoundaryZCollector cornerZCollector = new DemBoundaryZCollector();
             AtomicInteger topoCount = new AtomicInteger(0);
             try (PreparedStatement st = connection.prepareStatement(
                     "SELECT " + TableLocation.quoteIdentifier(topoGeomName, dbType) + " FROM " +
@@ -693,7 +693,8 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
                         processDemGeometry(profileBuilder, geometry, demTable, cornerZCollector, topoCount);
                     }
                 }
-                // add corners of extended envelope to guaranty topography continuity in the simulation
+                // add corners and projected hull points of the extended envelope to guaranty topography
+                // continuity in the simulation and to build a more accurate "out of the dem" mesh
                 cornerZCollector.expandEnvelope(fetchEnvelope.getDiameter());
                 Coordinate[] corners = cornerZCollector.getCorners();
                 if (corners != null) {
@@ -721,7 +722,7 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
      * @param topoCount Return the number of DEM points
      */
     private static void processDemGeometry(ProfileBuilder profileBuilder, Geometry geometry, String demTable,
-                                           CornerZCollector cornerZCollector, AtomicInteger topoCount) {
+                                           DemBoundaryZCollector cornerZCollector, AtomicInteger topoCount) {
         if (geometry instanceof Point) {
             Coordinate ptCoordinate = geometry.getCoordinate();
             if (Double.isNaN(ptCoordinate.getZ())) {
