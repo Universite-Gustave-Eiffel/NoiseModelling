@@ -21,6 +21,7 @@ import org.noise_planet.noisemodelling.propagation.*;
 
 import org.noise_planet.noisemodelling.propagation.AttenuationOutput;
 import org.noise_planet.noisemodelling.propagation.cnossos.CnossosAttenuationOutput;
+import org.noise_planet.noisemodelling.propagation.cnossos.CnossosAttenuationParameters;
 import org.noise_planet.noisemodelling.webserver.utilities.Logging;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -105,7 +106,7 @@ public class GenerateReferenceDeviation {
         SceneWithAttenuation scene = new SceneWithAttenuation(profileBuilder);
 
         //Propagation process path data building
-        AttenuationParameters attData = new AttenuationParameters();
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
 
