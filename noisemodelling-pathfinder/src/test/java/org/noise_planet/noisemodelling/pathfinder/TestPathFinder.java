@@ -134,6 +134,35 @@ public class TestPathFinder {
     }
 
     /**
+     * A line source whose nearest point is within maxSrcDist must give at least one source point, even when the
+     * middle of its sections is farther than maxSrcDist.
+     */
+    @Test
+    public void testLineSourceReachingMaxSrcDistIsKept() {
+        GeometryFactory factory = new GeometryFactory();
+        Coordinate receiver = new Coordinate(0, 0, 4);
+        // Roads on the receiver axis starting 140 m away: section midpoints are 170 m away
+        LineString shortRoad = factory.createLineString(new Coordinate[]{
+                new Coordinate(140, 0, 0.05), new Coordinate(200, 0, 0.05)});
+        LineString longRoad = factory.createLineString(new Coordinate[]{
+                new Coordinate(140, 0, 0.05), new Coordinate(440, 0, 0.05)});
+        for (LineString road : Arrays.asList(shortRoad, longRoad)) {
+            Scene scene = new Scene(new ProfileBuilder().finishFeeding());
+            scene.addSource(1L, road);
+            scene.addReceiver(1L, receiver);
+            scene.maxSrcDist = 150;
+            scene.setReflexionOrder(0);
+            DefaultCutPlaneVisitor out = new DefaultCutPlaneVisitor(true);
+            PathFinder pathFinder = new PathFinder(scene);
+            pathFinder.setThreadCount(1);
+            pathFinder.run(out);
+            // only the first section (140 m to 200 m) reaches 150 m
+            assertEquals(1, out.cutProfiles.size());
+            assertEquals(170, out.cutProfiles.getFirst().getSource().getCoordinate().x, 1e-6);
+        }
+    }
+
+    /**
      * Test regression on https://github.com/Universite-Gustave-Eiffel/NoiseModelling/issues/890
      * Each point source of a line source must be oriented along the line segment it lies on
      *
