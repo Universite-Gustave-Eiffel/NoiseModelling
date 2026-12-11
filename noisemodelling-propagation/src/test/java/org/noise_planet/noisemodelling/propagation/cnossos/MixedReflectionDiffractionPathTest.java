@@ -158,11 +158,12 @@ class MixedReflectionDiffractionPathTest {
             }
         }
 
-        // The three duplicated cut points of the same wall must produce a single point
+        // The three duplicated cut points of the same wall must produce a single point, and CNOSSOS-EU keeps
+        // only the edge with the largest path difference (Directive 2002/49/EC, Annex II, 2.5.6)
         List<PointPath> diffractionPoints = points.stream()
                 .filter(p -> p.type == PointPath.POINT_TYPE.DIFH_RCRIT)
                 .collect(Collectors.toList());
-        assertEquals(2, diffractionPoints.size(), "Duplicate Rayleigh diffraction points must be removed");
+        assertEquals(1, diffractionPoints.size(), "Only the Rayleigh edge with the largest path difference must be kept");
         for (int i = 1; i < diffractionPoints.size(); i++) {
             assertTrue(!diffractionPoints.get(i).coordinate.equals2D(
                             diffractionPoints.get(i - 1).coordinate),
