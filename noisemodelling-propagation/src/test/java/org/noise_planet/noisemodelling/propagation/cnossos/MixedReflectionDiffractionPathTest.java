@@ -19,7 +19,6 @@ import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPoint;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPointReflection;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutProfile;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.ProfileBuilder;
-import org.noise_planet.noisemodelling.propagation.AttenuationParameters;
 import org.noise_planet.noisemodelling.propagation.SceneWithAttenuation;
 
 import java.io.IOException;
@@ -283,7 +282,7 @@ class MixedReflectionDiffractionPathTest {
 
         ProfileBuilder profileBuilder = new ProfileBuilder().finishFeeding();
         SceneWithAttenuation scene = new SceneWithAttenuation(profileBuilder);
-        AttenuationParameters parameters = new AttenuationParameters(
+        CnossosAttenuationParameters parameters = new CnossosAttenuationParameters(
                 Arrays.asList(1000), Arrays.asList(1000.0), Arrays.asList(0.0));
         CnossosAttenuationOutput output = new CnossosAttenuationOutput(cutProfile);
         output.propagationPath = path;

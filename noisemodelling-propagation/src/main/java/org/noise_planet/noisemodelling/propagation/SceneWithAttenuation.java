@@ -8,6 +8,7 @@ import org.noise_planet.noisemodelling.emission.directivity.OmnidirectionalDirec
 import org.noise_planet.noisemodelling.pathfinder.path.Scene;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.ProfileBuilder;
 import org.noise_planet.noisemodelling.pathfinder.utils.geometry.Orientation;
+import org.noise_planet.noisemodelling.propagation.cnossos.CnossosAttenuationParameters;
 
 import java.sql.SQLException;
 import java.util.*;
@@ -63,15 +64,16 @@ public class SceneWithAttenuation extends Scene {
     public static final String CREF_DATABASE_FIELD = "CREF";
 
     /**
-     * If {@link #cnossosParametersPerPeriod} is empty, attenuation visitor will use this default settings and output
+     * If {@link #attenuationParametersPerPeriod} is empty, attenuation visitor will use this default settings and output
      * empty period
+     * Cnossos parameters are used by default
      */
-    public AttenuationParameters defaultCnossosParameters = new AttenuationParameters();
+    public AttenuationParameters defaultParameters = new CnossosAttenuationParameters();
 
     /**
      * Define attenuation settings to apply for each period
      */
-    public Map<String, AttenuationParameters> cnossosParametersPerPeriod = new HashMap<>();
+    public Map<String, AttenuationParameters> attenuationParametersPerPeriod = new HashMap<>();
 
     /**
      * Keep a known set of all periods of the simulation
@@ -81,7 +83,7 @@ public class SceneWithAttenuation extends Scene {
 
     public SceneWithAttenuation(ProfileBuilder profileBuilder) {
         super(profileBuilder);
-        defaultCnossosParameters.setFrequencies(profileBuilder.frequencyArray);
+        defaultParameters.setFrequencies(profileBuilder.frequencyArray);
     }
 
     public SceneWithAttenuation() {
@@ -118,7 +120,7 @@ public class SceneWithAttenuation extends Scene {
 
     /**
      * Sets the direction attributes for the receiver.
-     * @param directionAttributes
+     * @param directionAttributes direction attributes
      */
     public void setDirectionAttributes(Map<Integer, DirectivitySphere> directionAttributes) {
         this.directionAttributes = directionAttributes;
@@ -211,7 +213,7 @@ public class SceneWithAttenuation extends Scene {
      * @param frequencies Frequency in Hertz
      * @param phi (0 2π) 0 is front
      * @param theta (-π/2 π/2) 0 is horizontal π is top
-     * @return
+     * @return source attenuation
      */
     public double[] getSourceAttenuation(int srcIndex, double[] frequencies, double phi, double theta) {
         int directivityIdentifier = sourceEmissionAttenuation.get(sourcesPk.get(srcIndex));

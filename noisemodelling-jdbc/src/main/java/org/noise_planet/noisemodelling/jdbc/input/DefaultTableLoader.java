@@ -35,6 +35,7 @@ import org.noise_planet.noisemodelling.pathfinder.profilebuilder.ProfileBuilder;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.Wall;
 import org.noise_planet.noisemodelling.pathfinder.utils.AcousticIndicatorsFunctions;
 import org.noise_planet.noisemodelling.propagation.AttenuationParameters;
+import org.noise_planet.noisemodelling.propagation.cnossos.CnossosAttenuationParameters;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -58,9 +59,10 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
     public List<Double> aWeightingArray = Arrays.asList(AcousticIndicatorsFunctions.asOctaveBands(ProfileBuilder.DEFAULT_FREQUENCIES_A_WEIGHTING_THIRD_OCTAVE));
     /**
      * Define attenuation settings to apply for each period
+     * Cnossos parameters are defined by default.
      */
-    public Map<String, AttenuationParameters> cnossosParametersPerPeriod = new HashMap<>();
-    public AttenuationParameters defaultParameters = new AttenuationParameters();
+    public Map<String, AttenuationParameters> attenuationParametersPerPeriod = new HashMap<>();
+    public AttenuationParameters defaultParameters = new CnossosAttenuationParameters();
 
     public static final int DEFAULT_FETCH_SIZE = 300;
     protected int fetchSize = DEFAULT_FETCH_SIZE;
@@ -99,6 +101,7 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
     @Override
     public void initialize(Connection connection, NoiseMapByReceiverMaker noiseMapByReceiverMaker) throws SQLException {
         this.noiseMapByReceiverMaker = noiseMapByReceiverMaker;
+//        defaultParameters =  noiseMapByReceiverMaker.propagationModel.createAttenuationParameters();
         reflectionIgnoreWarningCount.set(0);
         DBTypes dbType = DBUtils.getDBType(connection);
         SceneDatabaseInputSettings inputSettings = noiseMapByReceiverMaker.getSceneInputSettings();
@@ -106,7 +109,7 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
             // Check fields to find appropriate expected data
             if(!inputSettings.sourcesEmissionTableName.isEmpty()) {
                 List<String> sourceFields = JDBCUtilities.getColumnNames(connection, noiseMapByReceiverMaker.getSourcesEmissionTableName());
-                List<String> periods = JDBCUtilities.getUniqueFieldValues(connection, inputSettings.sourcesEmissionTableName, TableLocation.capsIdentifier("period", dbType)).stream().map(String::toUpperCase).collect(Collectors.toList());
+                List<String> periods = JDBCUtilities.getUniqueFieldValues(connection, inputSettings.sourcesEmissionTableName, TableLocation.capsIdentifier("period", dbType)).stream().map(String::toUpperCase).toList();
                 if(sourceFields.contains("LV_SPD")) {
                     if(periods.contains("D") && periods.contains("E") && periods.contains("N")) {
                         inputSettings.inputMode = SceneDatabaseInputSettings.INPUT_MODE.INPUT_MODE_TRAFFIC_FLOW_DEN;
@@ -190,7 +193,7 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
             loadAtmosphericTableSettings(connection, inputSettings.periodAtmosphericSettingsTableName);
         }
         // apply expected frequency to each atmospheric data
-        for(AttenuationParameters parameters : cnossosParametersPerPeriod.values()) {
+        for(AttenuationParameters parameters : attenuationParametersPerPeriod.values()) {
             parameters.setFrequencies(frequencyArray);
         }
         // Load source directivity
@@ -210,7 +213,7 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
              ResultSet resultSet = statement.executeQuery(query)) {
             while (resultSet.next()) {
                 // Placeholder for processing the results
-                AttenuationParameters.readFromDatabase(resultSet, cnossosParametersPerPeriod);
+                defaultParameters.readFromDatabase(resultSet, attenuationParametersPerPeriod);
             }
         }
     }
@@ -250,8 +253,8 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
      * @return a map where the keys represent the time periods (e.g., "D", "E", "N") as strings,
      *         and the values are instances of {@link AttenuationParameters} representing the corresponding parameters.
      */
-    public Map<String, AttenuationParameters> getCnossosParametersPerPeriod() {
-        return cnossosParametersPerPeriod;
+    public Map<String, AttenuationParameters> getAttenuationParametersPerPeriod() {
+        return attenuationParametersPerPeriod;
     }
 
     public int getFetchSize() {
@@ -262,7 +265,7 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
         return directionAttributes;
     }
 
-    private static List<Integer> readFrequenciesFromLwTable(String frequencyPrepend, List<String> sourceField) throws SQLException {
+    private static List<Integer> readFrequenciesFromLwTable(String frequencyPrepend, List<String> sourceField) {
         List<Integer> frequencyValues = new ArrayList<>();
         for (String fieldName : sourceField) {
             if (fieldName.toUpperCase(Locale.ROOT).startsWith(frequencyPrepend)) {
@@ -299,9 +302,9 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
         profileBuilder.setFrequencyArray(frequencyArray);
         SceneWithEmission scene = new SceneWithEmission(profileBuilder, noiseMapByReceiverMaker.getSceneInputSettings());
         scene.setDirectionAttributes(directionAttributes);
-        scene.cnossosParametersPerPeriod = cnossosParametersPerPeriod;
-        scene.defaultCnossosParameters = defaultParameters;
-        scene.periodSet.addAll(cnossosParametersPerPeriod.keySet());
+        scene.attenuationParametersPerPeriod = attenuationParametersPerPeriod;
+        scene.defaultParameters = defaultParameters;
+        scene.periodSet.addAll(attenuationParametersPerPeriod.keySet());
 
         // //////////////////////////////////////////////////////
         // feed freeFieldFinder for fast intersection query
@@ -333,9 +336,9 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
         // Fetch receivers
         String receiverTableName = noiseMapByReceiverMaker.getReceiverTableName();
         String receiverGeomName = GeometryTableUtilities.getGeometryColumnNames(connection,
-                TableLocation.parse(receiverTableName)).get(0);
+                TableLocation.parse(receiverTableName)).getFirst();
         int intPk = JDBCUtilities.getIntegerPrimaryKey(connection.unwrap(Connection.class), TableLocation.parse(receiverTableName, dbType));
-        String pkSelect = "";
+        String pkSelect;
         if(intPk >= 1) {
             pkSelect = ", " + TableLocation.quoteIdentifier(JDBCUtilities.getColumnName(connection, receiverTableName, intPk), dbType);
         } else {
@@ -483,12 +486,12 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
 
     /**
      * Fetches buildings data for the specified cell envelope and adds them to the profile builder.
-     * @param connection     the database connection to use for querying the buildings data.
+     * @param connection     the database connection to use for querying the buildings' data.
      * @param buildingTableParameters Database settings for the building table
      * @param fetchEnvelope  the envelope representing the cell to fetch buildings data for.
      * @param builder        the profile builder to which the buildings data will be added.
      * @param geometryFactory geometry factory instance with SRID set.
-     * @throws SQLException  if an SQL exception occurs while fetching the buildings data.
+     * @throws SQLException  if an SQL exception occurs while fetching the buildings' data.
      */
     public static void fetchCellBuildings(Connection connection, BuildingTableParameters buildingTableParameters,
                                           Envelope fetchEnvelope, ProfileBuilder builder,
@@ -546,7 +549,7 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
             additionalQuery += ", " + pkBuilding;
         }
         String buildingGeomName = getGeometryColumnNames(connection,
-                TableLocation.parse(buildingTableParameters.buildingsTableName, dbType)).get(0);
+                TableLocation.parse(buildingTableParameters.buildingsTableName, dbType)).getFirst();
         try (PreparedStatement st = connection.prepareStatement(
                 "SELECT " + TableLocation.quoteIdentifier(buildingGeomName) + additionalQuery + " FROM " +
                         buildingTableParameters.buildingsTableName + " WHERE " +
@@ -768,7 +771,7 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
             double startX = Math.floor(fetchEnvelope.getMinX() / groundSurfaceSplitSideLength) * groundSurfaceSplitSideLength;
             double startY = Math.floor(fetchEnvelope.getMinY() / groundSurfaceSplitSideLength) * groundSurfaceSplitSideLength;
             String soilGeomName = getGeometryColumnNames(connection,
-                    TableLocation.parse(soilTableName, dbType)).get(0);
+                    TableLocation.parse(soilTableName, dbType)).getFirst();
             try (PreparedStatement st = connection.prepareStatement(
                     "SELECT " + TableLocation.quoteIdentifier(soilGeomName, dbType) + ", G FROM " +
                             soilTableName + " WHERE " +
@@ -823,7 +826,7 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
      * @param connection Active connection
      * @param fetchEnvelope Fetch envelope
      * @param scene (Out) Propagation process input data
-     * @throws SQLException
+     * @throws SQLException if the SQL query is not correct
      */
     public void fetchCellSource(Connection connection, Envelope fetchEnvelope, SceneWithEmission scene, boolean doIntersection)
             throws SQLException {
@@ -837,7 +840,7 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
         if (geomFields.isEmpty()) {
             throw new SQLException(String.format("The table %s does not exists or does not contain a geometry field", sourceTableIdentifier));
         }
-        String sourceGeomName = geomFields.get(0);
+        String sourceGeomName = geomFields.getFirst();
         Geometry domainConstraint = geometryFactory.toGeometry(fetchEnvelope);
         Tuple<String, Integer> primaryKey = JDBCUtilities.getIntegerPrimaryKeyNameAndIndex(
                 connection.unwrap(Connection.class), TableLocation.parse(sourcesTableName, dbType));

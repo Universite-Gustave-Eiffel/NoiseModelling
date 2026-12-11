@@ -35,6 +35,8 @@ public class AttenuationVisitor implements CutPlaneVisitor {
     public AttenuationVisitor(AttenuationComputeOutput multiThreadParent) {
         this.multiThreadParent = multiThreadParent;
         this.keepRays = multiThreadParent.exportPaths;
+        // Create a PropagationModel instance
+        propagationModel = multiThreadParent.propagationModelFactory.createPropagationModel();
     }
 
     /**
@@ -47,8 +49,7 @@ public class AttenuationVisitor implements CutPlaneVisitor {
      */
     @Override
     public PathSearchStrategy onNewCutPlane(CutProfile cutProfile) {
-        // Create a PropagationModel instance
-        propagationModel = multiThreadParent.propagationModelCreator.create();
+        propagationModel.initialize();
         multiThreadParent.cutProfileCount.addAndGet(1);
         final SceneWithAttenuation scene = multiThreadParent.scene;
         CutPointReceiver receiver = cutProfile.getReceiver();
@@ -59,15 +60,15 @@ public class AttenuationVisitor implements CutPlaneVisitor {
             return PathSearchStrategy.CONTINUE;
         }
         // Push attenuation for each period
-        if(!multiThreadParent.scene.cnossosParametersPerPeriod.isEmpty()) {
-            for (Map.Entry<String, AttenuationParameters> cnossosParametersEntry :
-                    multiThreadParent.scene.cnossosParametersPerPeriod.entrySet()) {
-                processAndStoreAttenuation(scene, cutProfile, cnossosParametersEntry.getKey(),
-                        cnossosParametersEntry.getValue());
+        if(!multiThreadParent.scene.attenuationParametersPerPeriod.isEmpty()) {
+            for (Map.Entry<String, AttenuationParameters> attenuationParametersEntry :
+                    multiThreadParent.scene.attenuationParametersPerPeriod.entrySet()) {
+                processAndStoreAttenuation(scene, cutProfile, attenuationParametersEntry.getKey(),
+                        attenuationParametersEntry.getValue());
             }
         } else {
             processAndStoreAttenuation(scene, cutProfile, "",
-                    multiThreadParent.scene.defaultCnossosParameters);
+                    multiThreadParent.scene.defaultParameters);
         }
 
         return PathSearchStrategy.CONTINUE;
@@ -91,6 +92,7 @@ public class AttenuationVisitor implements CutPlaneVisitor {
         List<AttenuationOutput> attenuationList = propagationModel.computeAttenuation(scene, cutProfile,
                 attenuationParameters,multiThreadParent.exportAttenuationMatrix);
         for (AttenuationOutput attenuationOutput : attenuationList) {
+            attenuationOutput.setTimePeriod(period);
             double[] aGlobalMeteo = attenuationOutput.getaGlobal();
             if (aGlobalMeteo != null && aGlobalMeteo.length > 0) {
                 receiverAttenuationLevels.add(new ReceiverNoiseLevel(

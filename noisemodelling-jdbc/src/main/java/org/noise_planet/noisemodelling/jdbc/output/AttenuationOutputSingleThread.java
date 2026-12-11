@@ -32,8 +32,10 @@ import static org.noise_planet.noisemodelling.pathfinder.utils.AcousticIndicator
 
 
 /**
- * Managed by a single thread, process all incoming vertical profile, compute attenuation and push on appropriate stack
- * for exporting result values in a thread safe way. It processes the receiver one at a time.
+ * Launch the PropagationModel's methods to compute the attenuation
+ * and push on appropriate stack for exporting result values in a thread
+ * safe way. An instance is created for each receiver and is managed by a
+ * single thread.
  */
 public class AttenuationOutputSingleThread implements CutPlaneVisitor {
     private static final int UNKNOWN_SOURCE_ID = -1;
@@ -142,6 +144,7 @@ public class AttenuationOutputSingleThread implements CutPlaneVisitor {
             }
         }
         for (AttenuationOutput attenuationOutput : attenuationList) {
+            attenuationOutput.setTimePeriod(period);
             double[] attenuationDb = attenuationOutput.getaGlobal();
             double[] attenuation = dBToW(attenuationDb);
             double[] levels;
@@ -251,8 +254,7 @@ public class AttenuationOutputSingleThread implements CutPlaneVisitor {
      */
     @Override
     public PathSearchStrategy onNewCutPlane(CutProfile cutProfile) {
-        // Create a PropagationModel instance
-        propagationModel = multiThread.propagationModelCreator.create();
+        propagationModel.initialize();
         PathSearchStrategy strategy = PathSearchStrategy.CONTINUE;
         multiThread.resultsCache.cutProfileCount.addAndGet(1);
         final SceneWithEmission scene = multiThread.sceneWithEmission;
@@ -267,14 +269,14 @@ public class AttenuationOutputSingleThread implements CutPlaneVisitor {
         long sourcePk = source.sourcePk == -1 ? source.id : source.sourcePk;
         if(scene.wjSources.isEmpty()) {
             // No emission push only attenuation for each period
-            if(!scene.cnossosParametersPerPeriod.isEmpty()) {
+            if(!scene.attenuationParametersPerPeriod.isEmpty()) {
                 for (Map.Entry<String, AttenuationParameters> propagationParametersEntry :
-                        scene.cnossosParametersPerPeriod.entrySet()) {
+                        scene.attenuationParametersPerPeriod.entrySet()) {
                     strategy = processAndStoreAttenuation(cutProfile, propagationParametersEntry.getValue(),
                             propagationParametersEntry.getKey(), new double[0], sourcePk);
                 }
             } else {
-                strategy = processAndStoreAttenuation(cutProfile, scene.defaultCnossosParameters,
+                strategy = processAndStoreAttenuation(cutProfile, scene.defaultParameters,
                         "", new double[0], sourcePk);
             }
         } else {
@@ -285,12 +287,12 @@ public class AttenuationOutputSingleThread implements CutPlaneVisitor {
                 for (SceneWithEmission.PeriodEmission periodEmission : emissions) {
                     String period = periodEmission.period;
                     // look for specific atmospheric settings for this period
-                    if(scene.cnossosParametersPerPeriod.containsKey(period)) {
+                    if(scene.attenuationParametersPerPeriod.containsKey(period)) {
                         strategy = processAndStoreAttenuation(cutProfile,
-                                scene.cnossosParametersPerPeriod.get(period), period,
+                                scene.attenuationParametersPerPeriod.get(period), period,
                                 periodEmission.emission, sourcePk);
                     } else {
-                        strategy = processAndStoreAttenuation(cutProfile, scene.defaultCnossosParameters,
+                        strategy = processAndStoreAttenuation(cutProfile, scene.defaultParameters,
                                 period, periodEmission.emission, sourcePk, defaultAttenuation);
                     }
                 }
@@ -333,7 +335,7 @@ public class AttenuationOutputSingleThread implements CutPlaneVisitor {
     @Override
     public void startReceiver(PathFinder.ReceiverPointInfo receiver, Collection<PathFinder.SourcePointInfo> sourceList) {
         // Create a PropagationModel instance
-        propagationModel = multiThread.propagationModelCreator.create();
+        propagationModel = multiThread.propagationModelFactory.createPropagationModel();
         // Quickly evaluate the maximum expected power level at receiver location
         // using all nearby sources maximum emission in reflective direct field
         if(dbSettings.isMaximumErrorPruningEnabled() && !multiThread.sceneWithEmission.wjSources.isEmpty()) {
@@ -354,8 +356,8 @@ public class AttenuationOutputSingleThread implements CutPlaneVisitor {
                     for (SceneWithEmission.PeriodEmission periodEmission : emissions) {
                         // Use period-specific attenuation settings when available so the remaining-power
                         // budget matches the actual period being evaluated by the maxError algorithm.
-                        AttenuationParameters parameters = scene.cnossosParametersPerPeriod.getOrDefault(
-                                periodEmission.period, scene.defaultCnossosParameters);
+                        AttenuationParameters parameters = scene.attenuationParametersPerPeriod.getOrDefault(
+                                periodEmission.period, scene.defaultParameters);
                         double[] attenuationPerPeriod = attenuationByParameters.get(parameters);
                         if(attenuationPerPeriod == null) {
                             attenuationPerPeriod = minimalDirectFieldAttenuation(sourcePointInfo, receiver, parameters);
@@ -401,7 +403,7 @@ public class AttenuationOutputSingleThread implements CutPlaneVisitor {
     }
 
     /**
-     * Adds Cnossos paths to a concurrent stack while maintaining the maximum stack size.
+     * Adds attenuation computation outputs to a concurrent stack while maintaining the maximum stack size.
      * @param stack Stack to feed
      * @param data rays
      */

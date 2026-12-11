@@ -9,20 +9,16 @@
 
 package org.noise_planet.noisemodelling.propagation.template;
 
-import org.noise_planet.noisemodelling.pathfinder.PathFinder;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutProfile;
-import org.noise_planet.noisemodelling.propagation.AttenuationParameters;
-import org.noise_planet.noisemodelling.propagation.PropagationModel;
-import org.noise_planet.noisemodelling.propagation.SceneWithAttenuation;
-import org.noise_planet.noisemodelling.propagation.AttenuationOutput;
-import org.noise_planet.noisemodelling.propagation.cnossos.CnossosPath;
+import org.noise_planet.noisemodelling.propagation.*;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
  * Template of propagation model. To be used as a basis
- * for new P2P model implementation.
+ * for new propagation model implementation.
  * @author Martin Glesser
  */
 public class TemplatePropagationModel implements PropagationModel {
@@ -33,11 +29,19 @@ public class TemplatePropagationModel implements PropagationModel {
     public TemplatePropagationModel(){}
 
     /**
-     * Compute the attenuation for a given cut-profile
+     * Initialize the attenuation computation each time a new cut plane is detected
+     */
+    @Override
+    public void initialize() {
+
+    }
+
+    /**
+     * Compute the attenuation for a given cut-profile and a given period
      *
-     * @param scene Geometrical information about the propagation scene
+     * @param scene Information about the propagation scene
      * @param cutProfile Geometrical cross-section
-     * @param attenuationParameters parameters of the computation
+     * @param attenuationParameters parameters of the computation for the period considered
      * @param isExportAttenuationMatrix if true, store intermediate values in attenuationOutput for debugging purpose
      * @return List of AttenuationOutput objects
      */
@@ -46,8 +50,11 @@ public class TemplatePropagationModel implements PropagationModel {
                                                       boolean isExportAttenuationMatrix) {
         // Attenuation computation here
         List<AttenuationOutput> attenuationOutputs = new ArrayList<>();
-        AttenuationOutput attenuationOutput = new AttenuationOutput(cutProfile);
-        attenuationOutput.aGlobal = new double[]{0};
+        AttenuationOutput attenuationOutput = new AttenuationOutput(cutProfile); // Store propagation path
+        double[] attenuation = new double[scene.defaultParameters.getFrequencies().size()];
+        Arrays.fill(attenuation, 0);
+        attenuationOutput.aGlobal = attenuation;
+        attenuationOutput.lineString = cutProfile.getPropagationPath();
         attenuationOutputs.add(attenuationOutput);
         //
         return attenuationOutputs;
