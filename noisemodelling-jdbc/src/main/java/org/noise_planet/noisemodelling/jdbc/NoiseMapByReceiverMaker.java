@@ -445,6 +445,18 @@ public class NoiseMapByReceiverMaker extends GridMapMaker {
     }
 
     /**
+     * Setter for the propagation model to be used (this method should be called before setting any attenuation
+     * parameter in tableLoader as it resets the defaultParameters)
+     * @param propagationModel Propagation model creator
+     */
+    public void setPropagationModel(PropagationModelFactory propagationModel) {
+        this.propagationModel = propagationModel;
+        if(this.getPropagationProcessDataFactory() instanceof DefaultTableLoader tableLoader) {
+            tableLoader.defaultParameters = propagationModel.createAttenuationParameters();
+        }
+    }
+
+    /**
      * A factory interface for initializing input propagation process data for noise map computation.
      */
     public interface TableLoader {
@@ -466,16 +478,5 @@ public class NoiseMapByReceiverMaker extends GridMapMaker {
          * @return Scene to feed the data
          */
         SceneWithEmission create(Connection connection, CellIndex cellIndex, Set<Long> skipReceivers) throws SQLException;
-    }
-
-    /**
-     * Setter for the propagation model to be used (this method should be called before setting any attenuation
-     * parameter in tableLoader as it resets the defaultParameters)
-     * @param propagationModel Propagation model creator
-     */
-    public void setPropagationModel(PropagationModelFactory propagationModel) {
-        this.propagationModel = propagationModel;
-        DefaultTableLoader tableLoader =  (DefaultTableLoader) this.getPropagationProcessDataFactory();
-        tableLoader.defaultParameters = propagationModel.createAttenuationParameters();
     }
 }
