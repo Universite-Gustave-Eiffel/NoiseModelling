@@ -45,7 +45,7 @@ Optional inputs
 ~~~~~~~~~~~~~~~
 
 ``invert`` — *Invert the subtraction ?*
-   Invert the substraction?
+   Invert the subtraction?
    
    * False (default) : Primary map - Second map
    

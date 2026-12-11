@@ -46,9 +46,9 @@ inputs = [
                 type: String.class
         ],
         invert: [
-                name: 'Invert the substraction',
-                title: 'Invert the substraction ?',
-                description: 'Invert the substraction? </br>' +
+                name: 'Invert the subtraction',
+                title: 'Invert the subtraction ?',
+                description: 'Invert the subtraction? </br>' +
                              '<ul>' +
                              '<li>False (default) : Primary map - Second map</li>' +
                              '<li>True : Second map - Primary map</li></ul>',

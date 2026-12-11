@@ -33,7 +33,7 @@ Optional inputs
 
    Type: ``String``
 
-   Default: ````
+   Default: (empty string)
 
 ``confHumidity`` — *Relative humidity*
    🌧 Humidity for noise propagation (%) [0,100]

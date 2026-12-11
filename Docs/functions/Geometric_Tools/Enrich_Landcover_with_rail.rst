@@ -28,13 +28,13 @@ And four parameters:
 
 * Railway platform data file (railwayPlatformDataFile): URL of the railway platform data file in CNOSSOS format (json). By default, the file provided with NoiseModelling is used (Optional)
 
-The railway platform geometry (track gauge, ground factors, heights and section widths) is read from the PLATFORM column of the input railways table and resolved against the railway platform data file. In the schema below, the points (in orange) will be inserted into the DEM. d2, d3 and d4 (the section half-widths) are taken from the platform definition (d2_0, d3_0 and d4_0 respectively), and d4 can be overridden by the railWidth column when it is present in the railways table:
+The railway platform geometry (track gauge, ground factors, heights and section widths) is read from the PLATFORM column of the input railways table and resolved against the railway platform data file. The number of tracks on the railway is read from the NTRACK column of the input railways table. In the schema below, the ground surface zones (in green, orange, red) are inserted into the landcover. d1, d3 and d4 (the section half-widths) are taken from the platform definition (d1_0, d3_0 and d4_0 respectively) and extended for multi-track lines by (NTRACK-1) times the track spacing. The railWidth column, when present in the railways table, overrides the total platform width (d4) and is not affected by the number of tracks; in that case d1 and d3 are recomputed relative to the provided width (d1 = d1_0 + railWidth - d4_0 and d3 = d3_0 + railWidth - d4_0). Each zone is assigned the ground factor of the corresponding platform section:
 
-* d2 = d2_0
+* d1 = d1_0 (or d1_0 + railWidth - d4_0 when railWidth is present), ground factor g3
 
-* d3 = d3_0
+* d3 = d3_0 (or d3_0 + railWidth - d4_0 when railWidth is present), ground factor g2
 
-* d4 = d4_0, or railWidth if the railWidth column is present
+* d4 = d4_0, or railWidth when the railWidth column is present, ground factor g1
 
 .. figure:: railway_plateform.png
    :align: center

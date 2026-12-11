@@ -17,13 +17,12 @@ public class Wall extends LineObstruction {
     /**
      * Constructor using a lineSegment, id and relative height.
      * @param line     Segment of the wall.
-     * @param originId Id or index of the source building or topographic triangle.
+     * @param originId Id or index of the source building or topographic triangle. {@link ProfileBuilder#getWall(int)}
      */
     public Wall(LineSegment line, int originId, ProfileBuilder.IntersectionType type) {
         this.line = line;
         this.originId = originId;
         this.type = type;
-
         this.isValid = validateZCoordinates();
     }
 

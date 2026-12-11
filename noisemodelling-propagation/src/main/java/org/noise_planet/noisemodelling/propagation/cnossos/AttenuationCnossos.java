@@ -651,12 +651,19 @@ public class AttenuationCnossos {
         PointPath pDif = ptList.stream().filter(p -> p.type.equals(PointPath.POINT_TYPE.DIFH)).findFirst().orElse(null);
 
         if (pDif != null && !pDif.alphaWall.isEmpty()) {
-            // Get Cref for this source (0 = no body barrier for road/open freight, 1 = fully reflecting)
-            double cref = scene == null ? 0.0 : scene.sourceCref.getOrDefault(cnossosPath.cutProfile.getSource().sourcePk, 0.0);
+            // §2.5.6: the vehicle body has an equivalent reflection coefficient Cref that is normally
+            // 1 (0 only for open flat-bed freight wagons). A source is a rail source if it carries a
+            // HRAIL value (rail sources always do; road/industrial sources never do). Rail sources
+            // without an explicit CREF default to 1 per the method; non-rail sources default to 0 so
+            // the train-body correction is never applied to them.
+            long sourcePk = cnossosPath.cutProfile.getSource().sourcePk;
+            boolean isRailSource = scene != null && scene.sourceHRail.containsKey(sourcePk);
+            double cref = scene == null ? 0.0
+                    : scene.sourceCref.getOrDefault(sourcePk, isRailSource ? 1.0 : 0.0);
             if (cref > 0){
                 // Get hRail for this source (rail-specific, default 0.18m)
                 // Default is 0.18m (rail above ballast; ballast is considered as ground reference)
-                double hRail = scene.sourceHRail.getOrDefault(cnossosPath.cutProfile.getSource().sourcePk, DEFAULT_H_RAIL);
+                double hRail = scene.sourceHRail.getOrDefault(sourcePk, DEFAULT_H_RAIL);
                 int nMax = scene.bodyBarrierMaxReflectionOrder; // maximum reflection order N
                 Coordinate rcv = ptList.get(ptList.size() - 1).coordinate;
 
@@ -667,14 +674,20 @@ public class AttenuationCnossos {
 
                 // dr = rcv.x = dB + dR (total horizontal distance source → receiver)
                 double dr = rcv.x;
-                // h0 = altitude of rail top (reference plane for CNOSSOS body barrier)
-                double h0 = src.y + hRail;
+                // h0 = altitude of rail top (reference plane for CNOSSOS body barrier): ground under the source
+                // plus hRail. The source itself is already hRail + its own height above the ground.
+                double h0 = ptList.getFirst().altitude + hRail;
+                // hs = source height above rail top (0.5 m for source A, 4 m for source B)
+                double hs = src.y - h0;
                 // hr = receiver height above rail top
                 double hr = rcv.y - h0;
-                // hbRel = barrier height above rail top (for the dB < 5·hB condition)
+                // hbRel = barrier height above rail top (for the dB ≤ 5·hB condition)
                 double hbRel = hb - h0;
 
-                if (db < 5 * hbRel) {
+                // §2.5.6: "If dB > 5·hB or α(f) > 0,8 no train barrier interaction is taken into
+                // account". The interaction therefore still applies at the d_B = 5·h_B boundary,
+                // so the gate is ≤ (not <).
+                if (db <= 5 * hbRel) {
                     double[] deltaL = new double[data.getFrequencies().size()];
                     for (int idfreq = 0; idfreq < data.getFrequencies().size(); idfreq++) {
                         if (pDif.alphaWall.get(idfreq) < 0.8){
@@ -696,7 +709,7 @@ public class AttenuationCnossos {
 
                                 // (2.5.41) rn = |SnR| — Bug #2 fix: di - dr, not di - (db+dr)
                                 // dr already = dB+dR in the 2D profile coordinate system
-                                rn[i] = sqrt(pow(di - dr, 2) + pow(hRail - hr, 2));
+                                rn[i] = sqrt(pow(di - dr, 2) + pow(hs - hr, 2));
 
                                 // (2.5.40) ΔLgeo,n = 20·lg(r0/rn)
                                 deltaGeo[i][0] = 20 * log10(rn[0] / rn[i]);
@@ -762,6 +775,9 @@ public class AttenuationCnossos {
                                 deltaL[idfreq] += dBToW(deltaGeo[i][0] + deltaDif[i][0]
                                         + deltaAbs[i][0] + deltaRef[i][0] + deltaRetroDif[i]);
                             }
+                        } else {
+                            // Absorbing screen in this band: no correction (0 dB)
+                            deltaL[idfreq] = dBToW(0);
                         }
                     }
                     deltaBodyScreen = wToDb(deltaL);

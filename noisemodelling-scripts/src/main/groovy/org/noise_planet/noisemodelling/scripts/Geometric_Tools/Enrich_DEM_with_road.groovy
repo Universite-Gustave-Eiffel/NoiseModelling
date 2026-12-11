@@ -48,7 +48,8 @@ description = '&#10145;&#65039; Insert altimetric points coming from roads into 
                 '<li>Road platform height (hRoad): Roads platform height (Optional). Default value = 0.0m</li>' +
                 '<li>Input SRID (inputSRID): SRID of the input tables (Optional)</li>' +
                 '<li>Output suffix (outputSuffix): Suffix applied at the end of the resulting table name (Optional). If not specified, "ENRICHED" is applied</li>' +
-              '</ul>'
+              '</ul>' +
+              'The input roads must have a Z coordinate (3D geometries). A road without Z stops the script with an explicit message.'
 
 
 inputs = [
@@ -157,15 +158,16 @@ def exec(Connection connection, input) {
     logger.info('Start enrich the DEM')
 
     def sql = new Sql(connection)
+    DataBaseUtilities.checkLinesHaveZ(connection, inputRoad)
 
     def import_roads = """
     ------------
-    -- Import roads
+    -- Import roads (only 3D roads, whatever their altitude)
     -- Road width is precalculated into WIDTH column. When largeur < 3, then 3m
 
     DROP TABLE IF EXISTS dem_roads;
-    CREATE TABLE dem_roads AS SELECT THE_GEOM, 'ROAD' as SOURCE, (CASE WHEN $roadWidth IS NOT NULL AND $roadWidth>3 THEN $roadWidth/2 ELSE 1.5 END) as WIDTH 
-        FROM $inputRoad WHERE st_zmin(THE_GEOM) > 0;
+    CREATE TABLE dem_roads AS SELECT THE_GEOM, 'ROAD' as SOURCE, (CASE WHEN $roadWidth IS NOT NULL AND $roadWidth>3 THEN $roadWidth/2.0 ELSE 1.5 END) as WIDTH 
+        FROM $inputRoad WHERE ST_CoordDim(THE_GEOM) = 3;
     CREATE SPATIAL INDEX ON dem_roads(THE_GEOM);
     ALTER TABLE dem_roads ADD PK_LINE INT AUTO_INCREMENT NOT NULL;
     ALTER TABLE dem_roads add primary key(PK_LINE);
@@ -179,9 +181,9 @@ def exec(Connection connection, input) {
 
     DROP TABLE DEM_WITHOUT_PTLINE IF EXISTS;
     CREATE TABLE DEM_WITHOUT_PTLINE(THE_GEOM geometry(POINTZ, $srid), source varchar) AS SELECT st_setsrid(THE_GEOM, $srid), 'DEM' FROM $inputDEM;
-    -- Remove DEM points that are less than $roadWidth far FROM roads
+    -- Remove DEM points that are less than the road half-width + 5 m far FROM roads
     DELETE FROM DEM_WITHOUT_PTLINE WHERE EXISTS (SELECT 1 FROM dem_roads b 
-        WHERE ST_EXPAND(DEM_WITHOUT_PTLINE.THE_GEOM, 20) && b.THE_GEOM 
+        WHERE ST_EXPAND(DEM_WITHOUT_PTLINE.THE_GEOM, (SELECT COALESCE(MAX(WIDTH), 0) + 5 FROM dem_roads)) && b.THE_GEOM 
         AND ST_DISTANCE(DEM_WITHOUT_PTLINE.THE_GEOM, b.THE_GEOM)< b.WIDTH+5 LIMIT 1) ;
     
     -- Create buffer points from roads and copy the elevation from the roads to the point

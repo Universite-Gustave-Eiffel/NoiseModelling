@@ -22,6 +22,8 @@ And three optional parameters:
 
 * Output suffix (outputsuffix): suffix applied at the end of the resulting table name. If not specified, "ENRICHED" is applied
 
+The input linestrings must have a Z coordinate (3D geometries). A linestring without Z stops the script with an explicit message.
+
 Arguments
 ---------
 

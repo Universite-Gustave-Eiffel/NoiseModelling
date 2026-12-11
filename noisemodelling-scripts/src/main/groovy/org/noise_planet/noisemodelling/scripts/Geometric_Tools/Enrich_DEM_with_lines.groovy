@@ -47,8 +47,9 @@ description = '&#10145;&#65039; Insert altimetric points coming from linestring 
               ' <ul>' +
                 '<li>Input SRID (inputSRID): SRID of the input tables</li>' +
                 '<li>Source (source): Text indicating the source of the linestring layer. Can be useful to distinguish the points in the resulting DEM . If not specified, "LINESTRING" is applied</li>' +
-                '<li>Output suffix (outputsuffix): suffix applied at the end of the resuling table name. If not specified, "ENRICHED" is applied</li>' +
-              '</ul>'
+                '<li>Output suffix (outputsuffix): suffix applied at the end of the resulting table name. If not specified, "ENRICHED" is applied</li>' +
+              '</ul>' +
+              'The input linestrings must have a Z coordinate (3D geometries). A linestring without Z stops the script with an explicit message.'
 
 inputs = [
         inputSRID : [
@@ -173,7 +174,7 @@ def exec(Connection connection, input) {
         outputsuffix = input["outputsuffix"] as String
     }
 
-    String enrichedDEM = input["inputDEM"] + "_" + input["outputsuffix"] as String
+    String enrichedDEM = inputDEM + "_" + outputsuffix
 
     
     // print to command window
@@ -189,6 +190,7 @@ def exec(Connection connection, input) {
     logger.info('Start enrich the DEM')
 
     def sql = new Sql(connection)
+    DataBaseUtilities.checkLinesHaveZ(connection, inputLine)
 
 
     def import_dem_without_source = """
