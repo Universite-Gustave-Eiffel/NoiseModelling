@@ -343,20 +343,16 @@ public class PathFinder {
                                                                  ReceiverPointInfo rcv,
                                                                  CutPlaneVisitor dataOut,
                                                                  MirrorReceiversCompute receiverMirrorIndex) {
-        CutPlaneVisitor.PathSearchStrategy strategy = CutPlaneVisitor.PathSearchStrategy.CONTINUE;
-        double propaDistance = src.getCoord().distance(rcv.getCoordinates());
-        if (propaDistance < data.maxSrcDist) {
-            // Process direct : horizontal and vertical diff
-            strategy = directPath(src, rcv, data.computeVerticalDiffraction,
-                    data.computeHorizontalDiffraction, dataOut);
-            if(strategy.equals(CutPlaneVisitor.PathSearchStrategy.SKIP_SOURCE) ||
-                    strategy.equals(CutPlaneVisitor.PathSearchStrategy.SKIP_RECEIVER)) {
-                return strategy;
-            }
-            // Process reflection
-            if (data.reflexionOrder > 0) {
-                strategy = computeReflexion(rcv, src, receiverMirrorIndex, dataOut, strategy);
-            }
+        // Process direct : horizontal and vertical diff
+        CutPlaneVisitor.PathSearchStrategy strategy = directPath(src, rcv, data.computeVerticalDiffraction,
+                data.computeHorizontalDiffraction, dataOut);
+        if(strategy.equals(CutPlaneVisitor.PathSearchStrategy.SKIP_SOURCE) ||
+                strategy.equals(CutPlaneVisitor.PathSearchStrategy.SKIP_RECEIVER)) {
+            return strategy;
+        }
+        // Process reflection
+        if (data.reflexionOrder > 0) {
+            strategy = computeReflexion(rcv, src, receiverMirrorIndex, dataOut, strategy);
         }
         return strategy;
     }
@@ -965,9 +961,10 @@ public class PathFinder {
         }
         ArrayList<Integer> ptsSegment = new ArrayList<>();
         double li = splitLineStringIntoPoints(source, segmentSizeConstraint, pts, ptsSegment);
+        double[] sectionDistances = distanceToSections(source.getCoordinates(), li, pts.size(), receiverCoord);
         for (int ptIndex = 0; ptIndex < pts.size(); ptIndex++) {
             Coordinate pt = pts.get(ptIndex);
-            if (pt.distance(receiverCoord) < data.maxSrcDist) {
+            if (sectionDistances[ptIndex] < data.maxSrcDist) {
                 // use the orientation of the line source segment the point lies on
                 int segmentIndex = ptsSegment.get(ptIndex);
                 Vector3D v = lineSegmentDirection(source, segmentIndex);
@@ -985,6 +982,48 @@ public class PathFinder {
                 sourceList.add(new SourcePointInfo(srcIndex, sourcePk, pt, li, orientation));
             }
         }
+    }
+
+    /**
+     * 2D distance from a point to each section of a line, in one walk along the line. Section k goes from
+     * k * sectionLength to (k + 1) * sectionLength along the line (3D length, or 2D when a Z is missing, as in
+     * splitLineStringIntoPoints), and the last section goes up to the end of the line.
+     * @param line Coordinates of the line
+     * @param sectionLength Length of the sections (m)
+     * @param sectionCount Number of sections
+     * @param p Point
+     * @return Distance from p to the nearest point of each section (m)
+     */
+    static double[] distanceToSections(Coordinate[] line, double sectionLength, int sectionCount, Coordinate p) {
+        double[] distances = new double[sectionCount];
+        Arrays.fill(distances, Double.POSITIVE_INFINITY);
+        int section = 0;
+        double sectionEnd = sectionCount > 1 ? sectionLength : Double.POSITIVE_INFINITY;
+        double segmentStart = 0;
+        for (int i = 0; i < line.length - 1 && sectionCount > 0; i++) {
+            LineSegment segment = new LineSegment(line[i], line[i + 1]);
+            double length = line[i].distance3D(line[i + 1]);
+            if (isNaN(length)) {
+                length = segment.getLength();
+            }
+            double segmentEnd = segmentStart + length;
+            double from = segmentStart;
+            // cut the segment at each section end it crosses
+            while (length > 0) {
+                double to = min(sectionEnd, segmentEnd);
+                Coordinate partStart = segment.pointAlong((from - segmentStart) / length);
+                Coordinate partEnd = segment.pointAlong((to - segmentStart) / length);
+                distances[section] = min(distances[section], Distance.pointToSegment(p, partStart, partEnd));
+                if (sectionEnd >= segmentEnd) {
+                    break;
+                }
+                from = sectionEnd;
+                section++;
+                sectionEnd = section < sectionCount - 1 ? (section + 1) * sectionLength : Double.POSITIVE_INFINITY;
+            }
+            segmentStart = segmentEnd;
+        }
+        return distances;
     }
 
     /**
