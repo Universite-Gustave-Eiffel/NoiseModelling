@@ -35,10 +35,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
-      - name: Set up JDK
+      # Set up the jdk using version 25 of Adoptium Temurin
+      - name: Setup java 25 using Adoptium Temurin
         uses: actions/setup-java@v6
         with:
-          java-version: 25
+          distribution: 'temurin'
+          java-version: '25'
       - name: Setup Python
         uses: actions/setup-python@v6
         with:
