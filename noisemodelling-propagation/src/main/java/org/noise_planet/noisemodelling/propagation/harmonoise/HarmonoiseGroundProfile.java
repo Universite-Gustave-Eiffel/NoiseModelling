@@ -44,25 +44,26 @@ public class HarmonoiseGroundProfile {
      * @param cutProfile 3D profile from source to receiver
      */
     public HarmonoiseGroundProfile(CutProfile cutProfile){
-        this(cutProfile, 1, 0, 0, 0, 0);
+        this(cutProfile, 1, 0, 0, 0);
     }
 
     /**
      * Initialize HarmonoiseGroundProfile object from CutProfile object considering
-     * log/lin celerity profile: c(z) = c0 + az + bln(1+z/z0).
+     * log/lin celerity profile: c(z) = c0 + az + bln(1+z/z0), with z0 = 0.1 m.
      *
      * @param cutProfile 3D profile from source to receiver
      * @param segmentLengthRatio if >0, the profile will be refined with smaller segments
      *                           than the paper recommendation
      * @param aMeteo linear component of the lin/log celerity profile
      * @param bMeteo log component of the lin/log celerity profile
+     * @param c0 sound celerity
      */
     public HarmonoiseGroundProfile(CutProfile cutProfile, double segmentLengthRatio, double aMeteo, double bMeteo,
-                                   double z0, double c0){
+                                   double c0){
         // Get the whole 2D profile including ground points
         List<Integer> indices = extractGroundVertices(cutProfile);
         // Curve profile to account for meteo
-        double radius = computeRadius(aMeteo, bMeteo, z0, c0);
+        double radius = computeRadius(aMeteo, bMeteo, c0);
         if(radius != 0) {
             refine(segmentLengthRatio, indices);
             curve(radius, cutProfile, indices);
@@ -91,14 +92,17 @@ public class HarmonoiseGroundProfile {
     }
 
     /**
-     * Compute the equivalent curvature radius Rc of the linear profile c(z) = c0 + c0/Rc.z
+     * Compute the equivalent curvature radius Rc of the linear profile c(z) = c0 (1 + z/Rc)
      * that agree as much as possible with the lin/log profile c(z) = c0 + az + bln(1+z/z0)
-     * according to Harmonoise methodology.
-     * Ref: Salomons et al section 3
+     * with z0 = 0.1m, according to Harmonoise methodology.
+     * Ref: Salomons et al. section 3
      *
+     * @param aMeteo linear component of the lin/log celerity profile
+     * @param bMeteo log component of the lin/log celerity profile
+     * @param c0 celerity of sound
      * @return the equivalent curvature radius
      */
-    public double computeRadius(double aMeteo, double bMeteo, double z0, double c0){
+    public double computeRadius(double aMeteo, double bMeteo, double c0){
         if (aMeteo ==0 && bMeteo ==0) { return 0;}
         double hm = (sourceHeight + receiverHeight) / 2;
         // Linear component of the celerity profile

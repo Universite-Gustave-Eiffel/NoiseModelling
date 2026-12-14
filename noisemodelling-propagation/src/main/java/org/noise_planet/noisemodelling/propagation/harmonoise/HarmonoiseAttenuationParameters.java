@@ -5,14 +5,16 @@ import org.noise_planet.noisemodelling.propagation.cnossos.CnossosAttenuationPar
 
 /**
  * Input parameters for the Harmonoise P2P propagation model
- * @author Pierre Aumond
- * @author Judicaël Picaut, UMRAE
+ * @author Martin Glesser
  */
 public class HarmonoiseAttenuationParameters extends AttenuationParameters {
-    double aMeteo = 0; // linear component of the lin/log celerity profile
-    double bMeteo = 0; // log component of the lin/log celerity profile
-    double z0 = 0;
-    double segmentLengthRatio = 1; // set ratio > 1 to split the ground profile in smaller segments before curvature
+    private double aMeteo = 0; // linear component of the lin/log celerity profile
+    private double bMeteo = 0; // log component of the lin/log celerity profile
+    private double segmentLengthRatio = 1; // set ratio > 1 to split the ground profile in smaller segments before curvature
+    private double stdHs = 0; // standard deviation on the source height
+    private double stdHr = 0; // standard deviation on the receiver height
+    private double gammaT = 5 * Math.pow(10,-6); // typical value for moderate turbulence
+    private boolean isFrequencyAveragingOnly = true;
 
     public HarmonoiseAttenuationParameters() {
         this(false);
@@ -29,8 +31,11 @@ public class HarmonoiseAttenuationParameters extends AttenuationParameters {
         super(other);
         this.aMeteo = other.aMeteo;
         this.bMeteo = other.bMeteo;
-        this.z0 = other.z0;
         this.segmentLengthRatio = other.segmentLengthRatio;
+        this.stdHr = other.stdHr;
+        this.stdHs = other.stdHs;
+        this.gammaT = other.gammaT;
+        this.isFrequencyAveragingOnly = other.isFrequencyAveragingOnly;
     }
 
     public double getaMeteo() {
@@ -49,19 +54,35 @@ public class HarmonoiseAttenuationParameters extends AttenuationParameters {
         this.bMeteo = bMeteo;
     }
 
-    public double getZ0() {
-        return z0;
-    }
-
-    public void setZ0(double z0) {
-        this.z0 = z0;
-    }
-
     public double getSegmentLengthRatio() {
         return segmentLengthRatio;
     }
 
     public void setSegmentLengthRatio(double segmentLengthRatio) {
         this.segmentLengthRatio = segmentLengthRatio;
+    }
+
+    public double getStdHs() {
+        return stdHs;
+    }
+
+    public double getStdHr() {
+        return stdHr;
+    }
+
+    public double getGammaT() {
+        return gammaT;
+    }
+
+    public boolean isFrequencyAveragingOnly() {
+        return isFrequencyAveragingOnly;
+    }
+
+    public void setStdHs(double stdHs) {
+        this.stdHs = stdHs;
+    }
+
+    public void setStdHr(double stdHr) {
+        this.stdHr = stdHr;
     }
 }

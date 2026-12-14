@@ -69,7 +69,6 @@ public class AttenuationComputeOutputHarmonoiseTest {
         parameters.setTemperature(TEMPERATURE);
         parameters.setaMeteo(aMeteo);
         parameters.setbMeteo(bMeteo);
-        parameters.setZ0(0.1);
         parameters.setSegmentLengthRatio(segmentLengthRatio);
         sceneWithAttenuation.defaultParameters = parameters;
 

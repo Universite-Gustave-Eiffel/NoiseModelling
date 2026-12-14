@@ -32,12 +32,6 @@ public class HarmonoiseAttenuation {
     HarmonoiseGroundProfile groundProfile;
     private final double[] waveNumber;
 
-    // To be exposed to user (input of the model)
-    double stdHs = 0; // standard deviation on the source height
-    double stdHr = 0; // standard deviation on the receiver height
-    double gammaT = 5 * Math.pow(10,-6); // typical value for moderate turbulence
-    boolean isFrequencyAveragingOnly = true;
-
     public HarmonoiseAttenuation(SceneWithAttenuation scene, HarmonoiseAttenuationOutput output) {
         this.scene = scene;
         this.attenuationOutput = output;
@@ -50,7 +44,6 @@ public class HarmonoiseAttenuation {
                 parameters.getSegmentLengthRatio(),
                 parameters.getaMeteo(),
                 parameters.getbMeteo(),
-                parameters.getZ0(),
                 parameters.getCelerity());
     }
 
@@ -637,6 +630,7 @@ public class HarmonoiseAttenuation {
         Coordinate source = groundProfile.getVertex(iSource);
         Coordinate sourceImage = groundProfile.getImageVertex(iSource, iSeg);
         Coordinate receiver = groundProfile.getVertex(iReceiver);
+        HarmonoiseAttenuationParameters parameters = (HarmonoiseAttenuationParameters) scene.defaultParameters;
         // In case of convex segment, source/receiver is replaced by its image
         if (groundProfile.isConvexSegment(iSeg, iSource, iReceiver)) {
             if (groundProfile.getLocalOrdinate(iSource, iSeg) < 0) {
@@ -648,12 +642,12 @@ public class HarmonoiseAttenuation {
         }
         double sourceHeight = source.getY();
         double receiverHeight = receiver.getY();
-        if(isFrequencyAveragingOnly){
-            stdHr = 0;
-            stdHs = 0;
+        if(parameters.isFrequencyAveragingOnly()){
+            parameters.setStdHr(0);
+            parameters.setStdHs(0);
         }
         // Standard deviation of the frequency integration
-        List<Integer> frequencies = scene.defaultParameters.getFrequencies();
+        List<Integer> frequencies = parameters.getFrequencies();
         double bandwidth = 1./3;
         if (frequencies.get(1) == 2 * frequencies.getFirst()){
             bandwidth = 1;
@@ -666,11 +660,11 @@ public class HarmonoiseAttenuation {
         // Standard deviation of the source and receiver heights
         double stdHsTerm = 0;
         if (iSource == 0){ // The source of the portion of profile is the real source
-            stdHsTerm = Math.min(1, Math.pow(stdHs / sourceHeight,2));
+            stdHsTerm = Math.min(1, Math.pow(parameters.getStdHs() / sourceHeight,2));
         }
         double stdHrTerm = 0;
         if (iReceiver == groundProfile.getNVertices()-1){ // The source of the portion of profile is the real source
-            stdHrTerm = Math.min(1, Math.pow(stdHr / receiverHeight,2));
+            stdHrTerm = Math.min(1, Math.pow(parameters.getStdHr() / receiverHeight,2));
         }
         // Standard deviation of the phase difference's fluctuation
         double pathLengthDiff = sourceImage.distance(receiver) - source.distance(receiver);
@@ -678,7 +672,7 @@ public class HarmonoiseAttenuation {
         double[] stdPhase = Arrays.stream(waveNumber).map(k -> Math.sqrt(stdPhaseTerm) * k * pathLengthDiff).toArray();
         // coherence factor Ca
         double[] ca = Arrays.stream(stdPhase).map(s -> Math.exp(-0.5 * s * s )).toArray();
-        if (isFrequencyAveragingOnly){
+        if (parameters.isFrequencyAveragingOnly()){
             return ca;
         } else {
             // coherence factor Cb
@@ -690,7 +684,7 @@ public class HarmonoiseAttenuation {
             }
             double[] cb = new double[waveNumber.length];
             for (int i = 0; i < waveNumber.length; i++) {
-                cb[i] = Math.exp(-3.0 / 8 * 0.364 * gammaT * waveNumber[i] * waveNumber[i]
+                cb[i] = Math.exp(-3.0 / 8 * 0.364 * parameters.getGammaT() * waveNumber[i] * waveNumber[i]
                         * Math.pow(rho, 5.0 / 3) * source.distance(receiver));
             }
             return IntStream.range(0, ca.length).mapToDouble(i -> ca[i] * cb[i]).toArray();

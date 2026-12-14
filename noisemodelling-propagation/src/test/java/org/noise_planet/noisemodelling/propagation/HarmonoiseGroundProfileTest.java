@@ -162,7 +162,7 @@ public class HarmonoiseGroundProfileTest {
         }
         // Create ground profile
         HarmonoiseGroundProfile profile09 = new HarmonoiseGroundProfile(cutProfile09);
-        double radius = profile09.computeRadius(0, 1, 0.1,340);
+        double radius = profile09.computeRadius(0, 1,340);
         assertEquals(0.177, 340 / radius, 0.001);
     }
 
@@ -244,7 +244,7 @@ public class HarmonoiseGroundProfileTest {
         double d = source.distance(receiver);
         double radius = Math.max(1000, 8 * d);
         HarmonoiseGroundProfile harmonoiseProfile = new HarmonoiseGroundProfile(cutProfile,
-                0.01, 340/radius, 0, 0, 340);
+                0.01, 340/radius, 0, 340);
         // Compare
         double deltaY = harmonoiseProfile.getVertex(0).getY() - cutProfile.getCutPoints().getFirst().getCoordinate().getZ();
         for (int i = 1; i < cnossosProfile.size() - 1; i++)
