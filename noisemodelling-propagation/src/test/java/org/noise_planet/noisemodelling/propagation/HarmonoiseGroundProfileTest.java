@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.GeometryFactory;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutProfile;
 import org.noise_planet.noisemodelling.propagation.harmonoise.HarmonoiseGroundProfile;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.ProfileBuilder;
@@ -249,5 +250,55 @@ public class HarmonoiseGroundProfileTest {
         double deltaY = harmonoiseProfile.getVertex(0).getY() - cutProfile.getCutPoints().getFirst().getCoordinate().getZ();
         for (int i = 1; i < cnossosProfile.size() - 1; i++)
             assertEquals(cnossosProfile.get(i).getY(), harmonoiseProfile.getVertex(2*i -1 + i%2).getY() - deltaY, 0.03);
+    }
+
+    @Test
+    public void testExtractWallFlowResistivity(){
+        //Profile building
+        ProfileBuilder profileBuilder = new ProfileBuilder();
+        profileBuilder
+                .addWall(new Coordinate[]{
+                        new Coordinate(-100, 0, 10),
+                        new Coordinate(100, 0, 10)
+                }, -1)
+                .addGroundEffect(0, 60, -30, 30, 200)
+                .finishFeeding();
+        //Propagation data building
+        SceneWithAttenuation scene = new SceneWithAttenuation(profileBuilder);
+        Coordinate source = new Coordinate(30, -10, 2);
+        Coordinate receiver = new Coordinate(30, 20, 2);
+        CutProfile cutProfile = profileBuilder.getProfile(source, receiver);
+        HarmonoiseGroundProfile harmonoiseProfile = new HarmonoiseGroundProfile(cutProfile);
+        assertEquals(5, harmonoiseProfile.getNVertices());
+        assertEquals(200, harmonoiseProfile.getFlowResistivity(0));
+        assertEquals(1e6, harmonoiseProfile.getFlowResistivity(1));
+        assertEquals(1e6, harmonoiseProfile.getFlowResistivity(2));
+        assertEquals(200, harmonoiseProfile.getFlowResistivity(3));
+    }
+
+    @Test
+    public void testExtractBuildingFlowResistivity(){
+        //Profile building
+        ProfileBuilder profileBuilder = new ProfileBuilder();
+        profileBuilder
+                .addBuilding(new Coordinate[]{
+                        new Coordinate(20, 5, 9),
+                        new Coordinate(20, -5, 9),
+                        new Coordinate(40, -5, 9),
+                        new Coordinate(40, 5, 9)}, -1)
+                .addGroundEffect(0, 60, -30, 30, 200)
+                .finishFeeding();
+        //Propagation data building
+        SceneWithAttenuation scene = new SceneWithAttenuation(profileBuilder);
+        Coordinate source = new Coordinate(30, -10, 2);
+        Coordinate receiver = new Coordinate(30, 20, 2);
+        CutProfile cutProfile = profileBuilder.getProfile(source, receiver);
+        HarmonoiseGroundProfile harmonoiseProfile = new HarmonoiseGroundProfile(cutProfile);
+        assertEquals(6, harmonoiseProfile.getNVertices());
+        assertEquals(200, harmonoiseProfile.getFlowResistivity(0));
+        assertEquals(1e6, harmonoiseProfile.getFlowResistivity(1));
+        assertEquals(1e6, harmonoiseProfile.getFlowResistivity(2));
+        assertEquals(1e6, harmonoiseProfile.getFlowResistivity(3));
+        assertEquals(200, harmonoiseProfile.getFlowResistivity(4));
     }
 }

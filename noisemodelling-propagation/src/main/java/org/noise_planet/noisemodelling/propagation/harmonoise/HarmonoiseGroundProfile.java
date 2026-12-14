@@ -154,13 +154,17 @@ public class HarmonoiseGroundProfile {
     private double[] extractFlowResistivity(CutProfile cutProfile, List<Integer> indices){
         double[] resistivity = new double[vertices.length];
         for (int i = 0; i < indices.size(); i++) {
-            if (cutProfile.cutPoints.get(i) instanceof CutPointWall
-                    && ((CutPointWall) cutProfile.cutPoints.get(i)).intersectionType == CutPointWall.INTERSECTION_TYPE.THIN_WALL_ENTER_EXIT) {
-                // Set rigid wall
-                // TODO : get absorption from cutProfile
+            if (cutProfile.cutPoints.get(i) instanceof CutPointWall && (
+                    ((CutPointWall) cutProfile.cutPoints.get(i)).intersectionType == CutPointWall.INTERSECTION_TYPE.THIN_WALL_ENTER_EXIT
+                            || ((CutPointWall) cutProfile.cutPoints.get(i)).intersectionType == CutPointWall.INTERSECTION_TYPE.BUILDING_EXIT)) {
+                // Set rigid walls
                 resistivity[indices.get(i)-2] = 1e6;
                 resistivity[indices.get(i)-1] = 1e6;
                 resistivity[indices.get(i)] = cutProfile.cutPoints.get(i).groundCoefficient;
+            } else if (cutProfile.cutPoints.get(i) instanceof CutPointWall
+                    && ((CutPointWall) cutProfile.cutPoints.get(i)).intersectionType == CutPointWall.INTERSECTION_TYPE.BUILDING_ENTER) {
+                // Set rigid wall
+                resistivity[indices.get(i)-1] = 1e6;
             } else {
                 for (int j = indices.get(Math.max(i-1, 0)); j <= indices.get(i); j++) {
                     resistivity[j] = cutProfile.cutPoints.get(Math.max(i-1, 0)).groundCoefficient;
@@ -416,6 +420,16 @@ public class HarmonoiseGroundProfile {
             }
         }
         return isConvex;
+    }
+
+    /**
+     * Get segment flow resistivity
+     *
+     * @param iSeg index of the ground segment
+     * @return flow resistivity
+     */
+    public double getFlowResistivity(int iSeg) {
+        return flowResistivity[iSeg];
     }
 
     /**
