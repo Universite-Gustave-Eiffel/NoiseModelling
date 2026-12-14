@@ -57,16 +57,14 @@ public class AttenuationComputeOutputHarmonoiseTest {
         ProfileBuilder profileBuilder = new ProfileBuilder()
                 .finishFeeding();
 
-        //Set third octave band
-        List<Integer> freq_lvl = Arrays.stream(ProfileBuilder.DEFAULT_FREQUENCIES_THIRD_OCTAVE).boxed().collect(Collectors.toList());
-        profileBuilder.setFrequencyArray(freq_lvl);
-
         //Propagation data building
         SceneWithAttenuation sceneWithAttenuation = new SceneWithAttenuation(profileBuilder);
         sceneWithAttenuation.sourceGs.put(-1L, 0.5);
 
         //Propagation process path data building
         HarmonoiseAttenuationParameters parameters = new HarmonoiseAttenuationParameters();
+        List<Integer> freq_lvl = Arrays.stream(ProfileBuilder.DEFAULT_FREQUENCIES_THIRD_OCTAVE).boxed().collect(Collectors.toList());
+        parameters.setFrequencies(freq_lvl);
         parameters.setHumidity(HUMIDITY);
         parameters.setTemperature(TEMPERATURE);
         parameters.setaMeteo(aMeteo);
