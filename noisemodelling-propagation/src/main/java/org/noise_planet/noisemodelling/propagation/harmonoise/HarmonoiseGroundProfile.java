@@ -52,6 +52,8 @@ public class HarmonoiseGroundProfile {
      * log/lin celerity profile: c(z) = c0 + az + bln(1+z/z0).
      *
      * @param cutProfile 3D profile from source to receiver
+     * @param segmentLengthRatio if >0, the profile will be refined with smaller segments
+     *                           than the paper recommendation
      * @param aMeteo linear component of the lin/log celerity profile
      * @param bMeteo log component of the lin/log celerity profile
      */
@@ -103,10 +105,10 @@ public class HarmonoiseGroundProfile {
         double ra = aMeteo / c0;
         // Logarithmic component of the celerity profile
         double rb;
+        double hDist = vertices[vertices.length-1].getX() - vertices[0].getX();
         if(bMeteo != 0){
             if (bMeteo > 0) {
                 double vDist = sourceHeight - receiverHeight;
-                double hDist = vertices[vertices.length-1].getX() - vertices[0].getX();
                 double tan = vDist / hDist ;
                 double distance = Math.sqrt(vDist*vDist + hDist*hDist);
                 double k = Math.sqrt(bMeteo / (2 * Math.PI * c0));
@@ -130,7 +132,12 @@ public class HarmonoiseGroundProfile {
         else {
             rb = bMeteo / c0 / hm ;
         }
-        return Math.max(1 / (ra + rb), 1.0e-6 );
+        // The conformal mapping approximation is limited to abs(radius) > 5 d(S,R) => small radius are clipped
+        double radius = 1 / (ra + rb);
+        if (Math.abs(radius) < 5 * hDist){
+            radius = Math.signum(radius) * 5 * hDist;
+        }
+        return radius;
     }
 
     /**
