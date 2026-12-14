@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutProfile;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.ProfileBuilder;
 import org.noise_planet.noisemodelling.propagation.harmonoise.HarmonoiseAttenuationOutput;
+import org.noise_planet.noisemodelling.propagation.harmonoise.HarmonoiseAttenuationParameters;
 import org.noise_planet.noisemodelling.propagation.harmonoise.HarmonoisePropagationModel;
 
 import java.io.IOException;
@@ -65,17 +66,19 @@ public class AttenuationComputeOutputHarmonoiseTest {
         sceneWithAttenuation.sourceGs.put(-1L, 0.5);
 
         //Propagation process path data building
-        sceneWithAttenuation.defaultCnossosParameters.setHumidity(HUMIDITY);
-        sceneWithAttenuation.defaultCnossosParameters.setTemperature(TEMPERATURE);
-        sceneWithAttenuation.defaultCnossosParameters.setaMeteo(aMeteo);
-        sceneWithAttenuation.defaultCnossosParameters.setbMeteo(bMeteo);
-        sceneWithAttenuation.defaultCnossosParameters.setZ0(0.1);
-        sceneWithAttenuation.defaultCnossosParameters.setSegmentLengthRatio(segmentLengthRatio);
+        HarmonoiseAttenuationParameters parameters = new HarmonoiseAttenuationParameters();
+        parameters.setHumidity(HUMIDITY);
+        parameters.setTemperature(TEMPERATURE);
+        parameters.setaMeteo(aMeteo);
+        parameters.setbMeteo(bMeteo);
+        parameters.setZ0(0.1);
+        parameters.setSegmentLengthRatio(segmentLengthRatio);
+        sceneWithAttenuation.defaultParameters = parameters;
 
         PropagationModel propagationModel = new HarmonoisePropagationModel();
 
         return propagationModel.computeAttenuation(sceneWithAttenuation, cutProfile,
-                sceneWithAttenuation.defaultCnossosParameters, false).getFirst();
+                sceneWithAttenuation.defaultParameters, false).getFirst();
     }
 
     /**

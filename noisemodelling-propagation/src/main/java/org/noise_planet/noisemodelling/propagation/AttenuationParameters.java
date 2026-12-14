@@ -200,17 +200,12 @@ public class AttenuationParameters {
         init();
     }
 
-    /**
-     * @param freq_lvl Frequency values for column names
-     * @param freq_lvl_exact Exact frequency values for computations
-     * @param freq_lvl_a_weighting A weighting values
-     */
-    public void setFrequencies(List<Integer> freq_lvl, List<Double> freq_lvl_exact,
-                                 List<Double> freq_lvl_a_weighting) {
-        this.freq_lvl = Collections.unmodifiableList(freq_lvl);
-        this.freq_lvl_exact = Collections.unmodifiableList(freq_lvl_exact);
-        this.freq_lvl_a_weighting = Collections.unmodifiableList(freq_lvl_a_weighting);
-        init();
+    public List<Double> getFrequenciesExact() {
+        return freq_lvl_exact;
+    }
+
+    public List<Double> getFrequenciesAWeighting() {
+        return freq_lvl_a_weighting;
     }
 
     public double getHumidity() {
@@ -289,37 +284,5 @@ public class AttenuationParameters {
         // Use the method as it will initialize the other parameters
         params.setTemperature(rs.getDouble("TEMPERATURE"));
         parametersPerPeriod.put(rs.getString("PERIOD"), params);
-    }
-
-    public double getaMeteo() {
-        return aMeteo;
-    }
-
-    public void setaMeteo(double aMeteo) {
-        this.aMeteo = aMeteo;
-    }
-
-    public double getbMeteo() {
-        return bMeteo;
-    }
-
-    public void setbMeteo(double bMeteo) {
-        this.bMeteo = bMeteo;
-    }
-
-    public double getZ0() {
-        return z0;
-    }
-
-    public void setZ0(double z0) {
-        this.z0 = z0;
-    }
-
-    public double getSegmentLengthRatio() {
-        return segmentLengthRatio;
-    }
-
-    public void setSegmentLengthRatio(double segmentLengthRatio) {
-        this.segmentLengthRatio = segmentLengthRatio;
     }
 }

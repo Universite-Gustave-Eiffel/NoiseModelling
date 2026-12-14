@@ -41,16 +41,17 @@ public class HarmonoiseAttenuation {
     public HarmonoiseAttenuation(SceneWithAttenuation scene, HarmonoiseAttenuationOutput output) {
         this.scene = scene;
         this.attenuationOutput = output;
-        waveNumber = scene.defaultCnossosParameters.getFrequenciesExact()
+        HarmonoiseAttenuationParameters parameters = (HarmonoiseAttenuationParameters) scene.defaultParameters;
+        waveNumber = scene.defaultParameters.getFrequenciesExact()
                 .stream()
-                .mapToDouble(f -> 2 * Math.PI * f / scene.defaultCnossosParameters.getCelerity())
+                .mapToDouble(f -> 2 * Math.PI * f / scene.defaultParameters.getCelerity())
                 .toArray();
         this.groundProfile = new HarmonoiseGroundProfile(output.getCutProfile(),
-                scene.defaultCnossosParameters.getSegmentLengthRatio(),
-                scene.defaultCnossosParameters.getaMeteo(),
-                scene.defaultCnossosParameters.getbMeteo(),
-                scene.defaultCnossosParameters.getZ0(),
-                scene.defaultCnossosParameters.getCelerity());
+                parameters.getSegmentLengthRatio(),
+                parameters.getaMeteo(),
+                parameters.getbMeteo(),
+                parameters.getZ0(),
+                parameters.getCelerity());
     }
 
     /**
@@ -124,9 +125,9 @@ public class HarmonoiseAttenuation {
             double epsilon = Math.sqrt(distanceToSource * distanceToReceiver) / directPathLength * (theta - Math.PI); // Eq. 13
             pathLengthDiff = directPathLength * (1.0/2 * Math.pow(epsilon,2) + 1.0/3 * Math.pow(epsilon,4)); // Eq. 11
         }
-        double[] fresnelNumber = scene.defaultCnossosParameters.getFrequenciesExact()
+        double[] fresnelNumber = scene.defaultParameters.getFrequenciesExact()
                 .stream()
-                .mapToDouble(f -> 2 * pathLengthDiff / (scene.defaultCnossosParameters.getCelerity() / f))
+                .mapToDouble(f -> 2 * pathLengthDiff / (scene.defaultParameters.getCelerity() / f))
                 .toArray(); // Eq.8
         double[] diffractionAttenuation = Arrays.stream(fresnelNumber)
                 .map(HarmonoiseAttenuation::fresnelApproximation)
@@ -338,7 +339,7 @@ public class HarmonoiseAttenuation {
         double[] nw = new double[waveNumber.length];
         Arrays.fill(nw, 0);
         // Computation
-        List<Double> frequency = scene.defaultCnossosParameters.getFrequenciesExact();
+        List<Double> frequency = scene.defaultParameters.getFrequenciesExact();
         for (int k = iSource; k < iReceiver; k++) {
             geometricalWeightingFactor[k - iSource] = geometricalWeightingFactor(k, iSource, iReceiver);
             coherenceFactor[k - iSource] = coherenceFactor(k, iSource, iReceiver);
@@ -445,7 +446,7 @@ public class HarmonoiseAttenuation {
      */
     private Complex[] sphericalWaveReflectionCoefficient(int iSeg, int iSource, int iReceiver){
         double angle = groundProfile.getReflexionAngle(iSeg, iSource, iReceiver);
-        List<Double> frequencies = scene.defaultCnossosParameters.getFrequenciesExact();
+        List<Double> frequencies = scene.defaultParameters.getFrequenciesExact();
         double distance;
         // In case of convex segment, source/receiver is replaced by its image
         if (groundProfile.isConvexSegment(iSeg, iSource, iReceiver)) {
@@ -469,7 +470,7 @@ public class HarmonoiseAttenuation {
             Complex numericalDistance = new Complex(0.5, 0.5).multiply(Math.sqrt(kr))
                     .multiply(admittance.add(Math.cos(angle)));
             // Salomons et al.
-            double hG = scene.defaultCnossosParameters.celerity / frequencies.get(i) / 32;
+            double hG = scene.defaultParameters.celerity / frequencies.get(i) / 32;
             // C++ implementation (no/small impact on unit tests)
 //            double hG = scene.defaultCnossosParameters.celerity / frequencies.get(i) / 16;
             double nG = 1 - 0.7 * Math.exp(-hm / hG);
@@ -652,7 +653,7 @@ public class HarmonoiseAttenuation {
             stdHs = 0;
         }
         // Standard deviation of the frequency integration
-        List<Integer> frequencies = scene.defaultCnossosParameters.getFrequencies();
+        List<Integer> frequencies = scene.defaultParameters.getFrequencies();
         double bandwidth = 1./3;
         if (frequencies.get(1) == 2 * frequencies.getFirst()){
             bandwidth = 1;
@@ -815,7 +816,7 @@ public class HarmonoiseAttenuation {
         } else {
             dsp = dsr * localSourceHeight / (localSourceHeight + localReceiverHeight);
         }
-        List<Double> frequency = scene.defaultCnossosParameters.getFrequenciesExact();
+        List<Double> frequency = scene.defaultParameters.getFrequenciesExact();
         double[] nf = frequency.stream()
                 .mapToDouble(f -> 32 * (1 - Math.exp(-Math.pow(transitionFrequency,2)/Math.pow(f,2))))
                 .toArray();
@@ -870,7 +871,7 @@ public class HarmonoiseAttenuation {
      * @return transition frequency
      */
     double transitionFrequency(int iSource, int iReceiver, Complex[][] reflectionCoefficient){
-        List<Double> frequency = scene.defaultCnossosParameters.getFrequenciesExact();
+        List<Double> frequency = scene.defaultParameters.getFrequenciesExact();
         double fMin = 0;
         double fMax = 0;
         double maxPhaseDiff = 0;

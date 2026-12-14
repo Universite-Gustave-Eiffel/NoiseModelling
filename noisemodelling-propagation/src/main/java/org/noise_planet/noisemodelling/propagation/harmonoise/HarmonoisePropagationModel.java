@@ -10,7 +10,7 @@
 package org.noise_planet.noisemodelling.propagation.harmonoise;
 
 import org.noise_planet.noisemodelling.pathfinder.PathFinder;
-import org.noise_planet.noisemodelling.pathfinder.PathFinderProcessor;
+import org.noise_planet.noisemodelling.pathfinder.CutPlaneVisitor;
 import org.noise_planet.noisemodelling.pathfinder.path.MirrorReceiversCompute;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutProfile;
 import org.noise_planet.noisemodelling.propagation.*;
@@ -40,27 +40,6 @@ public class HarmonoisePropagationModel implements PropagationModel {
     }
 
     /**
-     * Call the PathFinder method implementing the appropriate
-     * rcv to src propagation strategy for Template propagation model
-     *
-     * @param src source point information
-     * @param rcv receiver point information
-     * @param receiverMirrorIndex reflexion information
-     * @param computationProcessor object launching the computations performed at different steps of the path finding
-     * @return Search strategy for the next steps of the path finding
-     */
-    @Override
-    public PathFinderProcessor.PathSearchStrategy callRcvSrcPropagationMethod(PathFinder.SourcePointInfo src,
-                                                                              PathFinder.ReceiverPointInfo rcv,
-                                                                              MirrorReceiversCompute receiverMirrorIndex,
-                                                                              PathFinder propagationProcess,
-                                                                              PathFinderProcessor computationProcessor) {
-        // CNOSSOS propagation strategy is used, but another strategy can be
-        // defined in PathFinder and called from here
-        return propagationProcess.cnossosRcvSrcPropagation(src, rcv, computationProcessor, receiverMirrorIndex);
-    }
-
-    /**
      * Compute the attenuation for a given cut-profile
      *
      * @param scene Geometrical information about the propagation scene
@@ -76,7 +55,6 @@ public class HarmonoisePropagationModel implements PropagationModel {
         HarmonoiseAttenuationOutput output = new HarmonoiseAttenuationOutput(cutProfile);
         HarmonoiseAttenuation harmonoiseAttenuation = new HarmonoiseAttenuation(scene, output);
         harmonoiseAttenuation.computeExcessAttenuation();
-        output.setMeteoType(MeteoType.CUSTOM); // Store meteo type
         if (output.diffractionAttenuation.length != 0){
             output.aGlobal = IntStream.range(0, output.groundAttenuation.length)
                     .mapToDouble(i -> output.groundAttenuation[i] + output.diffractionAttenuation[i])
