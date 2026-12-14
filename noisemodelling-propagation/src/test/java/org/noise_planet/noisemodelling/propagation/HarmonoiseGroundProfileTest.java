@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.locationtech.jts.geom.Coordinate;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutProfile;
 import org.noise_planet.noisemodelling.propagation.harmonoise.HarmonoiseGroundProfile;
+import org.noise_planet.noisemodelling.pathfinder.profilebuilder.ProfileBuilder;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -14,7 +15,6 @@ import java.net.URL;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.noise_planet.noisemodelling.propagation.AttenuationComputeOutputHarmonoiseTest.loadCutProfile;
 
 public class HarmonoiseGroundProfileTest {
     private static HarmonoiseGroundProfile profile;
@@ -173,15 +173,81 @@ public class HarmonoiseGroundProfileTest {
      * while the Harmonoise one shall be used only on whole profiles (from zGround_source to zGround_receiver).
      */
     @Test
-    public void compareGroundCurvatureTest() throws IOException {
+    public void testCompareGroundCurvature() throws IOException {
+
+        //Create obstruction test object
+        ProfileBuilder builder = new ProfileBuilder();
+
+        // Add building
+        builder.addBuilding(new Coordinate[]{
+                        new Coordinate(113, 10, 6),
+                        new Coordinate(127, 16, 6),
+                        new Coordinate(102, 70, 6),
+                        new Coordinate(88, 64, 6)}, -1)
+
+                .addBuilding(new Coordinate[]{
+                        new Coordinate(176, 19, 10),
+                        new Coordinate(164, 88, 10),
+                        new Coordinate(184, 91, 10),
+                        new Coordinate(196, 22, 10)}, -1)
+
+                .addBuilding(new Coordinate[]{
+                        new Coordinate(250, 70, 14),
+                        new Coordinate(250, 180, 14),
+                        new Coordinate(270, 180, 14),
+                        new Coordinate(270, 70, 14)}, -1)
+
+                .addBuilding(new Coordinate[]{
+                        new Coordinate(332, 32, 10),
+                        new Coordinate(348, 126, 10),
+                        new Coordinate(361, 108, 10),
+                        new Coordinate(349, 44, 10)}, -1)
+
+                .addBuilding(new Coordinate[]{
+                        new Coordinate(400, 5, 9),
+                        new Coordinate(400, 85, 9),
+                        new Coordinate(415, 85, 9),
+                        new Coordinate(415, 5, 9)}, -1)
+
+                .addBuilding(new Coordinate[]{
+                        new Coordinate(444, 47, 12),
+                        new Coordinate(436, 136, 12),
+                        new Coordinate(516, 143, 12),
+                        new Coordinate(521, 89, 12),
+                        new Coordinate(506, 87, 12),
+                        new Coordinate(502, 127, 12),
+                        new Coordinate(452, 123, 12),
+                        new Coordinate(459, 48, 12)}, -1)
+
+                .addBuilding(new Coordinate[]{
+                        new Coordinate(773, 12, 14),
+                        new Coordinate(728, 90, 14),
+                        new Coordinate(741, 98, 14),
+                        new Coordinate(786, 20, 14)}, -1)
+
+                .addBuilding(new Coordinate[]{
+                        new Coordinate(972, 82, 8),
+                        new Coordinate(979, 121, 8),
+                        new Coordinate(993, 118, 8),
+                        new Coordinate(986, 79, 8)}, -1)
+                .addGroundEffect(-11, 1011, -300, 300, 0.5);
+
         // Generate profile
-        CutProfile cutProfile = loadCutProfile("case_07");
-        // Get curved profile through Cnossos implementation
-        List<Coordinate> curvedProfile = cutProfile.computePts2D(true);
-        // Get curved profile through Harmonoise implementation
-        double d = cutProfile.getSource().coordinate.distance(cutProfile.getReceiver().coordinate);
+        builder.finishFeeding();
+        Coordinate source = new Coordinate(0, 50, 4);
+        Coordinate receiver = new Coordinate(1000, 100, 1);
+        CutProfile cutProfile = builder.getProfile(source, receiver);
+
+        // Get curved profile through Cnossos implementation (do not include ground points)
+        List<Coordinate> cnossosProfile = cutProfile.computePts2D(true);
+        // Get curved profile through Harmonoise implementation (includes ground points)
+        double d = source.distance(receiver);
         double radius = Math.max(1000, 8 * d);
         HarmonoiseGroundProfile harmonoiseProfile = new HarmonoiseGroundProfile(cutProfile,
-                1, 340/radius, 0, 0, 340);
+                0.01, 340/radius, 0, 0, 340);
+        // Compare
+        double deltaY = harmonoiseProfile.getVertex(0).getY() - cutProfile.getCutPoints().getFirst().getCoordinate().getZ();
+        for (int i = 1; i < cnossosProfile.size() - 1; i++)
+            assertEquals(cnossosProfile.get(i).getY(), harmonoiseProfile.getVertex(2*i -1 + i%2).getY() - deltaY, 0.03);
     }
 }
