@@ -528,6 +528,101 @@
         }
       }
     },
+    "REF": {
+      "description": "without correction - Reference road surface",
+      "vmin": 30,
+      "vmax": 130,
+      "frequency": [
+        63,
+        125,
+        250,
+        500,
+        1000,
+        2000,
+        4000,
+        8000
+      ],
+      "ref": {
+        "1": {
+          "ßm": 0,
+          "spectrum": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "2": {
+          "ßm": 0,
+          "spectrum": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "3": {
+          "ßm": 0,
+          "spectrum": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "4a": {
+          "ßm": 0,
+          "spectrum": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "4b": {
+          "ßm": 0,
+          "spectrum": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "5": {
+          "ßm": 0,
+          "spectrum": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
     "FR_R2": {
       "description": "R2 non drainant(ajustement composante totale, Rapport Cerema 2016)",
       "vmin": 30,

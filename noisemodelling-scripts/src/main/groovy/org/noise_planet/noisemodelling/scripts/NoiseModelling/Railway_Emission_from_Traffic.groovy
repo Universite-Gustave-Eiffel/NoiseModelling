@@ -47,7 +47,7 @@ inputs = [
                 description : '<b>Name of the Rail traffic table.</b>  </br><br>' +
                         'This function recognize the following columns (* mandatory): </br><ul>' +
                         '<li><b>IDTRAFFIC</b>* : A traffic identifier (PRIMARY KEY) (INTEGER) </li>' +
-                        '<li><b>IDSECTION</b>* : A section identifier, refering to RAIL_SECTIONS table (INTEGER)</li>' +
+                        '<li><b>IDSECTION</b>* : A section identifier, referring to RAIL_SECTIONS table (INTEGER)</li>' +
                         '<li><b>TRAINTYPE</b>* : Type of vehicle, listed in the <a href="https://github.com/Universite-Gustave-Eiffel/NoiseModelling/blob/4.X/noisemodelling-emission/src/main/resources/org/noise_planet/noisemodelling/emission/Rail_Train_SNCF_2021.json" target="_blank">Rail_Train_SNCF_2021</a> file (mainly for french SNCF) (STRING)</li>' +
                         '<li><b>TRAINSPD</b>* : Maximum Train speed (in km/h) (DOUBLE)</li>' +
                         '<li><b>TDAY</b>, <b>TEVENING</b> and <b>TNIGHT</b> : Hourly average train count (6-18h)(18-22h)(22-6h) (INTEGER)</li></ul>',
@@ -59,14 +59,16 @@ inputs = [
                 description : '<b>Name of the Railway Track table.</b> </br><br>' +
                         'This function recognize the following columns (* mandatory): </br><ul>' +
                         '<li><b>IDSECTION</b>* : A section identifier (PRIMARY KEY) (INTEGER)</li>' +
-                        '<li><b>NTRACK</b>* : Number of tracks (INTEGER)</li>' +
+                        '<li><b>NTRACK</b> : Number of tracks (INTEGER). Optional: when the column is absent, two tracks are assumed. If present, it must be a positive integer; NULL is rejected.</li>' +
                         '<li><b>TRACKSPD</b>* : Maximum speed on the section (in km/h) (DOUBLE)</li>' +
                         '<li><b>TRANSFER</b> : Track transfer function identifier, e.g. "SNCF5" or "EU7" (VARCHAR)</li>' +
                         '<li><b>ROUGHNESS</b> : Rail roughness identifier, e.g. "SNCF1" or "EU3" (VARCHAR)</li>' +
                         '<li><b>IMPACT</b> : Impact noise coefficient identifier, e.g. "SNCF1" or "EU1", empty for none (VARCHAR)</li>' +
                         '<li><b>CURVATURE</b> : Listed code describing the curvature of the section (INTEGER)</li>' +
                         '<li><b>BRIDGE</b> : Bridge transfer function identifier, e.g. "EU3", empty for none (VARCHAR)</li>' +
-                        '<li><b>TRACKSPD</b> : Commercial speed on the section (in km/h) (DOUBLE)</li>' +
+                        '<li><b>COMSPD</b> : Commercial speed on the section (in km/h) (DOUBLE)</li>' +
+                        '<li><b>PLATFORM</b> : Railway platform identifier, listed in the RailwayPlatforms.json file, e.g. "DEFAULT", "SNCF" or "SNCF_LGV" (VARCHAR, optional). If absent or empty, the DEFAULT platform is used. This input only affects emission and propagation calculations; it does not modify the site topography or its land cover. To update those, use the Enrich Landcover with railways and Enrich DEM with railways blocks</li>' +
+                        '<li><b>GS</b> : Ground factor between the rails from 0 (hard) to 1 (soft) (DOUBLE, optional). Overrides the platform g3 value. If absent or null, the selected platform g3 is used (1 for DEFAULT)</li>' +
                         '<li><b>ISTUNNEL</b> : Indicates whether the section is a tunnel or not (0 = no / 1 = yes) (BOOLEAN) </li></ul>',
                 type: String.class
         ],
@@ -97,6 +99,14 @@ inputs = [
                 description : 'URL of the railway platform data file in CNOSSOS format (json). By default, the file provided with NoiseModelling is used.',
                 type: String.class,
                 min: 0, max: 1
+        ],
+        octaveOutput : [
+                name: 'Output table in octaves, not terts',
+                title: 'Output table in octaves',
+                description: 'Generate the output table with emissions per octave band, not per third octave band.',
+                type: Boolean.class,
+                min: 0, max: 1,
+                default: false
         ]
 ]
 
@@ -129,8 +139,8 @@ def exec(Connection connection, input) {
     sources_geom_table_name = sources_geom_table_name.toUpperCase()
 
     int sridSources = GeometryTableUtilities.getSRID(connection, TableLocation.parse(sources_geom_table_name))
-    if (!DataBaseUtilities.isSridMetric(connection, sridSources)) throw new IllegalArgumentException("Error : Please use a metric projection for "+sources_geom_table_name+".")
-    if (sridSources == 0) throw new IllegalArgumentException("Error : The table "+sources_geom_table_name+" does not have an associated spatial reference system. (missing prj file on import ?)")
+    if (!DataBaseUtilities.isSridMetric(connection, sridSources)) throw new IllegalArgumentException("Error : Please use a metric projection for " + sources_geom_table_name + ".")
+    if (sridSources == 0) throw new IllegalArgumentException("Error : The table " + sources_geom_table_name + " does not have an associated spatial reference system. (missing prj file on import ?)")
 
     String sources_table_traffic_name = input['tableRailwayTraffic'] as String
     // do it case-insensitive
@@ -162,24 +172,29 @@ def exec(Connection connection, input) {
     }
     // Collect optional fields for input JSON
     String vehicleDataFile = RailWayLWIterator.RAILWAY_VEHICLES_CNOSSOS_JSON
-    if(input['vehicleDataFile'] != null && !(input['vehicleDataFile'] as String).trim().isEmpty()) {
+    if (input['vehicleDataFile'] != null && !(input['vehicleDataFile'] as String).trim().isEmpty()) {
         vehicleDataFile = input['vehicleDataFile'] as String
     }
     String trainSetDataFile = RailWayLWIterator.RAILWAY_TRAINSETS_JSON
-    if(input['trainSetDataFile'] != null && !(input['trainSetDataFile'] as String).trim().isEmpty()) {
+    if (input['trainSetDataFile'] != null && !(input['trainSetDataFile'] as String).trim().isEmpty()) {
         trainSetDataFile = input['trainSetDataFile'] as String
     }
     String railwayEmissionDataFile = RailWayLWIterator.RAILWAY_EMISSION_CNOSSOS_JSON
-    if(input['railwayEmissionDataFile'] != null && !(input['railwayEmissionDataFile'] as String).trim().isEmpty()) {
+    if (input['railwayEmissionDataFile'] != null && !(input['railwayEmissionDataFile'] as String).trim().isEmpty()) {
         railwayEmissionDataFile = input['railwayEmissionDataFile'] as String
     }
     String railwayPlatformDataFile = RailWayLWIterator.RAILWAY_PLATFORMS_JSON
-    if(input['railwayPlatformDataFile'] != null && !(input['railwayPlatformDataFile'] as String).trim().isEmpty()) {
+    if (input['railwayPlatformDataFile'] != null && !(input['railwayPlatformDataFile'] as String).trim().isEmpty()) {
         railwayPlatformDataFile = input['railwayPlatformDataFile'] as String
+    }
+    Boolean octaveOutput = false;
+    if (input['octaveOutput'] != null) {
+        octaveOutput = input['octaveOutput'] as Boolean
     }
 
     EmissionTableGenerator.makeTrainLWTable(connection, sources_geom_table_name, sources_table_traffic_name,
-            "LW_RAILWAY", "HZ", vehicleDataFile, trainSetDataFile, railwayEmissionDataFile, railwayPlatformDataFile)
+            "LW_RAILWAY", "HZ", vehicleDataFile, trainSetDataFile, railwayEmissionDataFile,
+            railwayPlatformDataFile, octaveOutput)
 
     TableLocation alterTable = TableLocation.parse("LW_RAILWAY", DBUtils.getDBType(connection))
     GeometryMetaData metaData = GeometryTableUtilities.getMetaData(connection, alterTable, "THE_GEOM");

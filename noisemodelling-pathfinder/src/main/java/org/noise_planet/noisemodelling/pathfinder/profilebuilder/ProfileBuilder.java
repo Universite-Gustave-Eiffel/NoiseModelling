@@ -34,7 +34,6 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
-import static java.lang.Double.NaN;
 import static java.lang.Double.isNaN;
 import static org.locationtech.jts.algorithm.Orientation.isCCW;
 
@@ -757,6 +756,71 @@ public class ProfileBuilder {
     }
 
     /**
+     * Insert walls into various index structures
+     * @param buildingIndex Building index in the array {@link #buildings}
+     * @param building Building object
+     * @param linearRing Exterior or interior ring of the polygon
+     */
+    private void processWallLinearRing(int buildingIndex, Building building, LinearRing linearRing) {
+        Coordinate[] coords = linearRing.getCoordinates();
+        for (int i = 0; i < coords.length - 1; i++) {
+            LineSegment lineSegment = new LineSegment(coords[i], coords[i + 1]);
+            Wall w = (Wall) new Wall(lineSegment, buildingIndex, IntersectionType.BUILDING).setProcessedObstructionIndex(processedObstructions.size());
+            w.setPrimaryKey(building.getPrimaryKey());
+            w.copyAlphas(building);
+            processedObstructions.add(w);
+            rtree.insert(lineSegment.toGeometry(FACTORY).getEnvelopeInternal(), processedObstructions.size()-1);
+        }
+    }
+
+    /**
+     * Add ground effect polygon in the stored indexes
+     * @param geometry Polygon or MultiPolygon instance
+     * @param groundAbsorptionIndex Index of the ground effect in the stored array
+     */
+    private void processGroundEffect(Geometry geometry, int groundAbsorptionIndex) {
+        if(geometry instanceof Polygon) {
+            processGroundEffect((Polygon) geometry, groundAbsorptionIndex);
+        } else if(geometry instanceof GeometryCollection) {
+            for(int geometryIndex = 0; geometryIndex < geometry.getNumGeometries(); geometryIndex++) {
+                processGroundEffect(geometry.getGeometryN(geometryIndex), groundAbsorptionIndex);
+            }
+        } else  {
+            throw new IllegalArgumentException("Wrong geometry type for ground effect, expected a (Multi)Polygon got " + geometry.toString());
+        }
+    }
+
+    /**
+     * Add ground effect polygon in the stored indexes
+     * @param poly Polygon instance
+     * @param groundAbsorptionIndex Index of the ground effect in the stored array
+     */
+    private void processGroundEffect(Polygon poly, int groundAbsorptionIndex) {
+        groundEffectsRtree.insert(poly.getEnvelopeInternal(), groundAbsorptionIndex);
+        LinearRing exteriorRing = poly.getExteriorRing();
+        // Add exterior ring
+        processGroundEffectLinearRing(exteriorRing.getCoordinates(), groundAbsorptionIndex);
+        // Add internal holes linestring
+        for(int interiorRingIndex = 0; interiorRingIndex < poly.getNumInteriorRing(); interiorRingIndex++) {
+            LinearRing interiorRing = poly.getInteriorRingN(interiorRingIndex);
+            processGroundEffectLinearRing(interiorRing.getCoordinates(), groundAbsorptionIndex);
+        }
+    }
+
+    /**
+     * Add ground effect interior or exterior segments in the stored indexes
+     * @param ringCoordinates Coordinates to add
+     * @param groundAbsorptionIndex Index of the ground effect in the stored array
+     */
+    private void processGroundEffectLinearRing(Coordinate[] ringCoordinates, int groundAbsorptionIndex) {
+        for (int k = 0; k < ringCoordinates.length - 1; k++) {
+            LineSegment line = new LineSegment(ringCoordinates[k], ringCoordinates[k + 1]);
+            processedObstructions.add(new GroundLine(line, groundAbsorptionIndex).setProcessedObstructionIndex(processedObstructions.size()));
+            rtree.insert(new Envelope(line.p0, line.p1), processedObstructions.size() - 1);
+        }
+    }
+
+    /**
      * Finish the data feeding. Once called, no more data can be added and process it in order to prepare the
      * profile retrieving.
      * The building are processed to include each facets into a RTree
@@ -791,27 +855,24 @@ public class ProfileBuilder {
             Building building = buildings.get(j);
             buildingsWideAnglePoints.put(j + 1,
                     getWideAnglePointsOnPolygon(building.poly.getExteriorRing(), 0, 2 * Math.PI));
-            Coordinate[] coords = building.poly.getCoordinates();
-            for (int i = 0; i < coords.length - 1; i++) {
-                LineSegment lineSegment = new LineSegment(coords[i], coords[i + 1]);
-                Wall w = (Wall) new Wall(lineSegment, j, IntersectionType.BUILDING).setProcessedObstructionIndex(processedObstructions.size());
-                w.setPrimaryKey(building.getPrimaryKey());
-                w.copyAlphas(building);
-                processedObstructions.add(w);
-                rtree.insert(lineSegment.toGeometry(FACTORY).getEnvelopeInternal(), processedObstructions.size()-1);
+            // Process the exterior ring of the polygon
+            LinearRing linearRing = building.poly.getExteriorRing();
+            processWallLinearRing(j, building, linearRing);
+            // Process the interior walls in the building (interior courtyards)
+            for (int ring = 0; ring < building.poly.getNumInteriorRing(); ring++) {
+                LinearRing interiorLinearRing = building.poly.getInteriorRingN(ring);
+                processWallLinearRing(j, building, interiorLinearRing);
             }
         }
         for (int j = 0; j < walls.size(); j++) {
             Wall wall = walls.get(j);
-            Coordinate[] coords = new Coordinate[]{wall.line.p0, wall.line.p1};
-            for (int i = 0; i < coords.length - 1; i++) {
-                LineSegment lineSegment = new LineSegment(coords[i], coords[i + 1]);
-                Wall w = (Wall) new Wall(lineSegment, j, IntersectionType.WALL).setProcessedObstructionIndex(processedObstructions.size());
-                w.copyAlphas(wall);
-                w.setPrimaryKey(wall.primaryKey);
-                processedObstructions.add(w);
-                rtree.insert(lineSegment.toGeometry(FACTORY).getEnvelopeInternal(), processedObstructions.size()-1);
-            }
+            LineSegment lineSegment = new LineSegment(wall.line.p0, wall.line.p1);
+            Wall w = new Wall(lineSegment, j, IntersectionType.WALL);
+            w.setProcessedObstructionIndex(processedObstructions.size());
+            w.copyAlphas(wall);
+            w.setPrimaryKey(wall.primaryKey);
+            processedObstructions.add(w);
+            rtree.insert(lineSegment.toGeometry(FACTORY).getEnvelopeInternal(), processedObstructions.size() - 1);
         }
         // Set buildings and walls unmodifiable
         this.buildings = Collections.unmodifiableList(this.buildings);
@@ -820,25 +881,7 @@ public class ProfileBuilder {
         groundEffectsRtree = new STRtree(TREE_NODE_CAPACITY);
         for (int j = 0; j < groundAbsorptions.size(); j++) {
             GroundAbsorption effect = groundAbsorptions.get(j);
-            List<Polygon> polygons = new ArrayList<>();
-            if (effect.geom instanceof Polygon) {
-                polygons.add((Polygon) effect.geom);
-            }
-            if (effect.geom instanceof MultiPolygon) {
-                MultiPolygon multi = (MultiPolygon) effect.geom;
-                for (int i = 0; i < multi.getNumGeometries(); i++) {
-                    polygons.add((Polygon) multi.getGeometryN(i));
-                }
-            }
-            for (Polygon poly : polygons) {
-                groundEffectsRtree.insert(poly.getEnvelopeInternal(), j);
-                Coordinate[] coords = poly.getCoordinates();
-                for (int k = 0; k < coords.length - 1; k++) {
-                    LineSegment line = new LineSegment(coords[k], coords[k + 1]);
-                    processedObstructions.add(new GroundLine(line, j).setProcessedObstructionIndex(processedObstructions.size()));
-                    rtree.insert(new Envelope(line.p0, line.p1), processedObstructions.size() - 1);
-                }
-            }
+            processGroundEffect(effect.geom, j);
         }
         rtree.build();
         groundEffectsRtree.build();
@@ -1203,17 +1246,22 @@ public class ProfileBuilder {
         return new Coordinate[] {this.vertices.get(tri.getA()), this.vertices.get(tri.getB()), this.vertices.get(tri.getC())};
     }
     /**
-     * Compute the next triangle index.Find the shortest intersection point of
-     * triIndex segments to the p1 coordinate
+     * Compute the next triangle index. Select the closest intersection of the triangle
+     * sides with the propagation line that is ahead of the already traveled distance.
+     * Intersections at or behind that distance are ignored when the line follows a
+     * triangle edge, which otherwise makes the navigation go back and forth. Sides
+     * without a neighbor are on the DEM boundary and are not navigation candidates.
      *
      * @param triIndex        Triangle index
      * @param propagationLine Propagation line
+     * @param currentDistance Distance already traveled from the propagation line origin
      * @return Next triangle to the specified direction, -1 if there is no
      * triangle neighbor.
      */
     private int getNextTri(final int triIndex,
                            final LineSegment propagationLine,
-                           HashSet<Integer> navigationHistory, final Coordinate segmentIntersection) {
+                           HashSet<Integer> navigationHistory, double currentDistance,
+                           final Coordinate segmentIntersection) {
         final Triangle tri = topoTriangles.get(triIndex);
         final Triangle triNeighbors = topoNeighbors.get(triIndex);
         int nearestIntersectionSide = -1;
@@ -1227,7 +1275,7 @@ public class ProfileBuilder {
         double distline_line;
         // Intersection First Side
         idNeighbor = triNeighbors.get(2);
-        if (!navigationHistory.contains(idNeighbor)) {
+        if (idNeighbor != -1 && !navigationHistory.contains(idNeighbor)) {
             LineSegment triSegment = new LineSegment(aTri, bTri);
             Coordinate[] closestPoints = propagationLine.closestPoints(triSegment);
             Coordinate intersectionTest = null;
@@ -1235,8 +1283,9 @@ public class ProfileBuilder {
                 intersectionTest = new Coordinate(closestPoints[0].x, closestPoints[0].y, Vertex.interpolateZ(closestPoints[0], triSegment.p0, triSegment.p1));
             }
             if(intersectionTest != null) {
-                distline_line = propagationLine.p1.distance(intersectionTest);
-                if (distline_line < nearestIntersectionPtDist) {
+                distline_line = propagationLine.p0.distance(intersectionTest);
+                if (distline_line > currentDistance + JTSUtility.TRIANGLE_INTERSECTION_EPSILON
+                        && distline_line < nearestIntersectionPtDist) {
                     segmentIntersection.setCoordinate(intersectionTest);
                     nearestIntersectionPtDist = distline_line;
                     nearestIntersectionSide = 2;
@@ -1245,7 +1294,7 @@ public class ProfileBuilder {
         }
         // Intersection Second Side
         idNeighbor = triNeighbors.get(0);
-        if (!navigationHistory.contains(idNeighbor)) {
+        if (idNeighbor != -1 && !navigationHistory.contains(idNeighbor)) {
             LineSegment triSegment = new LineSegment(bTri, cTri);
             Coordinate[] closestPoints = propagationLine.closestPoints(triSegment);
             Coordinate intersectionTest = null;
@@ -1253,8 +1302,9 @@ public class ProfileBuilder {
                 intersectionTest = new Coordinate(closestPoints[0].x, closestPoints[0].y, Vertex.interpolateZ(closestPoints[0], triSegment.p0, triSegment.p1));
             }
             if(intersectionTest != null) {
-                distline_line = propagationLine.p1.distance(intersectionTest);
-                if (distline_line < nearestIntersectionPtDist) {
+                distline_line = propagationLine.p0.distance(intersectionTest);
+                if (distline_line > currentDistance + JTSUtility.TRIANGLE_INTERSECTION_EPSILON
+                        && distline_line < nearestIntersectionPtDist) {
                     segmentIntersection.setCoordinate(intersectionTest);
                     nearestIntersectionPtDist = distline_line;
                     nearestIntersectionSide = 0;
@@ -1263,7 +1313,7 @@ public class ProfileBuilder {
         }
         // Intersection Third Side
         idNeighbor = triNeighbors.get(1);
-        if (!navigationHistory.contains(idNeighbor)) {
+        if (idNeighbor != -1 && !navigationHistory.contains(idNeighbor)) {
             LineSegment triSegment = new LineSegment(cTri, aTri);
             Coordinate[] closestPoints = propagationLine.closestPoints(triSegment);
             Coordinate intersectionTest = null;
@@ -1271,8 +1321,9 @@ public class ProfileBuilder {
                 intersectionTest = new Coordinate(closestPoints[0].x, closestPoints[0].y, Vertex.interpolateZ(closestPoints[0], triSegment.p0, triSegment.p1));
             }
             if(intersectionTest != null) {
-                distline_line = propagationLine.p1.distance(intersectionTest);
-                if (distline_line < nearestIntersectionPtDist) {
+                distline_line = propagationLine.p0.distance(intersectionTest);
+                if (distline_line > currentDistance + JTSUtility.TRIANGLE_INTERSECTION_EPSILON
+                        && distline_line < nearestIntersectionPtDist) {
                     segmentIntersection.setCoordinate(intersectionTest);
                     nearestIntersectionSide = 1;
                 }
@@ -1429,6 +1480,7 @@ public class ProfileBuilder {
         //get origin triangle id
         int curTriP1 = getTriangleIdByCoordinate(p1);
         LineSegment propaLine = new LineSegment(p1, p2);
+        double currentDistance = 0;
         if(curTriP1 == -1) {
             // we are outside the bounds of the triangles
             // Find the closest triangle to p1 on the line p1 to p2
@@ -1450,11 +1502,26 @@ public class ProfileBuilder {
         Coordinate[] triangleVertex = getTriangleVertices(curTriP1);
         outputPoints.add(new Coordinate(p1.x, p1.y, Vertex.interpolateZ(p1, triangleVertex[0], triangleVertex[1], triangleVertex[2])));
         boolean freeField = true;
+        double lineLength = propaLine.p0.distance(propaLine.p1);
         while (navigationTri != -1) {
             navigationHistory.add(navigationTri);
             Coordinate intersectionPt = new Coordinate();
-            int propaTri = this.getNextTri(navigationTri, propaLine, navigationHistory, intersectionPt);
+            int propaTri = this.getNextTri(navigationTri, propaLine, navigationHistory,
+                    currentDistance, intersectionPt);
             if(propaTri == -1) {
+                // The line can follow a triangle edge or pass exactly through a vertex, where
+                // the next triangle is not a direct neighbor. Probe just ahead to find it.
+                double probeDistance = currentDistance + MILLIMETER;
+                Coordinate probe = probeDistance < lineLength ?
+                        propaLine.pointAlong(probeDistance / lineLength) : null;
+                int probeTri = probe == null ? -1 : getTriangleIdByCoordinate(probe);
+                Coordinate[] probeVertices = probeTri == -1 ? null : getTriangleVertices(probeTri);
+                if(probeTri != -1 && probeTri != navigationTri &&
+                        !navigationHistory.contains(probeTri) &&
+                        JTSUtility.dotInTri(probe, probeVertices[0], probeVertices[1], probeVertices[2])) {
+                    navigationTri = probeTri;
+                    continue;
+                }
                 // Add p2 coordinate
                 triangleVertex = getTriangleVertices(navigationTri);
                 outputPoints.add(new Coordinate(p2.x, p2.y, Vertex.interpolateZ(p2, triangleVertex[0], triangleVertex[1], triangleVertex[2])));
@@ -1472,6 +1539,7 @@ public class ProfileBuilder {
                         }
                     }
                 }
+                currentDistance = propaLine.p0.distance(intersectionPt);
             }
             navigationTri = propaTri;
         }
