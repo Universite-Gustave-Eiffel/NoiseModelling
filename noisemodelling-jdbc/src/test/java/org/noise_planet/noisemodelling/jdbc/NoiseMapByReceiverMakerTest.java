@@ -1095,7 +1095,7 @@ public class NoiseMapByReceiverMakerTest {
         noiseMapByReceiverMaker.run(connection, new EmptyProgressVisitor());
 
         try(Statement statement = connection.createStatement();
-            ResultSet resultSet = statement.executeQuery("SELECT IDRECEIVER, IDSOURCE, PATH, METEO FROM RAYS ORDER BY IDRECEIVER, IDSOURCE, METEO")) {
+            ResultSet resultSet = statement.executeQuery("SELECT IDRECEIVER, IDSOURCE, PATH FROM RAYS ORDER BY IDRECEIVER, IDSOURCE")) {
             int numberOfPropagationLinesWithDeltaBodyScreen = 0;
             while (resultSet.next()) {
                 CnossosAttenuationOutput attenuationOutput = jsonToCnossosAttenuationOutput(resultSet.getString("PATH"));

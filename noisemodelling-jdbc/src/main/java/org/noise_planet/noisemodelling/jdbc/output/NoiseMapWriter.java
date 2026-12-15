@@ -399,8 +399,6 @@ public class NoiseMapWriter implements Callable<Boolean> {
             if(exportPeriod) {
                 sb.append(", PERIOD VARCHAR");
             }
-            sb.append(", METEO VARCHAR");
-            sb.append(", PROBABILITY DOUBLE");
             sb.append(");");
             processQuery(sb.toString());
         }
