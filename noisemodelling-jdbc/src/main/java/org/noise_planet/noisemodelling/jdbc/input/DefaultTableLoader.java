@@ -18,7 +18,6 @@ import org.locationtech.jts.geom.*;
 import org.locationtech.jts.geom.prep.PreparedPolygon;
 import org.locationtech.jts.geom.util.GeometryFixer;
 import org.locationtech.jts.geom.util.LineStringExtracter;
-import org.locationtech.jts.io.WKTWriter;
 import org.noise_planet.noisemodelling.emission.LineSource;
 import org.noise_planet.noisemodelling.emission.directivity.DirectivityRecord;
 import org.noise_planet.noisemodelling.emission.directivity.DirectivitySphere;
@@ -567,9 +566,16 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
                         try {
                             intersectedGeometry = buildingGeom.intersection(envGeo);
                         } catch (TopologyException ex) {
-                            WKTWriter wktWriter = new WKTWriter(3);
-                            LOGGER.error(String.format("Error with input buildings geometry\n%s\n%s",wktWriter.write(buildingGeom),wktWriter.write(envGeo)), ex);
-                            intersectedGeometry = GeometryFixer.fix(buildingGeom).intersection(envGeo);
+                            long pk = columnIndex != 0 ? rs.getLong(columnIndex) : -1;
+                            LOGGER.warn(String.format("Invalid building geometry (PK %d), repairing it with GeometryFixer before clipping to the cell: %s",
+                                    pk, ex.getLocalizedMessage()));
+                            try {
+                                intersectedGeometry = GeometryFixer.fix(buildingGeom).intersection(envGeo);
+                            } catch (TopologyException retryException) {
+                                LOGGER.warn(String.format("Building geometry (PK %d) still cannot be clipped to the cell after repair, skipping it: %s",
+                                        pk, retryException.getLocalizedMessage()));
+                                intersectedGeometry = null;
+                            }
                         }
                         if(intersectedGeometry instanceof Polygon || intersectedGeometry instanceof MultiPolygon || intersectedGeometry instanceof LineString) {
                             if(fetchAlpha) {
