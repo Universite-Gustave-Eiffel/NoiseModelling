@@ -440,8 +440,10 @@ class TestDynamic extends JdbcTestCase {
         double energy = sql.firstRow("SELECT SUM(POWER(10, HZ1000 / 10)) FROM SOURCES_EMISSION")[0] as double
         double meanLevel = 10 * Math.log10(energy / steps)
 
-        double lwLight = IndividualVehicleEmissionProcessData.vehicleSpectrum(speed, "1")[4]
-        double lwHeavy = IndividualVehicleEmissionProcessData.vehicleSpectrum(speed, "3")[4]
+        // vehicleSpectrum is an instance method; temperature defaults to 20, like the script default here
+        IndividualVehicleEmissionProcessData emissionData = new IndividualVehicleEmissionProcessData()
+        double lwLight = emissionData.vehicleSpectrum(speed, "1")[4]
+        double lwHeavy = emissionData.vehicleSpectrum(speed, "3")[4]
         double expectedLevel = 10 * Math.log10(nLight * Math.pow(10, lwLight / 10) + nHeavy * Math.pow(10, lwHeavy / 10))
 
         assertEquals(expectedLevel, meanLevel, 0.5)
