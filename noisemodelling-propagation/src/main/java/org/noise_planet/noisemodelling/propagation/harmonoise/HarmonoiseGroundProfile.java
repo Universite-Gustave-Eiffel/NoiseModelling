@@ -416,7 +416,7 @@ public class HarmonoiseGroundProfile {
     public boolean hasConvexSegment(int iSource, int iReceiver){
         boolean isConvex = false;
         // Loop on segments
-        for (int i = iSource; i < iReceiver - 1; i++) {
+        for (int i = iSource; i < iReceiver; i++) {
 
             if (isConvexSegment(i, iSource, iReceiver)){
                 isConvex = true;
