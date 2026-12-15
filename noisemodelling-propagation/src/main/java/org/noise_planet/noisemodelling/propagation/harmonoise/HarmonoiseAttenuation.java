@@ -669,12 +669,20 @@ public class HarmonoiseAttenuation {
         double stdDTerm = 0;
         // Standard deviation of the source and receiver heights
         double stdHsTerm = 0;
-        if (iSource == 0){ // The source of the portion of profile is the real source
-            stdHsTerm = Math.min(1, Math.pow(parameters.getStdHs() / sourceHeight,2));
+        if (!parameters.isFrequencyAveragingOnly() && iSource == 0){ // The source of the portion of profile is the real source
+            if (sourceHeight == 0){
+                stdHsTerm = 1;
+            } else {
+                stdHsTerm = Math.min(1, Math.pow(parameters.getStdHs() / sourceHeight, 2));
+            }
         }
         double stdHrTerm = 0;
-        if (iReceiver == groundProfile.getNVertices()-1){ // The source of the portion of profile is the real source
-            stdHrTerm = Math.min(1, Math.pow(parameters.getStdHr() / receiverHeight,2));
+        if (!parameters.isFrequencyAveragingOnly() && iReceiver == groundProfile.getNVertices()-1){ // The source of the portion of profile is the real source
+            if (receiverHeight == 0) {
+                stdHrTerm = 1;
+            } else {
+                stdHrTerm = Math.min(1, Math.pow(parameters.getStdHr() / receiverHeight, 2));
+            }
         }
         // Standard deviation of the phase difference's fluctuation
         double pathLengthDiff = sourceImage.distance(receiver) - source.distance(receiver);
