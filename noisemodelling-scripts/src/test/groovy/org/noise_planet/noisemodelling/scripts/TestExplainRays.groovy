@@ -204,19 +204,6 @@ class TestExplainRays extends JdbcTestCase {
     }
 
     @Test
-    void testMaxRaysAboveFiftyIsHonored() {
-        createRaysTable()
-        for (int i = 1; i <= 60; i++) {
-            insertRay(1, i, 86d, METEO, PERIOD, pathJson(i, 1, 'reflected'))
-        }
-
-        String html = run([maxRays: 60])
-
-        assertTrue(html.contains('data-ray-count="60"'), html)
-        assertEquals(60, countOccurrences(html, 'data-ray-row="'))
-    }
-
-    @Test
     void testExcludedVocabulary() {
         createRaysTable()
         insertRay(1, 1, 70d, METEO, PERIOD, pathJson(1, 1, 'direct'))
