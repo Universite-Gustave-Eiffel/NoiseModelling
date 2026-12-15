@@ -440,7 +440,7 @@ public class HarmonoiseAttenuation {
     /**
      * Compute the spherical wave reflection coefficient
      * Ref: "Spherical-wave reflection coefficient" subsection of section 2.4.1 from Salomons et al.
-     * Ref: K. Attenborough, K. M. Li, and K. Horoshenkov, Predicting Outdoor Sound. Taylor & Francis, 2006.
+     * Ref: K. Attenborough, K. M. Li, and K. Horoshenkov, Predicting Outdoor Sound. Taylor &amp; Francis, 2006.
      * doi: 10.1201/9781482295023. (section 2.3)
      *
      * @param iSeg index of the first index of the reflection plane segment
@@ -487,7 +487,7 @@ public class HarmonoiseAttenuation {
 
     /**
      * Compute the boundary loss factor F(w)
-     * Ref: K. Attenborough, K. M. Li, and K. Horoshenkov, Predicting Outdoor Sound. Taylor & Francis, 2006.
+     * Ref: K. Attenborough, K. M. Li, and K. Horoshenkov, Predicting Outdoor Sound. Taylor &amp; Francis, 2006.
      * doi: 10.1201/9781482295023. (section 2.3)
      *
      * @param w numerical distance

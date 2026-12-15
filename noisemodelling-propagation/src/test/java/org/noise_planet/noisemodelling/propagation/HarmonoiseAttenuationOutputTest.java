@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 public class HarmonoiseAttenuationOutputTest {
     /**
      * Test the computation of the boundary loss factor in grazing propagation
-     * Ref: K. Attenborough, K. M. Li, and K. Horoshenkov, Predicting Outdoor Sound. Taylor & Francis, 2006.
+     * Ref: K. Attenborough, K. M. Li, and K. Horoshenkov, Predicting Outdoor Sound. Taylor &amp; Francis, 2006.
      * doi: 10.1201/9781482295023. (figure 2.6)
      *
      */
@@ -85,7 +85,7 @@ public class HarmonoiseAttenuationOutputTest {
     /**
      * Return the phase of the numerical distance for a given phase angle of impedance in the case
      * of grazing propagation
-     * Ref: K. Attenborough, K. M. Li, and K. Horoshenkov, Predicting Outdoor Sound. Taylor & Francis, 2006.
+     * Ref: K. Attenborough, K. M. Li, and K. Horoshenkov, Predicting Outdoor Sound. Taylor &amp; Francis, 2006.
      * doi: 10.1201/9781482295023. (equation 2.68b)
      *
      * @param angle phase angle of surface impedance [rad]
