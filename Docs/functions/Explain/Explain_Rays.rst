@@ -31,7 +31,7 @@ Optional inputs
    Type: ``Integer``
 
 ``maxRays`` — *Maximum rays (optional)*
-   Number of rays kept by descending LEQ before adding the direct ray. Default 50, bounded between 1 and 50.
+   Number of rays kept by descending LEQ before adding the direct ray. Default 50, minimum 1.
 
    Type: ``Integer``
 

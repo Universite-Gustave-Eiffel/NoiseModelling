@@ -130,7 +130,7 @@ inputs = [
         maxRays      : [
                 name       : 'Maximum rays (optional)',
                 title      : 'Maximum rays (optional)',
-                description: 'Number of rays kept by descending LEQ before adding the direct ray. Default <code>50</code>, bounded between 1 and 50.',
+                description: 'Number of rays kept by descending LEQ before adding the direct ray. Default <code>50</code>, minimum 1.',
                 default    : 50,
                 min        : 0, max: 1,
                 type       : Integer.class
@@ -2158,7 +2158,7 @@ def exec(Connection connection, Map input) {
         int totalRows = countRow == null ? 0 : ((Number) countRow.C).intValue()
 
         int maxRays = toInteger(input['maxRays'], 50)
-        maxRays = Math.max(1, Math.min(50, maxRays))
+        maxRays = Math.max(1, maxRays)
 
         List<Map> selectedRays = new ArrayList<>()
         Map directRay = null
