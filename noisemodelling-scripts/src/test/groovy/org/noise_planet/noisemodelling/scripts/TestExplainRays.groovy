@@ -246,6 +246,7 @@ class TestExplainRays extends JdbcTestCase {
         assertTrue(html.contains('id="explain-rays-app"'))
         assertTrue(html.contains('data-marker="source"'))
         assertTrue(html.contains('data-marker="receiver"'))
+        assertFalse(html.contains('<th>Lw</th>'))
         assertFalse(html.contains('<div class="explain-rays-error">'))
     }
 

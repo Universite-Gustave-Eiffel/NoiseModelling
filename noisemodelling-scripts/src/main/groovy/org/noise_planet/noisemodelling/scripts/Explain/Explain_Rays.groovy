@@ -52,7 +52,7 @@ import java.util.Locale
 title = 'Explain propagation rays'
 description = '&#10145;&#65039; Display propagation rays of a <code>RAYS</code> table as an interactive HTML fragment. </br> </br>' +
         'The block selects the <b>top N rays by LEQ</b> for one receiver, meteo condition and period, then adds the <b>direct ray</b> when it is not already in that selection and when its level is within 20 dB of the total level (meaning it contributes to the receiver level). It draws a 2D scene, a vertical cut profile and a table of attenuation terms. </br> </br>' +
-        '&#x1F4CB; <b>Prerequisite:</b> run <code>Noise_level_from_source</code> with <code>confRaysName=RAYS</code> so the <code>RAYS</code> table contains <code>IDRECEIVER</code>, <code>IDSOURCE</code>, <code>LEQ</code>, <code>METEO</code>, <code>PERIOD</code> and <code>PATH</code>. </br> </br>' +
+        '&#x1F4CB; <b>Prerequisite:</b> run <code>Noise_level_from_source</code> with <code>confRaysName=RAYS</code> so the <code>RAYS</code> table contains <code>IDRECEIVER</code>, <code>IDSOURCE</code>, <code>LEQ</code>, <code>METEO</code>, <code>PERIOD</code> and <code>PATH</code>; an optional <code>LW</code> column (source emission spectrum) is shown per band when present. </br> </br>' +
         '&#x1F5FA; Optional tables (<code>DEM</code>, <code>BUILDINGS</code>, <code>GROUNDS</code>, <code>RECEIVERS</code>, <code>SOURCES</code>) enrich the scene but are never required. Terrain and ground coefficients are read from <code>PATH</code> first. </br> </br>' +
         '&#x1F4CB; <b>Example:</b> <code>tableRays=RAYS</code>, <code>meteo=homogeneous</code>, <code>period=D</code>, <code>maxRays=50</code>. When the direct ray is outside the top N it is appended at the end, so the total can reach N+1 rays. </br> </br>' +
         '&#x2139;&#65039; This block intentionally performs no comparison with observation data, no error computation and has no 3D view.'
@@ -61,7 +61,7 @@ inputs = [
         tableRays    : [
                 name       : 'RAYS table',
                 title      : 'RAYS table',
-                description: 'Table produced with <code>Noise_level_from_source</code> and <code>confRaysName=RAYS</code>. Required columns: <code>IDRECEIVER</code>, <code>IDSOURCE</code>, <code>LEQ</code>, <code>METEO</code>, <code>PERIOD</code>, <code>PATH</code>. Example: <code>RAYS</code>.',
+                description: 'Table produced with <code>Noise_level_from_source</code> and <code>confRaysName=RAYS</code>. Required columns: <code>IDRECEIVER</code>, <code>IDSOURCE</code>, <code>LEQ</code>, <code>METEO</code>, <code>PERIOD</code>, <code>PATH</code>. An optional <code>LW</code> column (source emission spectrum) is displayed per band when present. Example: <code>RAYS</code>.',
                 type       : String.class
         ],
         inputSRID    : [
@@ -1998,6 +1998,7 @@ static String renderLegend(boolean hasBuildings, boolean hasGround, boolean hasB
 }
 
 static String renderTable(List<Map> tableRows, int bandCount) {
+    boolean hasSourceLw = tableRows.any { Map ray -> ray.sourceLwBands != null && !((List) ray.sourceLwBands).isEmpty() }
     StringBuilder html = new StringBuilder()
     html.append('<div class="explain-rays-panel"><h4>Rays (sorted by LEQ)</h4>')
     if (bandCount > 0) {
@@ -2006,11 +2007,16 @@ static String renderTable(List<Map> tableRows, int bandCount) {
         for (int i = 0; i < bandCount; i++) {
             html.append('<option value="').append(i).append('">').append(esc(labels[i])).append('</option>')
         }
-        html.append('</select></label><span class="explain-rays-band-hint">LEQ is broadband; Lw and attenuation columns show the selected band.</span></div>')
+        String bandHint = hasSourceLw ? 'LEQ is broadband; Lw and attenuation columns show the selected band.' : 'LEQ is broadband; attenuation columns show the selected band.'
+        html.append('</select></label><span class="explain-rays-band-hint">').append(bandHint).append('</span></div>')
     }
     html.append('<div class="explain-rays-table-wrap">')
     html.append('<table class="explain-rays-table"><thead><tr>')
-            .append('<th>#</th><th>Type</th><th>LEQ (dB)</th><th>Lw</th><th>aGlobal</th>')
+            .append('<th>#</th><th>Type</th><th>LEQ (dB)</th>')
+    if (hasSourceLw) {
+        html.append('<th>Lw</th>')
+    }
+    html.append('<th>aGlobal</th>')
             .append('<th>aDiv</th><th>aDif</th><th>aRef</th><th>aAtm</th><th>Length (m)</th>')
             .append('</tr></thead><tbody>')
     int rank = 0
@@ -2021,8 +2027,10 @@ static String renderTable(List<Map> tableRows, int bandCount) {
                 .append('<td><span class="explain-rays-swatch" style="background:').append(typeColor((String) ray.type)).append('"></span> ')
                 .append(esc(ray.type)).append('</td>')
                 .append('<td>').append(esc(fmt((Double) ray.leq, 1))).append('</td>')
-                .append(renderBandCell((List<Double>) ray.sourceLwBands, bandCount))
-                .append(renderBandCell((List<Double>) ray.aGlobalBands, bandCount))
+        if (hasSourceLw) {
+            html.append(renderBandCell((List<Double>) ray.sourceLwBands, bandCount))
+        }
+        html.append(renderBandCell((List<Double>) ray.aGlobalBands, bandCount))
                 .append(renderBandCell((List<Double>) ray.aDivBands, bandCount))
                 .append(renderBandCell((List<Double>) ray.aDifBands, bandCount))
                 .append(renderBandCell((List<Double>) ray.aRefBands, bandCount))

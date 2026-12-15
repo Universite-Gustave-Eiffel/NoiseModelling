@@ -9,7 +9,7 @@ Explain propagation rays
 Overview
 --------
 
-➡️ Display propagation rays of a RAYS table as an interactive HTML fragment.  The block selects the top N rays by LEQ for one receiver, meteo condition and period, then adds the direct ray when it is not already in that selection and when its level is within 20 dB of the total level (meaning it contributes to the receiver level). It draws a 2D scene, a vertical cut profile and a table of attenuation terms.  📋 Prerequisite: run Noise_level_from_source with confRaysName=RAYS so the RAYS table contains IDRECEIVER, IDSOURCE, LEQ, METEO, PERIOD and PATH.  🗺 Optional tables (DEM, BUILDINGS, GROUNDS, RECEIVERS, SOURCES) enrich the scene but are never required. Terrain and ground coefficients are read from PATH first.  📋 Example: tableRays=RAYS, meteo=homogeneous, period=D, maxRays=50. When the direct ray is outside the top N it is appended at the end, so the total can reach N+1 rays.  ℹ️ This block intentionally performs no comparison with observation data, no error computation and has no 3D view.
+➡️ Display propagation rays of a RAYS table as an interactive HTML fragment.  The block selects the top N rays by LEQ for one receiver, meteo condition and period, then adds the direct ray when it is not already in that selection and when its level is within 20 dB of the total level (meaning it contributes to the receiver level). It draws a 2D scene, a vertical cut profile and a table of attenuation terms.  📋 Prerequisite: run Noise_level_from_source with confRaysName=RAYS so the RAYS table contains IDRECEIVER, IDSOURCE, LEQ, METEO, PERIOD and PATH; an optional LW column (source emission spectrum) is shown per band when present.  🗺 Optional tables (DEM, BUILDINGS, GROUNDS, RECEIVERS, SOURCES) enrich the scene but are never required. Terrain and ground coefficients are read from PATH first.  📋 Example: tableRays=RAYS, meteo=homogeneous, period=D, maxRays=50. When the direct ray is outside the top N it is appended at the end, so the total can reach N+1 rays.  ℹ️ This block intentionally performs no comparison with observation data, no error computation and has no 3D view.
 
 Arguments
 ---------
@@ -18,7 +18,7 @@ Mandatory inputs
 ~~~~~~~~~~~~~~~~
 
 ``tableRays`` — *RAYS table*
-   Table produced with Noise_level_from_source and confRaysName=RAYS. Required columns: IDRECEIVER, IDSOURCE, LEQ, METEO, PERIOD, PATH. Example: RAYS.
+   Table produced with Noise_level_from_source and confRaysName=RAYS. Required columns: IDRECEIVER, IDSOURCE, LEQ, METEO, PERIOD, PATH. An optional LW column (source emission spectrum) is displayed per band when present. Example: RAYS.
 
    Type: ``String``
 
