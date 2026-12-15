@@ -63,6 +63,37 @@ public class HarmonoiseGroundProfileTest {
     }
 
     @Test
+    public void testSourceReceiverWallHeight(){
+        //Profile building
+        ProfileBuilder profileBuilder = new ProfileBuilder();
+        // Add two square topographic points at altitude 10m and 5m around respectively the source
+        // and the receiver and a wall at 25m from the source (all z are altitudes relative to sea level)
+        profileBuilder
+                .addWall(new Coordinate[]{
+                        new Coordinate(25, -10, 20),
+                        new Coordinate(25, 10, 20)
+                }, -1)
+                .addTopographicPoint(new Coordinate(-50, -50, 10))
+                .addTopographicPoint(new Coordinate(50, -50, 10))
+                .addTopographicPoint(new Coordinate(50, 50, 10))
+                .addTopographicPoint(new Coordinate(-50, 50, 10))
+                .addTopographicPoint(new Coordinate(51, 50, 5))
+                .addTopographicPoint(new Coordinate(150, 50, 5))
+                .addTopographicPoint(new Coordinate(150, -50, 5))
+                .addTopographicPoint(new Coordinate(51, -50, 5))
+                .finishFeeding();
+        //Propagation data building
+        Coordinate source = new Coordinate(0, 0, 12);
+        Coordinate receiver = new Coordinate(100, 0, 8);
+        CutProfile cutProfile = profileBuilder.getProfile(source, receiver);
+        HarmonoiseGroundProfile harmonoiseProfile = new HarmonoiseGroundProfile(cutProfile, 0.01, 0.2, 0, 340);
+        assertEquals(2, harmonoiseProfile.getVertex(0).getY() - harmonoiseProfile.getGroundVertex(0).getY());
+        assertEquals(3, harmonoiseProfile.getVertex(harmonoiseProfile.getNVertices()-1).getY()
+                - harmonoiseProfile.getGroundVertex(harmonoiseProfile.getNVertices()-1).getY());
+        assertEquals(10, harmonoiseProfile.getVertex(2).getY() - harmonoiseProfile.getGroundVertex(1).getY());
+    }
+
+    @Test
     public void getImageVertexTest(){
         // Image of vertices wrt third segment
         Coordinate[] expectedImages = new Coordinate[] {
@@ -264,7 +295,6 @@ public class HarmonoiseGroundProfileTest {
                 .addGroundEffect(0, 60, -30, 30, 200)
                 .finishFeeding();
         //Propagation data building
-        SceneWithAttenuation scene = new SceneWithAttenuation(profileBuilder);
         Coordinate source = new Coordinate(30, -10, 2);
         Coordinate receiver = new Coordinate(30, 20, 2);
         CutProfile cutProfile = profileBuilder.getProfile(source, receiver);

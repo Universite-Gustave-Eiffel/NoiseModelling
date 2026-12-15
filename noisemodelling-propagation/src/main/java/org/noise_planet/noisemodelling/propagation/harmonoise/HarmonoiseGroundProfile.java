@@ -35,8 +35,8 @@ import static java.lang.Math.*;
 public class HarmonoiseGroundProfile {
     private Coordinate[] vertices;
     private final double[] flowResistivity;
-    private double sourceHeight;
-    private double receiverHeight;
+    private double sourceHeight; // source height relative to ground
+    private double receiverHeight; // receiver height relative to ground
 
     /**
      * Initialize HarmonoiseGroundProfile object from CutProfile object.
@@ -86,8 +86,10 @@ public class HarmonoiseGroundProfile {
         List<Integer> indices = new LinkedList<>();
         vertices = cutProfile.computePts2DGround(0, indices).toArray(new Coordinate[0]);
         // source and receiver height from ground
-        sourceHeight = cutProfile.getCutPoints().getFirst().getCoordinate().getZ();
-        receiverHeight = cutProfile.getCutPoints().getLast().getCoordinate().getZ();
+        sourceHeight = cutProfile.getCutPoints().getFirst().getCoordinate().getZ()
+                - cutProfile.getCutPoints().getFirst().getzGround();
+        receiverHeight = cutProfile.getCutPoints().getLast().getCoordinate().getZ()
+                - cutProfile.getCutPoints().getLast().getzGround();
         return indices;
     }
 
@@ -221,7 +223,7 @@ public class HarmonoiseGroundProfile {
         Coordinate sourceGroundPoint = vertices[0];
         Coordinate receiverGroundPoint = vertices[nVertices - 1];
         Coordinate[] curvedVertices;
-        // Set thin wall altitude to 0
+        // Set thin wall height to 0 (relative to ground)
         for (int i = 0; i < indices.size(); i++) {
             if (cutProfile.cutPoints.get(i) instanceof CutPointWall
                     && ((CutPointWall) cutProfile.cutPoints.get(i)).intersectionType == CutPointWall.INTERSECTION_TYPE.THIN_WALL_ENTER_EXIT) {
@@ -248,7 +250,8 @@ public class HarmonoiseGroundProfile {
             if (cutProfile.cutPoints.get(i) instanceof CutPointWall
                     && ((CutPointWall) cutProfile.cutPoints.get(i)).intersectionType == CutPointWall.INTERSECTION_TYPE.THIN_WALL_ENTER_EXIT) {
                 curvedVertices[indices.get(i)-1].setY(
-                        curvedVertices[indices.get(i)-1].getY() + cutProfile.cutPoints.get(i).getCoordinate().getZ()
+                        curvedVertices[indices.get(i)-1].getY() + (cutProfile.cutPoints.get(i).getCoordinate().getZ()
+                                - cutProfile.cutPoints.get(i).getzGround())
                 );
             }
         }

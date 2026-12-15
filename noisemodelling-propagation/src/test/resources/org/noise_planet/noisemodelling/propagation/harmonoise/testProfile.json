@@ -4,7 +4,7 @@
     "coordinate" : {
       "x" : 0.0,
       "y" : 0.0,
-      "z" : 5.0
+      "z" : 3.0
     },
     "zGround" : -2.0,
     "groundCoefficient" : 0.0,
@@ -56,7 +56,7 @@
     "coordinate" : {
       "x" : 13.0,
       "y" : 0.0,
-      "z" : 6.0
+      "z" : 7.0
     },
     "zGround" : 1.0,
     "groundCoefficient" : 0.0,
