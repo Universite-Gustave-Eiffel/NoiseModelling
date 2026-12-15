@@ -120,6 +120,22 @@ class TestExplainRays extends JdbcTestCase {
         return JsonOutput.toJson(path)
     }
 
+    private static String longProfilePathJson() {
+        Map<String, Object> path = [
+                cutProfile     : [cutPoints: [
+                        [type: 'Source', coordinate: [x: 0d, y: 0d, z: 2d], zGround: 0d, groundCoefficient: 0.5d],
+                        [type: 'Receiver', coordinate: [x: 100d, y: 0d, z: 4d], zGround: 0d, groundCoefficient: 0.5d]
+                ], curvedPath: false, profileType: 'DIRECT'],
+                lineString     : [type: 'LineString', coordinates: [[0d, 0d, 2d], [100d, 0d, 4d]]],
+                propagationPath: [pointList: [
+                        [type: 'SRCE', coordinate: [x: 0d, y: 0d, z: 2d]],
+                        [type: 'RECV', coordinate: [x: 100d, y: 0d, z: 4d]]
+                ]],
+                aGlobal        : [70d]
+        ]
+        return JsonOutput.toJson(path)
+    }
+
     private String run(Map<String, Object> parameters) {
         Map<String, Object> inputs = new LinkedHashMap<>(parameters)
         inputs.put('tableRays', 'RAYS')
@@ -417,6 +433,35 @@ class TestExplainRays extends JdbcTestCase {
         assertTrue(html.contains('>DH<'), 'DIFH marker should be mapped to world coordinates')
         assertTrue(html.contains('>RC<'), 'DIFH_RCRIT marker should be mapped to world coordinates')
         assertFalse(html.contains('<div class="explain-rays-error">'))
+    }
+
+    @Test
+    void testSourceLwColumnIsDisplayedWhenPresent() {
+        createRaysTable()
+        Sql sql = new Sql(connection)
+        sql.execute('ALTER TABLE RAYS ADD COLUMN LW VARCHAR')
+        sql.execute('INSERT INTO RAYS (IDRECEIVER, IDSOURCE, LEQ, METEO, PERIOD, PATH, LW) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                [1, 1, 70d, METEO, PERIOD, pathJson(1, 1, 'direct', true, 3), '61.5,62.5,63.5'])
+
+        String html = run([:])
+
+        assertTrue(html.contains('<th>Lw</th>'))
+        assertTrue(html.contains('data-band-0="61.5"'))
+        assertTrue(html.contains('data-band-2="63.5"'))
+        assertFalse(html.contains('<div class="explain-rays-error">'))
+    }
+
+    @Test
+    void testProfileUsesSameScaleAndScrollsWhenWide() {
+        createRaysTable()
+        insertRay(1, 1, 70d, METEO, PERIOD, longProfilePathJson())
+
+        String html = run([:])
+
+        assertTrue(html.contains('class="explain-rays-profile-scroll"'))
+        assertTrue(html.contains('class="explain-rays-svg explain-rays-profile-svg"'))
+        // 100 m long over ~10 m high at a uniform scale is wider than the 900 px viewport
+        assertFalse(html.contains('viewBox="0 0 900 300"'))
     }
 
     @Test

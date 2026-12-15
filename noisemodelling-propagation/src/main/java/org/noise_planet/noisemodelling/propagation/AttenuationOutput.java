@@ -30,6 +30,11 @@ public class AttenuationOutput {
      */
     public  double[] aGlobal = new double[0];
 
+    /**
+     * Source emission spectrum (Lw per band) for this ray and period, exported with the rays table
+     */
+    public double[] sourceLw = new double[0];
+
     public void init(int size) {
         this.aGlobal = new double[size];
     }
@@ -48,6 +53,7 @@ public class AttenuationOutput {
         this.lineString = other.lineString;
         this.meteoType = other.meteoType;
         this.probability = other.probability;
+        this.sourceLw = other.sourceLw;
     }
 
     /**

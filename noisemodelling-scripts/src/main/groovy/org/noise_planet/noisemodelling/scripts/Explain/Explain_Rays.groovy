@@ -194,6 +194,20 @@ static List<Double> finiteBands(Object value) {
     return single == null ? [] : [single]
 }
 
+static List<Double> parseSourceLw(Object value) {
+    if (value == null) {
+        return []
+    }
+    if (value instanceof List) {
+        return ((List) value).collect { Object item -> toFinite(item) }
+    }
+    String text = value.toString().trim()
+    if (text.isEmpty()) {
+        return []
+    }
+    return text.split(',').collect { String part -> toFinite(part.trim()) }
+}
+
 static List<String> bandLabels(int bandCount) {
     List<Integer> frequencies = [63, 125, 250, 500, 1000, 2000, 4000, 8000]
     if (bandCount == frequencies.size()) {
@@ -695,7 +709,7 @@ static String groundFillColor(Double coefficient) {
 // PATH extraction
 // ---------------------------------------------------------------------------
 
-static Map parseRay(Object receiver, Object source, Object leq, Object meteo, Object period, Object pathValue, int index) {
+static Map parseRay(Object receiver, Object source, Object leq, Object meteo, Object period, Object pathValue, int index, Object lwValue = null) {
     Map ray = [
             index             : index,
             receiver          : receiver,
@@ -715,6 +729,7 @@ static Map parseRay(Object receiver, Object source, Object leq, Object meteo, Ob
             aDifBands         : [],
             aRefBands         : [],
             aGlobalBands      : [],
+            sourceLwBands     : [],
             ground            : null,
             cutCoords         : [],
             cutZGround        : [],
@@ -824,6 +839,7 @@ static Map parseRay(Object receiver, Object source, Object leq, Object meteo, Ob
     if (ray.aDifBands.isEmpty() && ray.aDif != null) { ray.aDifBands = [ray.aDif] }
     if (ray.aRefBands.isEmpty() && ray.aRef != null) { ray.aRefBands = [ray.aRef] }
     if (ray.aGlobalBands.isEmpty() && ray.aGlobal != null) { ray.aGlobalBands = [ray.aGlobal] }
+    ray.sourceLwBands = parseSourceLw(lwValue)
     Object groundAttenuation = mapValue(path, 'groundAttenuation')
     if (groundAttenuation instanceof Map) {
         ray.ground = firstFinite(mapValue(groundAttenuation, 'aGround'))
@@ -1189,6 +1205,8 @@ static String explainStyle() {
 @media (max-width: 960px) { .explain-rays-grid { grid-template-columns: minmax(0, 1fr); } }
 .explain-rays-panel { border: 1px solid #d9e2ec; border-radius: 6px; padding: .6rem; background: #ffffff; margin-bottom: .8rem; }
 .explain-rays-svg { width: 100%; height: auto; display: block; background: #f8fafc; border-radius: 4px; }
+.explain-rays-profile-scroll { overflow-x: auto; overflow-y: hidden; }
+.explain-rays-profile-svg { width: auto; max-width: none; }
 .explain-rays-map-toolbar { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .35rem; font-size: .8rem; color: #334e68; }
 .explain-rays-map-toolbar label { display: inline-flex; align-items: center; gap: .3rem; cursor: pointer; }
 .explain-rays-map { position: relative; }
@@ -1270,10 +1288,10 @@ static String explainScript() {
   function clampViewBox(box) {
     if (!initialViewBox) { return box; }
     var minimum = initialViewBox.width / 40;
-    var width = Math.max(minimum, Math.min(initialViewBox.width, box.width));
+    var width = Math.max(minimum, Math.min(initialViewBox.width * 40, box.width));
     var height = width * initialViewBox.height / initialViewBox.width;
-    var x = Math.max(initialViewBox.x, Math.min(initialViewBox.x + initialViewBox.width - width, box.x));
-    var y = Math.max(initialViewBox.y, Math.min(initialViewBox.y + initialViewBox.height - height, box.y));
+    var x = Math.max(initialViewBox.x - initialViewBox.width * 40, Math.min(initialViewBox.x + initialViewBox.width * 40 - width, box.x));
+    var y = Math.max(initialViewBox.y - initialViewBox.height * 40, Math.min(initialViewBox.y + initialViewBox.height * 40 - height, box.y));
     return { x: x, y: y, width: width, height: height };
   }
 
@@ -1767,14 +1785,22 @@ static String renderProfileSvg(Map ray) {
     double right = 18d
     double top = 16d
     double bottom = 42d
-    double plotWidth = width - left - right
     double plotHeight = height - top - bottom
-    Closure<Double> mapX = { Double distance -> left + (distance / maxDistance) * plotWidth }
-    Closure<Double> mapY = { Double altitude -> top + (1d - (altitude - zMin) / (zMax - zMin)) * plotHeight }
+    double zRange = Math.max(1e-6d, zMax - zMin)
+    // Same scale on X and Y: derive the pixel-per-metre scale from the vertical extent, then grow the SVG
+    // to the horizontal distance. Wide profiles become horizontally scrollable (CSS overflow-x).
+    double scale = plotHeight / zRange
+    double plotWidth = Math.max(width - left - right, maxDistance * scale)
+    double svgWidth = left + plotWidth + right
+    Closure<Double> mapX = { Double distance -> left + distance * scale }
+    Closure<Double> mapY = { Double altitude -> top + (1d - (altitude - zMin) / zRange) * plotHeight }
 
     StringBuilder svg = new StringBuilder()
-    svg.append('<svg class="explain-rays-svg" viewBox="0 0 900 300" role="img" aria-label="Vertical cut profile" preserveAspectRatio="xMidYMid meet">')
-    svg.append('<rect x="0" y="0" width="900" height="300" fill="#f8fafc"></rect>')
+    svg.append('<div class="explain-rays-profile-scroll">')
+    svg.append('<svg class="explain-rays-svg explain-rays-profile-svg" viewBox="0 0 ').append(svgNumber(svgWidth))
+            .append(' 300" width="').append(svgNumber(svgWidth))
+            .append('" height="300" role="img" aria-label="Vertical cut profile" preserveAspectRatio="xMidYMid meet">')
+    svg.append('<rect x="0" y="0" width="').append(svgNumber(svgWidth)).append('" height="300" fill="#f8fafc"></rect>')
 
     double zStep = niceStep(zMax - zMin, 5)
     double zStart = Math.ceil(zMin / zStep) * zStep
@@ -1943,6 +1969,7 @@ static String renderProfileSvg(Map ray) {
     }
 
     svg.append('</svg>')
+    svg.append('</div>')
     return svg.toString()
 }
 
@@ -1979,11 +2006,11 @@ static String renderTable(List<Map> tableRows, int bandCount) {
         for (int i = 0; i < bandCount; i++) {
             html.append('<option value="').append(i).append('">').append(esc(labels[i])).append('</option>')
         }
-        html.append('</select></label><span class="explain-rays-band-hint">LEQ is broadband; attenuation columns show the selected band.</span></div>')
+        html.append('</select></label><span class="explain-rays-band-hint">LEQ is broadband; Lw and attenuation columns show the selected band.</span></div>')
     }
     html.append('<div class="explain-rays-table-wrap">')
     html.append('<table class="explain-rays-table"><thead><tr>')
-            .append('<th>#</th><th>Type</th><th>LEQ (dB)</th><th>aGlobal</th>')
+            .append('<th>#</th><th>Type</th><th>LEQ (dB)</th><th>Lw</th><th>aGlobal</th>')
             .append('<th>aDiv</th><th>aDif</th><th>aRef</th><th>aAtm</th><th>Length (m)</th>')
             .append('</tr></thead><tbody>')
     int rank = 0
@@ -1994,6 +2021,7 @@ static String renderTable(List<Map> tableRows, int bandCount) {
                 .append('<td><span class="explain-rays-swatch" style="background:').append(typeColor((String) ray.type)).append('"></span> ')
                 .append(esc(ray.type)).append('</td>')
                 .append('<td>').append(esc(fmt((Double) ray.leq, 1))).append('</td>')
+                .append(renderBandCell((List<Double>) ray.sourceLwBands, bandCount))
                 .append(renderBandCell((List<Double>) ray.aGlobalBands, bandCount))
                 .append(renderBandCell((List<Double>) ray.aDivBands, bandCount))
                 .append(renderBandCell((List<Double>) ray.aDifBands, bandCount))
@@ -2130,9 +2158,10 @@ def exec(Connection connection, Map input) {
         int pathIndex = 0
         int invalidPaths = 0
         int validPaths = 0
-        String rayQuery = "SELECT IDRECEIVER, IDSOURCE, LEQ, METEO, PERIOD, PATH FROM ${sqlTable}${receiverWhere}".toString()
+        boolean hasLw = columns.contains('LW')
+        String rayQuery = "SELECT IDRECEIVER, IDSOURCE, LEQ, METEO, PERIOD, PATH${hasLw ? ', LW' : ''} FROM ${sqlTable}${receiverWhere}".toString()
         sql.eachRow(rayQuery, rayParameters) { row ->
-            Map ray = parseRay(row.getObject(1), row.getObject(2), row.getObject(3), row.getObject(4), row.getObject(5), row.getObject(6), pathIndex)
+            Map ray = parseRay(row.getObject(1), row.getObject(2), row.getObject(3), row.getObject(4), row.getObject(5), row.getObject(6), pathIndex, hasLw ? row.getObject(7) : null)
             if (ray.valid) {
                 validPaths++
                 Double rayLeq = toFinite(ray.leq)
@@ -2206,6 +2235,7 @@ def exec(Connection connection, Map input) {
             bandCount = Math.max(bandCount, ((List) ray.aDifBands).size())
             bandCount = Math.max(bandCount, ((List) ray.aRefBands).size())
             bandCount = Math.max(bandCount, ((List) ray.aAtmBands).size())
+            bandCount = Math.max(bandCount, ((List) ray.sourceLwBands).size())
         }
 
         List<Double> bbox = [Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY]
