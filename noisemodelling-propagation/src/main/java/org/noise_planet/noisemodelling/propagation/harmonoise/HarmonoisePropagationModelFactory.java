@@ -4,8 +4,6 @@ package org.noise_planet.noisemodelling.propagation.harmonoise;
 import org.noise_planet.noisemodelling.propagation.AttenuationParameters;
 import org.noise_planet.noisemodelling.propagation.PropagationModel;
 import org.noise_planet.noisemodelling.propagation.PropagationModelFactory;
-import org.noise_planet.noisemodelling.propagation.cnossos.CnossosAttenuationParameters;
-import org.noise_planet.noisemodelling.propagation.template.TemplatePropagationModel;
 
 /**
  * Declares the concrete factory method that returns TemplatePropagationModel objects
@@ -17,7 +15,7 @@ public class HarmonoisePropagationModelFactory implements PropagationModelFactor
      * @return PropagationModel object
      */
     public PropagationModel createPropagationModel(){
-        return new TemplatePropagationModel();
+        return new HarmonoisePropagationModel();
     }
 
     /**
