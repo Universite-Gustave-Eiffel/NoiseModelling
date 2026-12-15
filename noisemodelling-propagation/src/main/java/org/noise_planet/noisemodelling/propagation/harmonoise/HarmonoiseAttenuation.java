@@ -13,9 +13,12 @@ import org.apache.commons.math3.complex.Complex;
 import org.locationtech.jts.algorithm.Angle;
 import org.locationtech.jts.algorithm.Intersection;
 import org.locationtech.jts.geom.Coordinate;
+import org.noise_planet.noisemodelling.pathfinder.profilebuilder.ProfileBuilder;
+import org.noise_planet.noisemodelling.pathfinder.utils.AcousticIndicatorsFunctions;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
@@ -32,12 +35,22 @@ public class HarmonoiseAttenuation {
     private final double[] waveNumber;
 
     public HarmonoiseAttenuation(HarmonoiseAttenuationParameters parameters, HarmonoiseAttenuationOutput output) {
-        this.parameters = parameters;
-        this.attenuationOutput = output;
+        // Set frequency axis (Harmonoise computation can be performed only on the whole spectrum either in octave or
+        // in third octave band
+        List<Integer> freq_lvl;
+        if (parameters.isThirdOctave()) {
+            freq_lvl = Arrays.stream(ProfileBuilder.DEFAULT_FREQUENCIES_THIRD_OCTAVE).boxed().collect(Collectors.toList());
+        } else {
+            freq_lvl = Arrays.asList(AcousticIndicatorsFunctions.asOctaveBands(ProfileBuilder.DEFAULT_FREQUENCIES_THIRD_OCTAVE));
+        }
+        parameters.setFrequencies(freq_lvl);
         waveNumber = parameters.getFrequenciesExact()
                 .stream()
                 .mapToDouble(f -> 2 * Math.PI * f / parameters.getCelerity())
                 .toArray();
+        // Initialize attributes
+        this.parameters = parameters;
+        this.attenuationOutput = output;
         this.groundProfile = new HarmonoiseGroundProfile(output.getCutProfile(),
                 parameters.getSegmentLengthRatio(),
                 parameters.getaMeteo(),
