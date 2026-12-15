@@ -289,7 +289,6 @@ public class HarmonoiseGroundProfileTest {
                 .addGroundEffect(0, 60, -30, 30, 200)
                 .finishFeeding();
         //Propagation data building
-        SceneWithAttenuation scene = new SceneWithAttenuation(profileBuilder);
         Coordinate source = new Coordinate(30, -10, 2);
         Coordinate receiver = new Coordinate(30, 20, 2);
         CutProfile cutProfile = profileBuilder.getProfile(source, receiver);
@@ -300,5 +299,22 @@ public class HarmonoiseGroundProfileTest {
         assertEquals(1e6, harmonoiseProfile.getFlowResistivity(2));
         assertEquals(1e6, harmonoiseProfile.getFlowResistivity(3));
         assertEquals(200, harmonoiseProfile.getFlowResistivity(4));
+    }
+
+    @Test
+    public void testRefine(){
+        //Profile building
+        ProfileBuilder profileBuilder = new ProfileBuilder();
+        profileBuilder
+                .addWall(new Coordinate[]{
+                        new Coordinate(100, -20, 10),
+                        new Coordinate(100, 20, 10)
+                }, -1)
+                .finishFeeding();
+        Coordinate source = new Coordinate(0, 0, 2);
+        Coordinate receiver = new Coordinate(200, 0, 3);
+        CutProfile cutProfile = profileBuilder.getProfile(source, receiver);
+        HarmonoiseGroundProfile harmonoiseProfile = new HarmonoiseGroundProfile(cutProfile, 1, 0.2, 0, 340);
+        assertEquals(7, harmonoiseProfile.getNVertices());
     }
 }

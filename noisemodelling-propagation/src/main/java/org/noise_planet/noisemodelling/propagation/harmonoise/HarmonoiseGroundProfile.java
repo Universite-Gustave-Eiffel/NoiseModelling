@@ -188,26 +188,27 @@ public class HarmonoiseGroundProfile {
         List<Coordinate> refinedVertices = new LinkedList<>(Arrays.asList(vertices));
         for (int i = 0; i < indices.size()-1; i++) {
             int k = indices.get(i);
-            if (vertices[k].distance(vertices[k + 1]) >= maxSegmentLength) {
+            if (k + 1 < refinedVertices.size() &&
+                    refinedVertices.get(k).distance(refinedVertices.get(k + 1)) >= maxSegmentLength) {
                 // Refine current segment (vertical segments are not refined)
                 LineString segment = geometryFactory.createLineString(
-                        new Coordinate[]{vertices[k], vertices[k + 1]});
+                        new Coordinate[]{refinedVertices.get(k), refinedVertices.get(k + 1)});
                 segment = (LineString) Densifier.densify(segment, maxSegmentLength);
                 List<Coordinate> points = Arrays.asList(segment.getCoordinates());
                 // Replace current segment by refined one
                 refinedVertices.remove(k);
                 refinedVertices.remove(k);
                 refinedVertices.addAll(k, points);
-                // Update indices array accordingly
+                // Update indices array accordingly: shift every later index by the
+                // number of inserted points (points.size() - 2 endpoints replaced)
+                int shift = points.size() - 2;
                 for (int j = i + 1; j < indices.size(); j++) {
-                    indices.set(j, k + points.size() - 1);
+                    indices.set(j, indices.get(j) + shift);
                 }
             }
         }
         vertices = refinedVertices.toArray(new Coordinate[0]);
     }
-
-
 
     /**
      * Generate a curved profile from a coordinate list, two endpoints (source and receiver) and a curvature radius.
