@@ -75,7 +75,7 @@ public class AttenuationComputeOutputHarmonoiseTest {
         PropagationModel propagationModel = new HarmonoisePropagationModel();
 
         return propagationModel.computeAttenuation(sceneWithAttenuation, cutProfile,
-                sceneWithAttenuation.defaultParameters, false).getFirst();
+                parameters, false).getFirst();
     }
 
     /**

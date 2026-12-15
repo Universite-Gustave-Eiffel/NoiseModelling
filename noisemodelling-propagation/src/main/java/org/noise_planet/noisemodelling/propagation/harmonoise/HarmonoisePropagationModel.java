@@ -10,8 +10,6 @@
 package org.noise_planet.noisemodelling.propagation.harmonoise;
 
 import org.noise_planet.noisemodelling.pathfinder.PathFinder;
-import org.noise_planet.noisemodelling.pathfinder.CutPlaneVisitor;
-import org.noise_planet.noisemodelling.pathfinder.path.MirrorReceiversCompute;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutProfile;
 import org.noise_planet.noisemodelling.propagation.*;
 
@@ -53,7 +51,7 @@ public class HarmonoisePropagationModel implements PropagationModel {
                                                       boolean isExportAttenuationMatrix) {
         // Compute excess attenuation
         HarmonoiseAttenuationOutput output = new HarmonoiseAttenuationOutput(cutProfile);
-        HarmonoiseAttenuation harmonoiseAttenuation = new HarmonoiseAttenuation(scene, output);
+        HarmonoiseAttenuation harmonoiseAttenuation = new HarmonoiseAttenuation((HarmonoiseAttenuationParameters) attenuationParameters, output);
         harmonoiseAttenuation.computeExcessAttenuation();
         if (output.diffractionAttenuation.length != 0){
             output.aGlobal = IntStream.range(0, output.groundAttenuation.length)
