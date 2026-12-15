@@ -30,9 +30,9 @@ import org.noise_planet.noisemodelling.jdbc.railway.RailWayLWGeom;
 import org.noise_planet.noisemodelling.jdbc.railway.RailWayLWIterator;
 import org.noise_planet.noisemodelling.jdbc.utils.CellIndex;
 import org.noise_planet.noisemodelling.jdbc.utils.IsoSurface;
+import org.noise_planet.noisemodelling.pathfinder.path.MirrorReceiversCompute;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.Building;
-import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPoint;
-import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPointSource;
+import org.noise_planet.noisemodelling.pathfinder.profilebuilder.Wall;
 import org.noise_planet.noisemodelling.pathfinder.utils.geometry.CoordinateMixin;
 import org.noise_planet.noisemodelling.pathfinder.utils.profiler.RootProgressVisitor;
 import org.noise_planet.noisemodelling.propagation.AttenuationParameters;
@@ -104,6 +104,53 @@ public class NoiseMapByReceiverMakerTest {
     }
 
     @Test
+    public void testMirrorReceiverCapacity() throws Exception {
+        try (Statement st = connection.createStatement()) {
+            st.execute("CREATE TABLE BUILDINGS(PK INT PRIMARY KEY, THE_GEOM GEOMETRY(POLYGON), HEIGHT DOUBLE)");
+            st.execute("INSERT INTO BUILDINGS VALUES"
+                    + "(1, 'POLYGON ((5 -10, 5 10, 10 10, 10 -10, 5 -10))', 10),"
+                    + "(2, 'POLYGON ((12 -10, 12 10, 17 10, 17 -10, 12 -10))', 10)");
+            st.execute(createSource(new GeometryFactory().createPoint(new Coordinate(2, 0, 1)),
+                    91, new Orientation(0, 0, 0), 0));
+            st.execute("CREATE TABLE RECEIVERS(PK INT PRIMARY KEY, THE_GEOM GEOMETRY(POINTZ))");
+            st.execute("INSERT INTO RECEIVERS VALUES(1, 'POINTZ (0 0 1.6)')");
+        }
+
+        int capacity = 1;
+        NoiseMapByReceiverMaker noiseMapByReceiverMaker =
+                new NoiseMapByReceiverMaker("BUILDINGS", "ROADS_GEOM", "RECEIVERS");
+        noiseMapByReceiverMaker.setInputMode(SceneDatabaseInputSettings.INPUT_MODE.INPUT_MODE_LW_DEN);
+        noiseMapByReceiverMaker.setFrequencyFieldPrepend("HZ");
+        noiseMapByReceiverMaker.setSoundReflectionOrder(2);
+        noiseMapByReceiverMaker.setMaximumPropagationDistance(100);
+        noiseMapByReceiverMaker.setMirrorReceiverCapacity(capacity);
+        noiseMapByReceiverMaker.setHeightField("HEIGHT");
+        noiseMapByReceiverMaker.initialize(connection);
+
+        CellIndex cellIndex = noiseMapByReceiverMaker.searchPopulatedCells(connection).keySet().iterator().next();
+        SceneWithEmission scene = noiseMapByReceiverMaker.prepareCell(connection, cellIndex, new HashSet<>());
+        assertEquals(capacity, scene.mirrorReceiverCapacity);
+
+        Coordinate receiver = scene.receivers.get(0);
+        Coordinate source = scene.sourceGeometries.get(0).getCoordinate();
+        Envelope receiverEnvelope = new Envelope(receiver);
+        receiverEnvelope.expandBy(scene.maxSrcDist);
+        List<Wall> walls = scene.profileBuilder.getWallsIn(receiverEnvelope);
+
+        MirrorReceiversCompute limitedImageGenerator = new MirrorReceiversCompute(
+                walls, receiver, scene.reflexionOrder, scene.maxSrcDist, scene.maxRefDist,
+                scene.mirrorReceiverCapacity);
+        MirrorReceiversCompute unlimitedImageGenerator = new MirrorReceiversCompute(
+                walls, receiver, scene.reflexionOrder, scene.maxSrcDist, scene.maxRefDist);
+
+        int limitedImageCount = limitedImageGenerator.findCloseMirrorReceivers(source).size();
+        int unlimitedImageCount = unlimitedImageGenerator.findCloseMirrorReceivers(source).size();
+        assertEquals(capacity, limitedImageCount);
+        assertTrue(unlimitedImageCount > limitedImageCount,
+                "The uncapped scene should generate additional image receivers");
+    }
+
+    @Test
     public void testDemPointWithoutZThrows() throws Exception {
         assertDemWithoutZThrows("POINT", "POINT (1 1)");
     }
@@ -117,6 +164,50 @@ public class NoiseMapByReceiverMakerTest {
     public void testDemPointWithZSucceeds() throws Exception {
         DemTableLoader tableLoader = initDemTableLoader("POINTZ", "POINTZ (1 1 12)");
         assertDoesNotThrow(() -> tableLoader.fetchDem(connection, new org.locationtech.jts.geom.Envelope(-1, 20, -1, 20)));
+    }
+
+    @Test
+    public void testReceiverReflectionIgnoreField() throws Exception {
+        try (Statement st = connection.createStatement()) {
+            st.execute("CREATE TABLE BUILDINGS(PK INT PRIMARY KEY, THE_GEOM GEOMETRY(POLYGONZ), HEIGHT DOUBLE)");
+            st.execute("INSERT INTO BUILDINGS VALUES(1, 'POLYGONZ ((0 0 0, 1 0 0, 1 1 0, 0 1 0, 0 0 0))', 5)");
+            st.execute("CREATE TABLE RECEIVERS(PK INT PRIMARY KEY, THE_GEOM GEOMETRY(POINTZ), REFL_IGNOR DOUBLE)");
+            st.execute("INSERT INTO RECEIVERS VALUES(1, 'POINTZ (1.5 0 2)', 0.5)");
+            st.execute("INSERT INTO RECEIVERS VALUES(2, 'POINTZ (2.5 0 2)', NULL)");
+            st.execute("INSERT INTO RECEIVERS VALUES(3, 'POINTZ (3.5 0 2)', -1)");
+            st.execute("CREATE TABLE SOURCES(PK INT PRIMARY KEY, THE_GEOM GEOMETRY)");
+        }
+
+        NoiseMapByReceiverMaker noiseMapByReceiverMaker = new NoiseMapByReceiverMaker("BUILDINGS", "SOURCES", "RECEIVERS");
+        noiseMapByReceiverMaker.setInputMode(SceneDatabaseInputSettings.INPUT_MODE.INPUT_MODE_ATTENUATION);
+        noiseMapByReceiverMaker.setSubDivideCell(false);
+        noiseMapByReceiverMaker.initialize(connection);
+
+        SceneWithEmission scene = noiseMapByReceiverMaker.getTableLoader().create(connection,
+                new CellIndex(0, 0), new HashSet<>());
+        assertEquals(0.5, scene.getCloseReceiverReflectionWallDistance(1L), 1e-6);
+        assertEquals(0.0, scene.getCloseReceiverReflectionWallDistance(2L), 1e-6);
+        assertEquals(0.0, scene.getCloseReceiverReflectionWallDistance(3L), 1e-6);
+    }
+
+    @Test
+    public void testReceiverWithoutReflectionIgnoreField() throws Exception {
+        try (Statement st = connection.createStatement()) {
+            st.execute("CREATE TABLE BUILDINGS(PK INT PRIMARY KEY, THE_GEOM GEOMETRY(POLYGONZ), HEIGHT DOUBLE)");
+            st.execute("INSERT INTO BUILDINGS VALUES(1, 'POLYGONZ ((0 0 0, 1 0 0, 1 1 0, 0 1 0, 0 0 0))', 5)");
+            st.execute("CREATE TABLE RECEIVERS(PK INT PRIMARY KEY, THE_GEOM GEOMETRY(POINTZ))");
+            st.execute("INSERT INTO RECEIVERS VALUES(1, 'POINTZ (1.5 0 2)')");
+            st.execute("CREATE TABLE SOURCES(PK INT PRIMARY KEY, THE_GEOM GEOMETRY)");
+        }
+
+        NoiseMapByReceiverMaker noiseMapByReceiverMaker = new NoiseMapByReceiverMaker("BUILDINGS", "SOURCES", "RECEIVERS");
+        noiseMapByReceiverMaker.setInputMode(SceneDatabaseInputSettings.INPUT_MODE.INPUT_MODE_ATTENUATION);
+        noiseMapByReceiverMaker.setSubDivideCell(false);
+        noiseMapByReceiverMaker.initialize(connection);
+
+        SceneWithEmission scene = noiseMapByReceiverMaker.getTableLoader().create(connection,
+                new CellIndex(0, 0), new HashSet<>());
+        assertEquals(0.0, scene.getCloseReceiverReflectionWallDistance(1L), 1e-6);
     }
 
     /**
@@ -135,7 +226,7 @@ public class NoiseMapByReceiverMakerTest {
             NoiseMapByReceiverMaker noiseMapByReceiverMaker = new NoiseMapByReceiverMaker("BUILDINGS", "LW_ROADS", "RECEIVERS");
             noiseMapByReceiverMaker.setInputMode(SceneDatabaseInputSettings.INPUT_MODE.INPUT_MODE_ATTENUATION);
             noiseMapByReceiverMaker.setDemTable("DEM");
-            noiseMapByReceiverMaker.setGridDim(1);
+            noiseMapByReceiverMaker.setSubDivideCell(false);
             noiseMapByReceiverMaker.initialize(connection);
 
             NoiseMapByReceiverMaker.TableLoader tableLoader = noiseMapByReceiverMaker.getPropagationProcessDataFactory();
@@ -163,7 +254,7 @@ public class NoiseMapByReceiverMakerTest {
             NoiseMapByReceiverMaker noiseMapByReceiverMaker = new NoiseMapByReceiverMaker("BUILDINGS", "LW_ROADS", "RECEIVERS");
             noiseMapByReceiverMaker.setInputMode(SceneDatabaseInputSettings.INPUT_MODE.INPUT_MODE_ATTENUATION);
             noiseMapByReceiverMaker.setDemTable("DEM");
-            noiseMapByReceiverMaker.setGridDim(1);
+            noiseMapByReceiverMaker.setSubDivideCell(false);
             noiseMapByReceiverMaker.initialize(connection);
 
             NoiseMapByReceiverMaker.TableLoader tableLoader = noiseMapByReceiverMaker.getPropagationProcessDataFactory();
@@ -506,7 +597,7 @@ public class NoiseMapByReceiverMakerTest {
             // Generate delaunay triangulation
             DelaunayReceiversMaker delaunayReceiversMaker = new DelaunayReceiversMaker("BUILDINGS", "ROADS_TRAFF");
             delaunayReceiversMaker.setMaximumArea(0);
-            delaunayReceiversMaker.setGridDim(1);
+            delaunayReceiversMaker.setSubDivideCell(false);
             delaunayReceiversMaker.run(connection, "RECEIVERS", isoSurface.getTriangleTable(), new EmptyProgressVisitor());
 
             // Create noise map for 4 periods
@@ -518,7 +609,7 @@ public class NoiseMapByReceiverMakerTest {
             noiseMapByReceiverMaker.setComputeVerticalDiffraction(false);
             noiseMapByReceiverMaker.setComputeHorizontalDiffraction(false);
             noiseMapByReceiverMaker.getNoiseMapDatabaseParameters().exportReceiverPosition = true;
-            noiseMapByReceiverMaker.setGridDim(1);
+            noiseMapByReceiverMaker.setSubDivideCell(false);
             noiseMapByReceiverMaker.setSourcesEmissionTableName("SOURCES_EMISSION");
             noiseMapByReceiverMaker.getNoiseMapDatabaseParameters().setMaximumError(3);
 
@@ -552,7 +643,7 @@ public class NoiseMapByReceiverMakerTest {
             // Generate delaunay triangulation
             DelaunayReceiversMaker delaunayReceiversMaker = new DelaunayReceiversMaker("BUILDINGS", "SOURCES_GEOM");
             delaunayReceiversMaker.setMaximumArea(0);
-            delaunayReceiversMaker.setGridDim(1);
+            delaunayReceiversMaker.setSubDivideCell(false);
             delaunayReceiversMaker.run(connection, "RECEIVERS", isoSurface.getTriangleTable(), new EmptyProgressVisitor());
 
             // Create noise map for 4 periods
@@ -564,7 +655,7 @@ public class NoiseMapByReceiverMakerTest {
             noiseMapByReceiverMaker.setSoundReflectionOrder(0);
             noiseMapByReceiverMaker.setComputeHorizontalDiffraction(false);
             noiseMapByReceiverMaker.getNoiseMapDatabaseParameters().exportReceiverPosition = true;
-            noiseMapByReceiverMaker.setGridDim(1);
+            noiseMapByReceiverMaker.setSubDivideCell(false);
             noiseMapByReceiverMaker.setSourcesEmissionTableName("SOURCES_EMISSION");
             noiseMapByReceiverMaker.getNoiseMapDatabaseParameters().setMaximumError(3);
 
@@ -746,7 +837,8 @@ public class NoiseMapByReceiverMakerTest {
         }
     }
 
-    /**
+
+/**
      * Test that bodyBarrier (train/screen multi-reflection) produces different results
      * compared to standard computation without body barrier.
      * Uses a simple programmatic geometry: source line at x=0.5, screen at x=3, receiver at x=25.
@@ -963,7 +1055,7 @@ public class NoiseMapByReceiverMakerTest {
 
         noiseMapByReceiverMaker.setInputMode(SceneDatabaseInputSettings.INPUT_MODE.INPUT_MODE_LW_DEN);
         noiseMapByReceiverMaker.setMaximumPropagationDistance(150);
-        noiseMapByReceiverMaker.setGridDim(1);
+        noiseMapByReceiverMaker.setSubDivideCell(false);
         noiseMapByReceiverMaker.setThreadCount(1);
 
         // Use train directivity functions instead of discrete directivity

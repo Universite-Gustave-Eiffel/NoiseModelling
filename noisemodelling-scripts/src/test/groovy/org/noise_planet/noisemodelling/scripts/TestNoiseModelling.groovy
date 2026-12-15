@@ -22,6 +22,7 @@ import org.noise_planet.noisemodelling.jdbc.NoiseMapByReceiverMaker
 import org.noise_planet.noisemodelling.jdbc.NoiseMapDatabaseParameters
 import org.noise_planet.noisemodelling.jdbc.input.DefaultTableLoader
 import org.noise_planet.noisemodelling.propagation.DutchFavourableProbabilityFactory
+import org.noise_planet.noisemodelling.scripts.Geometric_Tools.Set_Height
 import org.noise_planet.noisemodelling.scripts.Import_and_Export.Import_File
 import org.noise_planet.noisemodelling.scripts.NoiseModelling.*
 import org.slf4j.Logger
@@ -116,6 +117,39 @@ class TestNoiseModelling extends JdbcTestCase {
                 NoiseMapDatabaseParameters.DEFAULT_RECEIVERS_LEVEL_TABLE_NAME+" WHERE PERIOD = 'D'")
 
         assertEquals(688, receiversCount[0]["CPT"] as Integer)
+
+        //Testing octave band output
+        sql.execute("DROP TABLE IF EXISTS LW_RAILWAY_TERTS")
+        sql.execute("CREATE TABLE LW_RAILWAY_TERTS AS SELECT * FROM LW_RAILWAY")
+        sql.execute("DROP TABLE LW_RAILWAY")
+
+        new Railway_Emission_from_Traffic().exec(connection,
+                ["tableRailwayTraffic": "RAIL_TRAFFIC",
+                 "tableRailwayTrack": "RAIL_SECTIONS",
+                 "octaveOutput": "TRUE"
+                ])
+
+        // Test columns
+        def fieldNamesOctave = JDBCUtilities.getColumnNames(connection, "LW_RAILWAY")
+        def expectedOctave = ["PK_SECTION","THE_GEOM","DIR_ID","GS","HRAIL","CREF","HZD63","HZD125","HZD250",
+                              "HZD500","HZD1000","HZD2000","HZD4000","HZD8000","HZE63","HZE125","HZE250","HZE500",
+                              "HZE1000","HZE2000","HZE4000","HZE8000","HZN63","HZN125","HZN250","HZN500","HZN1000",
+                              "HZN2000","HZN4000","HZN8000", "PK"]
+        assertArrayEquals(expectedOctave.toArray(new String[expectedOctave.size()]),
+                fieldNamesOctave.toArray(new String[fieldNamesOctave.size()]))
+
+        // Test rows
+        def tertsSize = sql.rows("SELECT COUNT(*) CPT FROM LW_RAILWAY_TERTS")
+        def octaveSize = sql.rows("SELECT COUNT(*) CPT FROM LW_RAILWAY")
+        assertEquals(tertsSize[0]["CPT"] as Integer, octaveSize[0]["CPT"] as Integer)
+
+        // Test content
+        def tertsbands = sql.rows("SELECT * FROM LW_RAILWAY_TERTS WHERE PK=1")
+        def octaveLevel = sql.rows("SELECT * FROM LW_RAILWAY WHERE PK=1 ")
+        def expectedOctaveLevel = 10*Math.log10(10**(tertsbands[0]["HZD50"]/10) +
+                10**(tertsbands[0]["HZD63"]/10)  +
+                10**(tertsbands[0]["HZD80"]/10))
+        assertEquals(expectedOctaveLevel, octaveLevel[0]["HZD63"] as double, 0.001)
     }
 
     @Test
@@ -365,5 +399,58 @@ class TestNoiseModelling extends JdbcTestCase {
                 "${NoiseMapDatabaseParameters.DEFAULT_RECEIVERS_LEVEL_TABLE_NAME} b WHERE a.IDRECEIVER = b.IDRECEIVER AND a.PERIOD = b.PERIOD")[0] as Double
 
         assertEquals(0, diffMax, 1.0)
+    }
+
+    /**
+     * Check noise level stay the same with the receivers extent reduced to one receiver
+     */
+    @Test
+    void testMinimalEnvelopeReceivers() {
+
+        def parameters = ["tableBuilding"             : "BUILDINGS",
+                          "tableSources"              : "LW_ROADS",
+                          "tableReceivers"            : "RECEIVERS",
+                          "confReflOrder"             : 0,
+                          "confDiffVertical"          : false,
+                          "confDiffHorizontal"        : true,
+                          confMaxSrcDist : 150]
+
+        new Import_File().exec(connection,
+                ["pathFile" : TestNoiseModelling.getResource("ROADS2.shp").getPath()])
+
+        new Road_Emission_from_Traffic().exec(connection,
+                ["tableRoads": "ROADS2"])
+
+        new Import_File().exec(connection,
+                ["pathFile" : TestNoiseModelling.getResource("buildings.shp").getPath(),
+                 "inputSRID": "2154",
+                 "tableName": "buildings"])
+
+        new Import_File().exec(connection,
+                ["pathFile" : TestNoiseModelling.getResource("receivers.shp").getPath(),
+                 "inputSRID": "2154",
+                 "tableName": "receivers"])
+
+        new Set_Height().exec(connection, [tableName: "RECEIVERS", height: 4, ])
+
+        Sql sql = new Sql(connection)
+
+        new Noise_level_from_source().exec(connection,
+                parameters)
+
+        sql.execute("ALTER TABLE ${NoiseMapDatabaseParameters.DEFAULT_RECEIVERS_LEVEL_TABLE_NAME} RENAME TO " +
+                "REFERENCE_RECEIVERS;" as String)
+
+        // Now keep only one receiver
+
+        sql.execute("DELETE FROM RECEIVERS WHERE PK <> 419" as String)
+
+        new Noise_level_from_source().exec(connection, parameters)
+
+        // Check if the extent change does not change the evaluated noise level
+        def diffMax = sql.firstRow("SELECT MAX(ABS(a.LAEQ - b.LAEQ)) diffres FROM REFERENCE_RECEIVERS a," +
+                "${NoiseMapDatabaseParameters.DEFAULT_RECEIVERS_LEVEL_TABLE_NAME} b WHERE a.IDRECEIVER = b.IDRECEIVER AND a.PERIOD = b.PERIOD")[0] as Double
+
+        assertEquals(0, diffMax, 0.1)
     }
 }

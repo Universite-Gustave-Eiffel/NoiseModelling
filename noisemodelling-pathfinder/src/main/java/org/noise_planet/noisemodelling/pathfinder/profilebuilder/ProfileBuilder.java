@@ -34,7 +34,6 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
-import static java.lang.Double.NaN;
 import static java.lang.Double.isNaN;
 import static org.locationtech.jts.algorithm.Orientation.isCCW;
 
@@ -757,6 +756,71 @@ public class ProfileBuilder {
     }
 
     /**
+     * Insert walls into various index structures
+     * @param buildingIndex Building index in the array {@link #buildings}
+     * @param building Building object
+     * @param linearRing Exterior or interior ring of the polygon
+     */
+    private void processWallLinearRing(int buildingIndex, Building building, LinearRing linearRing) {
+        Coordinate[] coords = linearRing.getCoordinates();
+        for (int i = 0; i < coords.length - 1; i++) {
+            LineSegment lineSegment = new LineSegment(coords[i], coords[i + 1]);
+            Wall w = (Wall) new Wall(lineSegment, buildingIndex, IntersectionType.BUILDING).setProcessedObstructionIndex(processedObstructions.size());
+            w.setPrimaryKey(building.getPrimaryKey());
+            w.copyAlphas(building);
+            processedObstructions.add(w);
+            rtree.insert(lineSegment.toGeometry(FACTORY).getEnvelopeInternal(), processedObstructions.size()-1);
+        }
+    }
+
+    /**
+     * Add ground effect polygon in the stored indexes
+     * @param geometry Polygon or MultiPolygon instance
+     * @param groundAbsorptionIndex Index of the ground effect in the stored array
+     */
+    private void processGroundEffect(Geometry geometry, int groundAbsorptionIndex) {
+        if(geometry instanceof Polygon) {
+            processGroundEffect((Polygon) geometry, groundAbsorptionIndex);
+        } else if(geometry instanceof GeometryCollection) {
+            for(int geometryIndex = 0; geometryIndex < geometry.getNumGeometries(); geometryIndex++) {
+                processGroundEffect(geometry.getGeometryN(geometryIndex), groundAbsorptionIndex);
+            }
+        } else  {
+            throw new IllegalArgumentException("Wrong geometry type for ground effect, expected a (Multi)Polygon got " + geometry.toString());
+        }
+    }
+
+    /**
+     * Add ground effect polygon in the stored indexes
+     * @param poly Polygon instance
+     * @param groundAbsorptionIndex Index of the ground effect in the stored array
+     */
+    private void processGroundEffect(Polygon poly, int groundAbsorptionIndex) {
+        groundEffectsRtree.insert(poly.getEnvelopeInternal(), groundAbsorptionIndex);
+        LinearRing exteriorRing = poly.getExteriorRing();
+        // Add exterior ring
+        processGroundEffectLinearRing(exteriorRing.getCoordinates(), groundAbsorptionIndex);
+        // Add internal holes linestring
+        for(int interiorRingIndex = 0; interiorRingIndex < poly.getNumInteriorRing(); interiorRingIndex++) {
+            LinearRing interiorRing = poly.getInteriorRingN(interiorRingIndex);
+            processGroundEffectLinearRing(interiorRing.getCoordinates(), groundAbsorptionIndex);
+        }
+    }
+
+    /**
+     * Add ground effect interior or exterior segments in the stored indexes
+     * @param ringCoordinates Coordinates to add
+     * @param groundAbsorptionIndex Index of the ground effect in the stored array
+     */
+    private void processGroundEffectLinearRing(Coordinate[] ringCoordinates, int groundAbsorptionIndex) {
+        for (int k = 0; k < ringCoordinates.length - 1; k++) {
+            LineSegment line = new LineSegment(ringCoordinates[k], ringCoordinates[k + 1]);
+            processedObstructions.add(new GroundLine(line, groundAbsorptionIndex).setProcessedObstructionIndex(processedObstructions.size()));
+            rtree.insert(new Envelope(line.p0, line.p1), processedObstructions.size() - 1);
+        }
+    }
+
+    /**
      * Finish the data feeding. Once called, no more data can be added and process it in order to prepare the
      * profile retrieving.
      * The building are processed to include each facets into a RTree
@@ -791,27 +855,24 @@ public class ProfileBuilder {
             Building building = buildings.get(j);
             buildingsWideAnglePoints.put(j + 1,
                     getWideAnglePointsOnPolygon(building.poly.getExteriorRing(), 0, 2 * Math.PI));
-            Coordinate[] coords = building.poly.getCoordinates();
-            for (int i = 0; i < coords.length - 1; i++) {
-                LineSegment lineSegment = new LineSegment(coords[i], coords[i + 1]);
-                Wall w = (Wall) new Wall(lineSegment, j, IntersectionType.BUILDING).setProcessedObstructionIndex(processedObstructions.size());
-                w.setPrimaryKey(building.getPrimaryKey());
-                w.copyAlphas(building);
-                processedObstructions.add(w);
-                rtree.insert(lineSegment.toGeometry(FACTORY).getEnvelopeInternal(), processedObstructions.size()-1);
+            // Process the exterior ring of the polygon
+            LinearRing linearRing = building.poly.getExteriorRing();
+            processWallLinearRing(j, building, linearRing);
+            // Process the interior walls in the building (interior courtyards)
+            for (int ring = 0; ring < building.poly.getNumInteriorRing(); ring++) {
+                LinearRing interiorLinearRing = building.poly.getInteriorRingN(ring);
+                processWallLinearRing(j, building, interiorLinearRing);
             }
         }
         for (int j = 0; j < walls.size(); j++) {
             Wall wall = walls.get(j);
-            Coordinate[] coords = new Coordinate[]{wall.line.p0, wall.line.p1};
-            for (int i = 0; i < coords.length - 1; i++) {
-                LineSegment lineSegment = new LineSegment(coords[i], coords[i + 1]);
-                Wall w = (Wall) new Wall(lineSegment, j, IntersectionType.WALL).setProcessedObstructionIndex(processedObstructions.size());
-                w.copyAlphas(wall);
-                w.setPrimaryKey(wall.primaryKey);
-                processedObstructions.add(w);
-                rtree.insert(lineSegment.toGeometry(FACTORY).getEnvelopeInternal(), processedObstructions.size()-1);
-            }
+            LineSegment lineSegment = new LineSegment(wall.line.p0, wall.line.p1);
+            Wall w = new Wall(lineSegment, j, IntersectionType.WALL);
+            w.setProcessedObstructionIndex(processedObstructions.size());
+            w.copyAlphas(wall);
+            w.setPrimaryKey(wall.primaryKey);
+            processedObstructions.add(w);
+            rtree.insert(lineSegment.toGeometry(FACTORY).getEnvelopeInternal(), processedObstructions.size() - 1);
         }
         // Set buildings and walls unmodifiable
         this.buildings = Collections.unmodifiableList(this.buildings);
@@ -820,25 +881,7 @@ public class ProfileBuilder {
         groundEffectsRtree = new STRtree(TREE_NODE_CAPACITY);
         for (int j = 0; j < groundAbsorptions.size(); j++) {
             GroundAbsorption effect = groundAbsorptions.get(j);
-            List<Polygon> polygons = new ArrayList<>();
-            if (effect.geom instanceof Polygon) {
-                polygons.add((Polygon) effect.geom);
-            }
-            if (effect.geom instanceof MultiPolygon) {
-                MultiPolygon multi = (MultiPolygon) effect.geom;
-                for (int i = 0; i < multi.getNumGeometries(); i++) {
-                    polygons.add((Polygon) multi.getGeometryN(i));
-                }
-            }
-            for (Polygon poly : polygons) {
-                groundEffectsRtree.insert(poly.getEnvelopeInternal(), j);
-                Coordinate[] coords = poly.getCoordinates();
-                for (int k = 0; k < coords.length - 1; k++) {
-                    LineSegment line = new LineSegment(coords[k], coords[k + 1]);
-                    processedObstructions.add(new GroundLine(line, j).setProcessedObstructionIndex(processedObstructions.size()));
-                    rtree.insert(new Envelope(line.p0, line.p1), processedObstructions.size() - 1);
-                }
-            }
+            processGroundEffect(effect.geom, j);
         }
         rtree.build();
         groundEffectsRtree.build();

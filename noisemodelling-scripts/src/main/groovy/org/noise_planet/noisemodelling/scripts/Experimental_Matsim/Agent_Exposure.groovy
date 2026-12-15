@@ -80,7 +80,7 @@ inputs = [
                 title: 'The size of time bins in seconds.',
                 description: 'This parameter dictates the time resolution of the resulting data ' +
                         '<br/>The time information stored will be the starting time of the time bins ' +
-                        '<br/>For exemple with a timeBinSize of 3600, the data will be analysed using the following timeBins: ' +
+                        '<br/>For example with a timeBinSize of 3600, the data will be analysed using the following timeBins: ' +
                         '<br/>0, 3600, 7200, ..., 79200, 82800',
                 type: Integer.class
         ],
@@ -406,7 +406,7 @@ static def exec(Connection connection, input) {
                     activity_geom = String.format("POINT(%s %s)", Double.toString(activity.getCoord().getX()), Double.toString(activity.getCoord().getY()))
                 }
 
-                // exemples with timeslice : 1h to 2h (timeBin = 3600, timeBinSize = 3600)
+                // examples with timeslice : 1h to 2h (timeBin = 3600, timeBinSize = 3600)
                 if (activityStart <= timeSliceStart) { // activity starts before the current timeslice  (ie. 00:05:07)
                     sequence[timeBin].start_activity_id = activity.facilityId.toString()
                     sequence[timeBin].start_activity_type = activity.type

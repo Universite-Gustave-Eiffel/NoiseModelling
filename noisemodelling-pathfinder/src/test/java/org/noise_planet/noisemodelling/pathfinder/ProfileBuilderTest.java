@@ -16,8 +16,11 @@ import org.locationtech.jts.io.WKTReader;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.Building;
 import org.noise_planet.noisemodelling.pathfinder.path.Scene;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPoint;
+import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPointGroundEffect;
+import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPointWall;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutProfile;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.ProfileBuilder;
+import org.noise_planet.noisemodelling.pathfinder.profilebuilder.Wall;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -404,5 +407,67 @@ public class ProfileBuilderTest {
                 index.stream().mapToInt(Integer::intValue).toArray());
 
 
+    }
+
+    /**
+     * Regression test: a C-shaped building (notch open to the north) with a courtyard in its east arm must not
+     * produce a phantom wall joining the outer ring to the courtyard, which used to cross the open notch.
+     * {@link ProfileBuilder#finishFeeding()} builds walls ring by ring so that {@code getCoordinates()} does not
+     * join the last point of a ring to the first point of the next one (issue #1068).
+     */
+    @Test
+    public void courtyardPhantomWallTest() throws Exception {
+        Polygon building = (Polygon) READER.read(
+                "POLYGON ((0 0, 50 0, 50 50, 35 50, 35 15, 15 15, 15 50, 0 50, 0 0), " +
+                        "(40 30, 45 30, 45 45, 40 45, 40 30))");
+        for (Coordinate c : building.getCoordinates()) {
+            c.setZ(10);
+        }
+        building.geometryChanged();
+
+        ProfileBuilder pb = new ProfileBuilder();
+        pb.addBuilding(new Building(building, Collections.emptyList(), 1));
+        pb.finishFeeding();
+
+        // 8 outer walls + 4 courtyard walls, no phantom wall joining rings
+        List<Wall> walls = pb.getWallsIn(new Envelope(-10, 60, -10, 60));
+        assertEquals(12, walls.size());
+
+        // The profile through the notch (open space) must not be blocked by a phantom wall
+        CutProfile profile = pb.getProfile(new Coordinate(27, 16, 1), new Coordinate(27, 45, 1), 0, false);
+        assertFalse(profile.hasBuildingIntersection);
+        for (CutPoint cutPoint : profile.cutPoints) {
+            assertFalse(cutPoint instanceof CutPointWall,
+                    "Unexpected wall crossing the open notch: " + cutPoint.getCoordinate());
+        }
+    }
+
+    /**
+     * Regression test: a ground effect polygon with a hole must not produce a phantom
+     * {@link org.noise_planet.noisemodelling.pathfinder.profilebuilder.GroundLine}
+     * joining the exterior ring to the hole, which used to add a spurious ground effect transition across
+     * otherwise homogeneous ground. {@link ProfileBuilder#finishFeeding()} builds ground effect line segments
+     * ring by ring so that {@code getCoordinates()} does not join the last point of a ring to the first point
+     * of the next one (issue #1068).
+     */
+    @Test
+    public void groundEffectHolePhantomWallTest() throws Exception {
+        // Exterior ring (0,0)-(50,50) with a hole (15,15)-(35,35). The old code joined the exterior ring's
+        // last point (0 0) to the hole's first point (15 15), producing the phantom line LINESTRING (0 0, 15 15).
+        Polygon ground = (Polygon) READER.read(
+                "POLYGON ((0 0, 50 0, 50 50, 0 50, 0 0), (15 15, 15 35, 35 35, 35 15, 15 15))");
+
+        ProfileBuilder pb = new ProfileBuilder();
+        pb.addGroundEffect(ground, 0.5);
+        pb.finishFeeding();
+
+        // This profile lies entirely inside the ground effect (between the exterior ring and the hole) and
+        // crosses the phantom line at (7,7). With the fix it must not see any spurious ground effect boundary.
+        CutProfile profile = pb.getProfile(new Coordinate(2, 7, 0.1), new Coordinate(12, 7, 0.1), 0.0, false);
+        assertFalse(profile.hasBuildingIntersection);
+        for (CutPoint cutPoint : profile.cutPoints) {
+            assertFalse(cutPoint instanceof CutPointGroundEffect,
+                    "Unexpected ground effect transition crossing homogeneous ground at " + cutPoint.getCoordinate());
+        }
     }
 }
