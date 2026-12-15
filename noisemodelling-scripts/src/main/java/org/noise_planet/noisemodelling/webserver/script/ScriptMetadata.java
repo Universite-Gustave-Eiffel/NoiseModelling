@@ -18,7 +18,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.Reader;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.*;
 
@@ -156,7 +159,15 @@ public class ScriptMetadata {
      */
     private static Map parseGroovyScriptMetadata(URI scriptFile) throws IOException {
         GroovyShell shell = new GroovyShell();
-        Script script = shell.parse(scriptFile);
+        // Force UTF-8: the script descriptions contain non-ASCII characters (accents, degree
+        // signs, typographic quotes) that must not depend on the platform default charset.
+        String path = scriptFile.getPath();
+        String fileName = path != null ? path.substring(path.lastIndexOf('/') + 1) : "script.groovy";
+        Script script;
+        try (Reader reader = new InputStreamReader(scriptFile.toURL().openStream(),
+                StandardCharsets.UTF_8)) {
+            script = shell.parse(reader, fileName);
+        }
         // Expect at least an exec method
         if(script.getMetaClass().getMethods().stream().anyMatch(m -> m.getName().equals("exec"))) {
             script.run();

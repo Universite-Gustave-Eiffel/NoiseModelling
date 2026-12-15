@@ -5984,25 +5984,29 @@ public class AttenuationComputeOutputCnossosTest {
     @Test
     public void testRoseIndex() {
         DiscreteFavourableProbability discreteFavourableProbability = new DiscreteFavourableProbability();
-        double angle_section = (2 * Math.PI) / DiscreteFavourableProbability.DEFAULT_WIND_ROSE.length;
-        double angleStart = Math.PI / 2 - angle_section / 2;
-        for(int i = 0; i < DiscreteFavourableProbability.DEFAULT_WIND_ROSE.length; i++) {
-            double angle = angleStart - angle_section * i - angle_section / 3;
-            int index = discreteFavourableProbability.getRoseIndex(new Coordinate(0, 0), new Coordinate(Math.cos(angle), Math.sin(angle)));
-            assertEquals(i, index);angle = angleStart - angle_section * i - angle_section * 2.0/3.0;
-            index = discreteFavourableProbability.getRoseIndex(new Coordinate(0, 0), new Coordinate(Math.cos(angle), Math.sin(angle)));
-            assertEquals(i, index);
+        int sectorCount = DiscreteFavourableProbability.DEFAULT_WIND_ROSE.length;
+        double angleSection = (2 * Math.PI) / sectorCount;
+        for (int i = 0; i < sectorCount; i++) {
+            double angle = angleSection * (i + 1);
+            assertEquals(i, discreteFavourableProbability.getRoseIndex(angle));
+            assertEquals(i, discreteFavourableProbability.getRoseIndex(angle - angleSection / 3));
+            assertEquals(i, discreteFavourableProbability.getRoseIndex(angle + angleSection / 3));
         }
+        assertEquals(sectorCount - 1, discreteFavourableProbability.getRoseIndex(0));
+        assertEquals(sectorCount - 1, discreteFavourableProbability.getRoseIndex(2 * Math.PI));
+        assertEquals(3, discreteFavourableProbability.getRoseIndex(Math.PI / 2));
+        assertEquals(7, discreteFavourableProbability.getRoseIndex(Math.PI));
+        assertEquals(11, discreteFavourableProbability.getRoseIndex(3 * Math.PI / 2));
     }
 
     @Test
     public void testDutchDay() {
         FavourableProbability favourableProbability = new DutchFavourableProbabilityFactory.DProbabilityGenerator("D");
         double[] favFractions = {
-                favourableProbability.getFavourableProbability(Math.atan2(-1.0,  0.0)), //from source to receiver: to south
-                favourableProbability.getFavourableProbability(Math.atan2( 0.0, -1.0)), //from source to receiver: to west
-                favourableProbability.getFavourableProbability(Math.atan2( 1.0,  0.0)), //from source to receiver: to north
-                favourableProbability.getFavourableProbability(Math.atan2( 0.0,  1.0))  //from source to receiver: to east
+                favourableProbability.getFavourableProbability(Math.PI),                    //to south
+                favourableProbability.getFavourableProbability(3 * Math.PI / 2),      //to west
+                favourableProbability.getFavourableProbability(0),                    //to north
+                favourableProbability.getFavourableProbability(Math.PI / 2)           //to east
         };
         double[] expectedFractions = {0.2974, 0.2883, 0.4122, 0.4521};
         assertArrayEquals(expectedFractions, favFractions, 0.0001);
@@ -6012,10 +6016,10 @@ public class AttenuationComputeOutputCnossosTest {
     public void testDutchNight() {
         FavourableProbability favourableProbability = new DutchFavourableProbabilityFactory.ENProbabilityGenerator("N");
         double[] favFractions = {
-                favourableProbability.getFavourableProbability(Math.atan2(-1.0,  0.0)), //from source to receiver: to south
-                favourableProbability.getFavourableProbability(Math.atan2( 0.0, -1.0)), //from source to receiver: to west
-                favourableProbability.getFavourableProbability(Math.atan2( 1.0,  0.0)), //from source to receiver: to north
-                favourableProbability.getFavourableProbability(Math.atan2( 0.0,  1.0))  //from source to receiver: to east
+                favourableProbability.getFavourableProbability(Math.PI),                    //to south
+                favourableProbability.getFavourableProbability(3 * Math.PI / 2),      //to west
+                favourableProbability.getFavourableProbability(0),                    //to north
+                favourableProbability.getFavourableProbability(Math.PI / 2)           //to east
         };
         double[] expectedFractions = {0.3396, 0.3588, 0.5129, 0.4588};
         assertArrayEquals(expectedFractions, favFractions, 0.0001);
@@ -6336,6 +6340,94 @@ public class AttenuationComputeOutputCnossosTest {
         double rA = AcousticIndicatorsFunctions.wToDb(sumArray(AcousticIndicatorsFunctions.dBToW(vA)));
         double rB = AcousticIndicatorsFunctions.wToDb(sumArray(AcousticIndicatorsFunctions.dBToW(vB)));
         return rA - rB;
+    }
+
+    /**
+     * Build the canonical train-body/barrier scene and run the propagation once.
+     * @param hRail if non-null, registers a HRAIL value for the source (marks it as a rail source);
+     *              if null, no HRAIL entry is set (non-rail source)
+     * @param cref  if non-null, registers an explicit CREF value; if null, relies on the default
+     * @param wallX horizontal position of the barrier
+     * @param wallTopZ barrier top height (absolute Z, ground being 0)
+     * @return per-frequency receiver levels
+     */
+    private double[] runRailBodyBarrier(Double hRail, Double cref, double wallX, double wallTopZ) {
+        GeometryFactory f = new GeometryFactory();
+        List<Double> alphas = Arrays.asList(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+        ProfileBuilder profileBuilder = new ProfileBuilder();
+        profileBuilder
+                .addWall(new Coordinate[]{
+                        new Coordinate(wallX, -100, wallTopZ),
+                        new Coordinate(wallX, 100, wallTopZ)
+                }, alphas, 1)
+                .finishFeeding();
+
+        SceneWithAttenuation scene = new SceneWithAttenuation(profileBuilder);
+        scene.addSource(0L, f.createPoint(new Coordinate(0, 0, 0.)));
+        scene.addReceiver(new Coordinate(28, 0, 3.5));
+        scene.defaultGroundAttenuation = 1.0;
+        scene.reflexionOrder = 1;
+        scene.maxSrcDist = 1000;
+        scene.setComputeHorizontalDiffraction(false);
+        scene.setComputeVerticalDiffraction(true);
+        if (hRail != null) {
+            scene.sourceHRail.put(0L, hRail);
+        }
+        if (cref != null) {
+            scene.sourceCref.put(0L, cref);
+        }
+        scene.bodyBarrierMaxReflectionOrder = 3;
+
+        AttenuationParameters attData = new AttenuationParameters();
+        attData.setHumidity(HUMIDITY);
+        attData.setTemperature(TEMPERATURE);
+        scene.defaultCnossosParameters = attData;
+
+        AttenuationComputeOutput propDataOut = new AttenuationComputeOutput(true, true, scene);
+        PathFinder computeRays = new PathFinder(scene);
+        computeRays.setThreadCount(1);
+        computeRays.run(propDataOut);
+        return propDataOut.receiversAttenuationLevels.pop().levels;
+    }
+
+    /**
+     * §2.5.6: Cref is normally 1; a rail source without an explicit CREF must fall back to 1,
+     * while a non-rail source (no HRAIL) must stay at 0 so the correction is never applied to it.
+     */
+    @Test
+    public void testBodyBarrierCrefDefaults() {
+        // Rail source (HRAIL present) without explicit CREF defaults to Cref=1.
+        double[] railDefault = runRailBodyBarrier(0.18, null, 3.0, 2.0);
+        double[] railCref1 = runRailBodyBarrier(0.18, 1.0, 3.0, 2.0);
+        assertDoubleArrayEquals("Rail source without CREF defaults to Cref=1", railCref1, railDefault, 1e-6);
+
+        // Non-rail source (no HRAIL) without CREF stays at 0 (no train-body correction).
+        double[] nonRailDefault = runRailBodyBarrier(null, null, 3.0, 2.0);
+        double[] nonRailCref0 = runRailBodyBarrier(null, 0.0, 3.0, 2.0);
+        assertDoubleArrayEquals("Non-rail source without CREF stays at Cref=0", nonRailCref0, nonRailDefault, 1e-6);
+
+        // The two defaults must differ: correction active for rail, inactive for non-rail.
+        double delta = 0;
+        for (int i = 0; i < railDefault.length; i++) {
+            delta = Math.max(delta, Math.abs(railDefault[i] - nonRailDefault[i]));
+        }
+        assertTrue(delta > 0.1,
+                "Rail default must apply the body-barrier correction (differ from non-rail); delta=" + delta);
+    }
+
+    /**
+     * §2.5.6: interaction is dropped only when d_B > 5·h_B, so at d_B = 5·h_B it must still apply.
+     * With hRail=0 and barrier top 2 m above the railhead, h_B=2 → 5·h_B = 10 m, so the wall is at x=10.
+     */
+    @Test
+    public void testBodyBarrierActiveAtFiveTimesBarrierHeight() {
+        double[] withInteraction = runRailBodyBarrier(0.0, 1.0, 10.0, 2.0);
+        double[] withoutInteraction = runRailBodyBarrier(0.0, 0.0, 10.0, 2.0);
+        double delta = 0;
+        for (int i = 0; i < withInteraction.length; i++) {
+            delta = Math.max(delta, Math.abs(withInteraction[i] - withoutInteraction[i]));
+        }
+        assertTrue(delta > 0.1, "Body-barrier correction must apply at d_B = 5·h_B (≤, not <); delta=" + delta);
     }
 
     @Test
@@ -6729,9 +6821,9 @@ public class AttenuationComputeOutputCnossosTest {
         DiscreteFavourableProbability discreteFavourableProbability = new DiscreteFavourableProbability();
         for(int idReceiver : IntStream.range(0, receivers.size()).toArray()) {
             windRoseTest[idReceiver] = new double[DiscreteFavourableProbability.DEFAULT_WIND_ROSE.length];
-            double angle = Math.atan2(receivers.get(idReceiver).getY(), receivers.get(idReceiver).getX());
+            double bearing = Math.atan2(receivers.get(idReceiver).getX(), receivers.get(idReceiver).getY());
             Arrays.fill(windRoseTest[idReceiver], 1);
-            int roseIndex = discreteFavourableProbability.getRoseIndex(angle);
+            int roseIndex = discreteFavourableProbability.getRoseIndex(bearing);
             windRoseTest[idReceiver][roseIndex] = 0.5;
         }
         for(int idReceiver : IntStream.range(0, receivers.size()).toArray()) {
@@ -6758,6 +6850,55 @@ public class AttenuationComputeOutputCnossosTest {
                 }
             }
             assertEquals(idReceiver, maxPowerReceiverIndex);
+        }
+    }
+
+    @Test
+    public void testFavourableConditionDirectionFromRose() {
+        GeometryFactory gf = new GeometryFactory();
+        ProfileBuilder builder = new ProfileBuilder();
+        builder.finishFeeding();
+
+        SceneWithAttenuation scene = new SceneWithAttenuation(builder);
+        scene.addSource(gf.createPoint(new Coordinate(0, 0, 1)));
+        scene.setDefaultGroundAttenuation(0.5);
+        scene.setComputeHorizontalDiffraction(true);
+        scene.reflexionOrder = 0;
+        scene.maxSrcDist = 1500;
+
+        final double[] bearings = {0, 45, 90, 135, 180, 225, 270, 315};
+        final double distance = 100;
+        for (double bearing : bearings) {
+            double rad = Math.toRadians(bearing);
+            scene.addReceiver(new Coordinate(distance * Math.sin(rad), distance * Math.cos(rad), 1.5));
+        }
+
+        for (double favourableBearing : new double[]{0, 90, 180, 270}) {
+            AttenuationComputeOutput propDataOut = runFavourableRose(scene, favourableBearing);
+
+            double[] levels = new double[bearings.length];
+            Arrays.fill(levels, Double.NEGATIVE_INFINITY);
+            for (ReceiverNoiseLevel level : propDataOut.getVerticesSoundLevel()) {
+                levels[level.receiver.receiverIndex] = sumDbArray(level.levels);
+            }
+
+            int targetIndex = (int) Math.round(favourableBearing / 45.0);
+            for (int i = 0; i < bearings.length; i++) {
+                if (i == targetIndex) {
+                    continue;
+                }
+                assertTrue(levels[targetIndex] > levels[i], String.format(Locale.ROOT,
+                        "Receiver at %.0f° (%.2f dB) should be louder than receiver at %.0f° (%.2f dB)",
+                        favourableBearing, levels[targetIndex], bearings[i], levels[i]));
+            }
+            double homogeneousLevel = levels[(targetIndex + 1) % bearings.length];
+            for (int i = 0; i < bearings.length; i++) {
+                if (i == targetIndex) {
+                    continue;
+                }
+                assertEquals(homogeneousLevel, levels[i], ERROR_EPSILON_LOWEST, String.format(Locale.ROOT,
+                        "Receiver at %.0f° should have the homogeneous sound level %.2f dB", bearings[i], homogeneousLevel));
+            }
         }
     }
 
@@ -7062,18 +7203,10 @@ public class AttenuationComputeOutputCnossosTest {
     public void TCFavourableReflection() throws IOException {
         AttenuationComputeOutput propDataOut = computeCnossosAttenuation(AttenuationComputeOutputCnossosTest.class.getResource("RegressionTestReflection1.json"));
         assertNotNull(propDataOut);
-        assertEquals(2, propDataOut.getAttenuationOutputs().size());
+        // No favourable reflection: along the unfolded path, the curved ray passes about 0.5 m over the top of the 8 m wall
+        assertEquals(1, propDataOut.getAttenuationOutputs().size());
         CnossosAttenuationOutput attenuationOutput = (CnossosAttenuationOutput) propDataOut.getAttenuationOutputs().getFirst();
         assertFalse(attenuationOutput.propagationPath.isFavourable());
-        assertEquals(CutProfile.PROFILE_TYPE.REFLECTION, attenuationOutput.getCutProfile().getProfileType());
-        // check if attenuationOutput.aDif array is positive
-        // Why 18dB gain, because up to 9dB gain for the reflection in favourable condition (eq. 2.5.20) on the ground for SO and OR
-        assertTrue(Arrays.stream(attenuationOutput.aDif).allMatch(d -> d >= -18));
-        // Check attenuation is attenuationOutput.aGlobal < 0 dB
-        assertTrue(Arrays.stream(attenuationOutput.aGlobal).allMatch(d -> d < 0));
-        assertTrue(Arrays.stream(attenuationOutput.aGlobalRaw).allMatch(d -> d < 0));
-        attenuationOutput = (CnossosAttenuationOutput) propDataOut.getAttenuationOutputs().get(1);
-        assertTrue(attenuationOutput.propagationPath.isFavourable());
         assertEquals(CutProfile.PROFILE_TYPE.REFLECTION, attenuationOutput.getCutProfile().getProfileType());
         // check if attenuationOutput.aDif array is positive
         // Why 18dB gain, because up to 9dB gain for the reflection in favourable condition (eq. 2.5.20) on the ground for SO and OR
@@ -7091,18 +7224,10 @@ public class AttenuationComputeOutputCnossosTest {
     public void TCFavourableReflection2() throws IOException {
         AttenuationComputeOutput propDataOut = computeCnossosAttenuation(AttenuationComputeOutputCnossosTest.class.getResource("RegressionTestReflection2.json"));
         assertNotNull(propDataOut);
-        assertEquals(2, propDataOut.getAttenuationOutputs().size());
+        // No favourable reflection: along the unfolded path, the curved ray passes about 3 m over the top of the 6 m wall
+        assertEquals(1, propDataOut.getAttenuationOutputs().size());
         CnossosAttenuationOutput attenuationOutput = (CnossosAttenuationOutput) propDataOut.getAttenuationOutputs().getFirst();
         assertFalse(attenuationOutput.propagationPath.isFavourable());
-        assertEquals(CutProfile.PROFILE_TYPE.REFLECTION, attenuationOutput.getCutProfile().getProfileType());
-        // check if attenuationOutput.aDif array is positive
-        // Why 18dB gain, because up to 9dB gain for the reflection in favourable condition (eq. 2.5.20) on the ground for SO and OR
-        assertTrue(Arrays.stream(attenuationOutput.aDif).allMatch(d -> d >= -18));
-        // Check attenuation is attenuationOutput.aGlobal < 0 dB
-        assertTrue(Arrays.stream(attenuationOutput.aGlobal).allMatch(d -> d < 0));
-        assertTrue(Arrays.stream(attenuationOutput.aGlobalRaw).allMatch(d -> d < 0));
-        attenuationOutput = (CnossosAttenuationOutput) propDataOut.getAttenuationOutputs().get(1);
-        assertTrue(attenuationOutput.propagationPath.isFavourable());
         assertEquals(CutProfile.PROFILE_TYPE.REFLECTION, attenuationOutput.getCutProfile().getProfileType());
         // check if attenuationOutput.aDif array is positive
         // Why 18dB gain, because up to 9dB gain for the reflection in favourable condition (eq. 2.5.20) on the ground for SO and OR
@@ -7143,6 +7268,56 @@ public class AttenuationComputeOutputCnossosTest {
         assertTrue(propDataOut.getAttenuationOutputs().stream().allMatch(path ->
                         path.getCutProfile().getProfileType() == CutProfile.PROFILE_TYPE.DIRECT),
                 "Only direct paths should remain after filtering the near-receiver reflection profile.");
+    }
+
+    @Test
+    public void reflectionFilterUsesReceiverSpecificDistance() throws IOException {
+        GeometryFactory geometryFactory = new GeometryFactory();
+        ProfileBuilder profileBuilder = new ProfileBuilder();
+        profileBuilder
+                .addBuilding(new Coordinate[]{
+                        new Coordinate(0.0, -2.5, 5.0),
+                        new Coordinate(1.0, -2.5, 5.0),
+                        new Coordinate(1.0, 2.5, 5.0),
+                        new Coordinate(0.0, 2.5, 5.0)
+                })
+                .finishFeeding();
+
+        SceneWithAttenuation scene = new SceneWithAttenuation(profileBuilder);
+        scene.addSource(geometryFactory.createPoint(new Coordinate(11.49, 0.0, 2.0)));
+        scene.addReceiver(1L, new Coordinate(1.49, 0.0, 2.0), 0.5);
+        scene.addReceiver(2L, new Coordinate(1.49, 1.0, 2.0), 0.0);
+        scene.defaultGroundAttenuation = 0.0;
+        scene.reflexionOrder = 1;
+        scene.maxSrcDist = 50.0;
+        scene.setComputeHorizontalDiffraction(false);
+        scene.setComputeVerticalDiffraction(false);
+
+        AttenuationParameters attData = new AttenuationParameters();
+        attData.setHumidity(HUMIDITY);
+        attData.setTemperature(TEMPERATURE);
+        scene.defaultCnossosParameters = attData;
+
+        AttenuationComputeOutput propDataOut = new AttenuationComputeOutput(true, true, scene);
+        PathFinder pathFinder = new PathFinder(scene);
+        pathFinder.setThreadCount(1);
+        pathFinder.run(propDataOut);
+
+        Set<Long> receiversWithReflection = propDataOut.getAttenuationOutputs().stream()
+                .filter(path -> path.getCutProfile().getProfileType() == CutProfile.PROFILE_TYPE.REFLECTION)
+                .map(path -> path.getCutProfile().getReceiver().receiverPk)
+                .collect(Collectors.toSet());
+        assertFalse(receiversWithReflection.contains(1L),
+                "The reflection path should be ignored for the receiver with a 0.5 m REFL_IGNOR value.");
+        assertTrue(receiversWithReflection.contains(2L),
+                "The reflection path should be kept for the receiver without a REFL_IGNOR value.");
+
+        Set<Long> receiversWithDirectPath = propDataOut.getAttenuationOutputs().stream()
+                .filter(path -> path.getCutProfile().getProfileType() == CutProfile.PROFILE_TYPE.DIRECT)
+                .map(path -> path.getCutProfile().getReceiver().receiverPk)
+                .collect(Collectors.toSet());
+        assertEquals(Set.of(1L, 2L), receiversWithDirectPath,
+                "Direct paths should be kept for both receivers.");
     }
 
 
@@ -7218,11 +7393,11 @@ public class AttenuationComputeOutputCnossosTest {
 
         SceneWithAttenuation scene = new SceneWithAttenuation(profileBuilder);
         scene.addSource(geometryFactory.createPoint(new Coordinate(11.49, 0.0, 2.0)));
-        scene.addReceiver(new Coordinate(1.49, 0.0, 2.0));
+        scene.addReceiver(1L, new Coordinate(1.49, 0.0, 2.0),
+                enableReflectionProfileFilter ? 0.5 : 0.0);
         scene.defaultGroundAttenuation = 0.0;
         scene.reflexionOrder = 1;
         scene.maxSrcDist = 50.0;
-        scene.setCloseReceiverReflectionWallDistance(enableReflectionProfileFilter ? 0.5 : 0.0);
         scene.setComputeHorizontalDiffraction(false);
         scene.setComputeVerticalDiffraction(false);
 
@@ -7373,5 +7548,221 @@ public class AttenuationComputeOutputCnossosTest {
         result[0] = Math.round(result[0] * 100.0) / 100.0;
         return result;
     }
-}
 
+
+    private static AttenuationComputeOutput runFavourableRose(SceneWithAttenuation scene, double favourableBearing) {
+        int sectorCount = DiscreteFavourableProbability.DEFAULT_WIND_ROSE.length;
+        int roseIndex = (int) Math.round(favourableBearing / (360.0 / sectorCount)) - 1;
+        if (roseIndex < 0) {
+            roseIndex += sectorCount;
+        }
+        double[] windRose = new double[sectorCount];
+        windRose[roseIndex] = 1.0;
+        AttenuationParameters attData = scene.defaultCnossosParameters;
+        attData.setHumidity(HUMIDITY);
+        attData.setTemperature(TEMPERATURE);
+        attData.setWindRose(new DiscreteFavourableProbability(windRose));
+        AttenuationComputeOutput propDataOut = new AttenuationComputeOutput(true, false, scene);
+        PathFinder pathFinder = new PathFinder(scene);
+        pathFinder.setThreadCount(1);
+        pathFinder.run(propDataOut);
+        return propDataOut;
+    }
+
+    private static double getReceiverLevel(AttenuationComputeOutput propDataOut) {
+        double level = Double.NEGATIVE_INFINITY;
+        for (ReceiverNoiseLevel receiverLevel : propDataOut.getVerticesSoundLevel()) {
+            level = sumDbArray(receiverLevel.levels);
+        }
+        return level;
+    }
+
+    @Test
+    public void testFavourableConditionUsesSourceReceiverDirectionForReflection() {
+        ProfileBuilder builder = new ProfileBuilder()
+                .addBuilding(new Coordinate[]{
+                        new Coordinate(100, -100, 20.0),
+                        new Coordinate(105, -100, 20.0),
+                        new Coordinate(105, 200, 20.0),
+                        new Coordinate(100, 200, 20.0)})
+                .addBuilding(new Coordinate[]{
+                        new Coordinate(-5, 40, 20.0),
+                        new Coordinate(5, 40, 20.0),
+                        new Coordinate(5, 45, 20.0),
+                        new Coordinate(-5, 45, 20.0)})
+                .finishFeeding();
+        GeometryFactory gf = new GeometryFactory();
+        SceneWithAttenuation scene = new SceneWithAttenuation(builder);
+        scene.addSource(gf.createPoint(new Coordinate(0, 0, 1)));
+        scene.addReceiver(new Coordinate(0, 100, 1.5));
+        scene.setDefaultGroundAttenuation(0.5);
+        scene.setComputeHorizontalDiffraction(false);
+        scene.setComputeVerticalDiffraction(false);
+        scene.reflexionOrder = 1;
+        scene.maxSrcDist = 1500;
+
+        double sourceReceiverBearing = 0;
+        double reflectionBearing = Math.toDegrees(Math.atan2(100, 50));
+
+        AttenuationComputeOutput sourceReceiverOutput = runFavourableRose(scene, sourceReceiverBearing);
+        double sourceReceiverLevel = getReceiverLevel(sourceReceiverOutput);
+        assertTrue(sourceReceiverOutput.getAttenuationOutputs().stream()
+                        .anyMatch(output -> Math.abs(output.getCutProfile().getRaySourceReceiverDirectivity().yaw - reflectionBearing) < 1),
+                "The test scene must contain a reflected path");
+
+        AttenuationComputeOutput reflectionOutput = runFavourableRose(scene, reflectionBearing);
+        double reflectionLevel = getReceiverLevel(reflectionOutput);
+
+        assertTrue(sourceReceiverLevel > reflectionLevel, String.format(Locale.ROOT,
+                "Favourable probability along the source->receiver direction (%.2f dB) should be higher than along the first reflection direction (%.2f dB)",
+                sourceReceiverLevel, reflectionLevel));
+    }
+
+    /**
+     * Train-barrier correction (CNOSSOS-EU 2021/1226 §2.5.6, eq. 2.5.39 to 2.5.48): the heights h_s, h_B and h_R are
+     * measured from the railhead. A rail source line as written by EmissionTableGenerator is already at
+     * hRail + h_s above the ground (source A: 0.18 + 0.5 m), so the railhead is the ground under the source plus hRail,
+     * not the source plus hRail.
+     * <p>
+     * Flat ground at z=0, railhead at hRail=0.18 m, source A at 0.5 m above the railhead (z=0.68), a reflecting screen
+     * 4 m from the track whose top is 2 m above the railhead (z=2.18), a receiver 25 m behind it at z=4.
+     * The expected correction is computed here from the method text in the railhead frame.
+     */
+    @Test
+    public void testBodyBarrierHeightsFromRailhead() {
+        final double hRail = 0.18;
+        final double hs = 0.5;       // source A above the railhead
+        final double dB = 4.0;       // track to screen
+        final double hB = 2.0;       // screen top above the railhead
+        final double dr = 29.0;      // track to receiver (dB + dR)
+        final double zR = 4.0;       // receiver altitude
+        final int nMax = 3;
+        GeometryFactory f = new GeometryFactory();
+        List<Double> alphas = Arrays.asList(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+        ProfileBuilder profileBuilder = new ProfileBuilder();
+        profileBuilder.addWall(new Coordinate[]{
+                new Coordinate(dB, -100, hRail + hB),
+                new Coordinate(dB, 100, hRail + hB)
+        }, alphas, 1).finishFeeding();
+
+        SceneWithAttenuation scene = new SceneWithAttenuation(profileBuilder);
+        scene.addSource(0L, f.createPoint(new Coordinate(0, 0, hRail + hs)));
+        scene.addReceiver(new Coordinate(dr, 0, zR));
+        scene.defaultGroundAttenuation = 1.0;
+        scene.reflexionOrder = 0;
+        scene.maxSrcDist = 1000;
+        scene.setComputeHorizontalDiffraction(false);
+        scene.setComputeVerticalDiffraction(true);
+        scene.sourceCref.put(0L, 1.0);
+        scene.sourceHRail.put(0L, hRail);
+        scene.bodyBarrierMaxReflectionOrder = nMax;
+        AttenuationParameters attData = new AttenuationParameters();
+        attData.setHumidity(HUMIDITY);
+        attData.setTemperature(TEMPERATURE);
+        scene.defaultCnossosParameters = attData;
+
+        AttenuationComputeOutput out = new AttenuationComputeOutput(true, true, scene);
+        PathFinder finder = new PathFinder(scene);
+        finder.setThreadCount(1);
+        finder.run(out);
+        double[] actual = null;
+        for (AttenuationOutput o : out.getAttenuationOutputs()) {
+            if (o instanceof CnossosAttenuationOutput && ((CnossosAttenuationOutput) o).deltaBodyScreen.length > 0) {
+                actual = ((CnossosAttenuationOutput) o).deltaBodyScreen;
+                break;
+            }
+        }
+        assertNotNull(actual);
+
+        // Eq. 2.5.39 to 2.5.48, railhead frame (h = 0 at the railhead), source line at d = 0 as in the code
+        List<Integer> frequencies = attData.getFrequencies();
+        double hR = zR - hRail;
+        double[] expected = new double[frequencies.size()];
+        for (int k = 0; k < frequencies.size(); k++) {
+            double lambda = 340.0 / frequencies.get(k);
+            Coordinate b = new Coordinate(dB, hB);
+            Coordinate r = new Coordinate(dr, hR);
+            double r0 = 0, d0 = 0, sum = 0;
+            for (int n = 0; n <= nMax; n++) {
+                double dn = -2.0 * n * dB;
+                Coordinate sn = new Coordinate(dn, hs);
+                double rn = sn.distance(r);                                              // (2.5.41)
+                double dif = bodyScreenD(lambda, sn.distance(b) + b.distance(r) - sn.distance(r)); // (2.5.43), (2.5.21)
+                if (n == 0) { r0 = rn; d0 = dif; }
+                double retro = 0;
+                for (int i = 1; i <= n; i++) {
+                    Coordinate pi = new Coordinate(-(2.0 * i - 1) * dB, hB);
+                    Coordinate rp = new Coordinate(dr, Math.max(hR, hB * (dr - dn) / (dB - dn))); // (2.5.47), (2.5.48)
+                    retro += bodyScreenD(lambda, -(sn.distance(pi) + pi.distance(rp) - sn.distance(rp)));
+                }
+                // alpha = 0 and Cref = 1: Delta L_abs,n = Delta L_ref,n = 0
+                double dLn = 20 * Math.log10(r0 / rn) + (d0 - dif) - retro;              // (2.5.40), (2.5.42), (2.5.46)
+                sum += Math.pow(10, dLn / 10);
+            }
+            expected[k] = 10 * Math.log10(sum);                                          // (2.5.39)
+        }
+        LOGGER.info("deltaBodyScreen expected (railhead at ground + hRail): {}", Arrays.toString(expected));
+        LOGGER.info("deltaBodyScreen actual: {}", Arrays.toString(actual));
+        assertArrayEquals(expected, actual, 0.01);
+    }
+
+    /**
+     * Train-barrier correction with an absorbing screen in some bands (alpha_wall >= 0.8): those bands get no
+     * correction (0 dB) and the others are computed as usual. The screen is 8 m from the track with its top 2 m above
+     * the railhead, so the path enters the correction (dB &lt; 5 hB).
+     */
+    @Test
+    public void testBodyBarrierAbsorbingBandsGetNoCorrection() {
+        final double hRail = 0.18;
+        GeometryFactory f = new GeometryFactory();
+        List<Double> alphas = Arrays.asList(0.0, 0.0, 0.0, 0.0, 0.9, 0.9, 0.9, 0.9);
+        ProfileBuilder profileBuilder = new ProfileBuilder();
+        profileBuilder.addWall(new Coordinate[]{
+                new Coordinate(8, -100, hRail + 2.0),
+                new Coordinate(8, 100, hRail + 2.0)
+        }, alphas, 1).finishFeeding();
+
+        SceneWithAttenuation scene = new SceneWithAttenuation(profileBuilder);
+        scene.addSource(0L, f.createPoint(new Coordinate(0, 0, hRail + 0.5)));
+        scene.addReceiver(new Coordinate(33, 0, 4.0));
+        scene.defaultGroundAttenuation = 1.0;
+        scene.reflexionOrder = 0;
+        scene.maxSrcDist = 1000;
+        scene.setComputeHorizontalDiffraction(false);
+        scene.setComputeVerticalDiffraction(true);
+        scene.sourceCref.put(0L, 1.0);
+        scene.sourceHRail.put(0L, hRail);
+        scene.bodyBarrierMaxReflectionOrder = 3;
+        AttenuationParameters attData = new AttenuationParameters();
+        attData.setHumidity(HUMIDITY);
+        attData.setTemperature(TEMPERATURE);
+        scene.defaultCnossosParameters = attData;
+
+        AttenuationComputeOutput out = new AttenuationComputeOutput(true, true, scene);
+        PathFinder finder = new PathFinder(scene);
+        finder.setThreadCount(1);
+        finder.run(out);
+        double[] actual = null;
+        for (AttenuationOutput o : out.getAttenuationOutputs()) {
+            if (o instanceof CnossosAttenuationOutput && ((CnossosAttenuationOutput) o).deltaBodyScreen.length > 0) {
+                actual = ((CnossosAttenuationOutput) o).deltaBodyScreen;
+                break;
+            }
+        }
+        assertNotNull(actual);
+        LOGGER.info("deltaBodyScreen with absorbing bands: {}", Arrays.toString(actual));
+        for (int k = 0; k < actual.length; k++) {
+            assertTrue(Double.isFinite(actual[k]), "band " + k + " is finite");
+            if (alphas.get(k) >= 0.8) {
+                assertEquals(0.0, actual[k], 1e-9, "absorbing band " + k + " gets no correction");
+            } else {
+                assertTrue(actual[k] > 0, "reflecting band " + k + " gets a correction");
+            }
+        }
+    }
+
+    private static double bodyScreenD(double lambda, double delta) {
+        double t = 40.0 / lambda * delta;
+        return t >= -2 ? 10 * Math.log10(3 + t) : 0;
+    }
+}

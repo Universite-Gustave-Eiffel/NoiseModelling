@@ -76,8 +76,10 @@ jobs:
           # Note: 'install' automatically runs tests unless -DskipTests is provided
           mvn install javadoc:test-javadoc javadoc:jar package -B $env:MAVEN_PROFILE $env:SKIP_TESTS
       - name: Extract packaged zip with windows
+        shell: pwsh
         run: |
-          unzip -o noisemodelling-scripts/target/*.zip -d NoiseModelling
+          $zip = Get-ChildItem noisemodelling-scripts\target\*.zip | Select-Object -First 1
+          Expand-Archive -Path $zip.FullName -DestinationPath NoiseModelling -Force
       - name: Find extracted folder (PowerShell)
         id: folder
         shell: pwsh

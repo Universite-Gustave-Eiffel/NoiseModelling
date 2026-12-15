@@ -414,7 +414,6 @@ public class LayerTinfour implements LayerDelaunay {
      * Append a LineString into the triangulation
      * @param buildingID Associated ID building that will be available on points
      */
-    //add buildingID to edge property and to points property
     public void addLineString(LineString lineToProcess, int buildingID) throws LayerDelaunayError {
         Coordinate[] coordinates = lineToProcess.getCoordinates();
         List<Vertex> vertexList = new ArrayList<>();
@@ -427,7 +426,6 @@ public class LayerTinfour implements LayerDelaunay {
             constraints.add(linearConstraint);
         }
     }
-    //add buildingID to edge property and to points property
 
     @Override
     public void reset() {

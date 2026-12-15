@@ -72,7 +72,7 @@ Mandatory inputs
    
    *  TEMP_D  TEMP_E  TEMP_N  : Hourly average air temperature (6-18h)(18-22h)(22-6h) (DOUBLE)
    
-   *  PVMT  : CNOSSOS road pavement identifier (ex: NL05)(default NL08) (VARCHAR)
+   *  PVMT  : CNOSSOS road pavement identifier (ex: NL05)(default REF) (VARCHAR)
    
    *  TS_STUD  : A limited period Ts (in months) over the year where a average proportion pm of light vehicles are equipped with studded tyres (0-12) (DOUBLE)
    
