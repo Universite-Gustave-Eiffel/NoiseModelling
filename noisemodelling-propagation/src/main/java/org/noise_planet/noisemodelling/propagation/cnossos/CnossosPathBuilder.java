@@ -7,6 +7,7 @@ import org.locationtech.jts.math.Vector3D;
 import org.locationtech.jts.triangulate.quadedge.Vertex;
 import org.noise_planet.noisemodelling.pathfinder.path.Scene;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPoint;
+import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPointGroundEffect;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPointReflection;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPointVEdgeDiffraction;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPointWall;
@@ -72,18 +73,21 @@ public class CnossosPathBuilder {
         Coordinate srcPrime = new Coordinate(src.x + (seg1.sMeanPlane.x - src.x) * 2, src.y + (seg1.sMeanPlane.y - src.y) * 2);
         Coordinate rcvPrime = new Coordinate(rcv.x + (seg2.rMeanPlane.x - rcv.x) * 2, rcv.y + (seg2.rMeanPlane.y - rcv.y) * 2);
         LineSegment dSPrimeRPrime = new LineSegment(srcPrime, rcvPrime);
-        srSeg.dPrime = srcPrime.distance(rcvPrime);
-        seg1.dPrime = srcPrime.distance(o);
-        seg2.dPrime = o.distance(rcvPrime);
-        double deltaPrimeH = dSPrimeRPrime.orientationIndex(o) * (seg1.dPrime + seg2.dPrime - srSeg.dPrime);
+        double dPrimeSR = srcPrime.distance(rcvPrime);
+        double dPrimeSO = srcPrime.distance(o);
+        double dPrimeOR = o.distance(rcvPrime);
+        double deltaPrimeH = dSPrimeRPrime.orientationIndex(o) * (dPrimeSO + dPrimeOR - dPrimeSR);
         if (!isAboveInAnyBand(deltaH + deltaPrimeH, 1. / 4, exactFrequencyArray)) {
             return;
         }
+        srSeg.dPrime = dPrimeSR;
+        seg1.dPrime = dPrimeSO;
+        seg2.dPrime = dPrimeOR;
 
         CutPoint srcCut = cutProfile.getSource();
         CutPoint rcvCut = cutProfile.getReceiver();
         seg1.setGpath(cutProfile.getGPath(srcCut, cuts.get(i0Cut), Scene.DEFAULT_G_BUILDING), srcCut.getGroundCoefficient());
-        seg2.setGpath(cutProfile.getGPath(cuts.get(i0Cut), rcvCut, Scene.DEFAULT_G_BUILDING), srcCut.getGroundCoefficient());
+        seg2.setGpath(cutProfile.getGPath(cuts.get(i0Cut), rcvCut, Scene.DEFAULT_G_BUILDING), rcvCut.getGroundCoefficient());
         double dSPrimeO = seg1.sPrime.distance(o);
         double dSPrimeR = seg1.sPrime.distance(rcv);
         double dORPrime = o.distance(seg2.rPrime);
@@ -120,9 +124,9 @@ public class CnossosPathBuilder {
 
     /**
      * Find the edge D with the largest path difference along the direct ray between the source and the receiver.
-     * Reflection points are not terrain obstacles and are skipped. Several cut points can map to the same ground
-     * point (a wall top followed by a ground effect and by the topography points hidden by the building): they
-     * describe the same obstacle, so only the first of them is considered.
+     * Reflection points and ground-material boundaries are not terrain obstacles and are skipped. Several cut
+     * points can map to the same ground point (a wall top followed by a ground effect and by the topography points
+     * hidden by the building): they describe the same obstacle, so only the first of them is considered.
      * @return the index of the cut point of the edge, or -1 if the profile has no candidate edge
      */
     private static int findLargestPathDifferenceEdge(List<CutPoint> cuts, List<Integer> cut2DGroundIndex,
@@ -132,7 +136,8 @@ public class CnossosPathBuilder {
         double bestDeltaH = Double.NEGATIVE_INFINITY;
         Set<Integer> visitedGroundPoints = new HashSet<>();
         for (int i0Cut = 1; i0Cut < cuts.size() - 1; i0Cut++) {
-            if (cuts.get(i0Cut) instanceof CutPointReflection) {
+            if (cuts.get(i0Cut) instanceof CutPointReflection ||
+                    cuts.get(i0Cut) instanceof CutPointGroundEffect) {
                 continue;
             }
             int iO = cut2DGroundIndex.get(i0Cut);

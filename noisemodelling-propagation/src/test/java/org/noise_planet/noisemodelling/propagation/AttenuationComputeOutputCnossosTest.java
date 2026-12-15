@@ -19,6 +19,7 @@ import org.noise_planet.noisemodelling.pathfinder.CutPlaneVisitor;
 import org.noise_planet.noisemodelling.pathfinder.DefaultCutPlaneVisitor;
 import org.noise_planet.noisemodelling.pathfinder.PathFinder;
 import org.noise_planet.noisemodelling.pathfinder.path.Scene;
+import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPointGroundEffect;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPointReceiver;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPointSource;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPointTopography;
@@ -7432,6 +7433,37 @@ public class AttenuationComputeOutputCnossosTest {
 
         assertTrue(path.getPointList().stream().noneMatch(p -> p.type == PointPath.POINT_TYPE.DIFH_RCRIT));
         assertEquals(1, path.getSegmentList().size());
+    }
+
+    /**
+     * A ground-material boundary (CutPointGroundEffect) is not a terrain edge: it maps to the preceding ground
+     * point, so it must not hide the real terrain edge when selecting the edge with the largest path difference.
+     */
+    @Test
+    public void testRayleighIgnoresGroundEffectBoundary() {
+        CutProfile cutProfile = new CutProfile(new CutPointSource(new Coordinate(0, 0, 0)),
+                new CutPointReceiver(new Coordinate(100, 0, 2)));
+        cutProfile.insertCutPoint(true,
+                new CutPointGroundEffect(0, new Coordinate(10, 0, 0), 0.5),
+                new CutPointTopography(new Coordinate(50, 0, 0.99)));
+        cutProfile.cutPoints.forEach(cutPoint -> {
+            if (cutPoint instanceof CutPointTopography) {
+                cutPoint.zGround = cutPoint.coordinate.z;
+                cutPoint.groundCoefficient = 0;
+            } else if (cutPoint instanceof CutPointGroundEffect) {
+                cutPoint.zGround = 0;
+            } else {
+                cutPoint.zGround = 0;
+                cutPoint.groundCoefficient = 0;
+            }
+        });
+        CnossosPath path = CnossosPathBuilder.computeCnossosPathFromCutProfile(cutProfile,
+                new ProfileBuilder().exactFrequencyArray, 0, false);
+
+        List<PointPath> rayleighPoints = path.getPointList().stream()
+                .filter(p -> p.type == PointPath.POINT_TYPE.DIFH_RCRIT).toList();
+        assertEquals(1, rayleighPoints.size(), "The terrain edge must still produce a Rayleigh diffraction");
+        assertEquals(50.0, rayleighPoints.getFirst().coordinate.x, 1e-6);
     }
 
     private AttenuationComputeOutput computeReflectionOnBuildingWallNearReceiver(boolean enableReflectionProfileFilter)
