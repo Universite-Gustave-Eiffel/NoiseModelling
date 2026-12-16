@@ -49,7 +49,7 @@ public class CnossosPathBuilder {
      * @param pts2D 2D coordinates of the cut profile along the direct ray
      * @param pts2DGround 2D coordinates of the ground points along the direct ray
      * @param cut2DGroundIndex for each cut point, the index of its ground point in pts2DGround
-     * @param exactFrequencyArray nominal centre frequencies of the frequency bands
+     * @param exactFrequencyArray exact centre frequencies of the frequency bands
      */
     public static void computeRayleighDiff(SegmentPath srSeg, CutProfile cutProfile, CnossosPath pathParameters,
                                      LineSegment dSR, List<SegmentPath> segments, List<PointPath> points,
@@ -175,7 +175,7 @@ public class CnossosPathBuilder {
      * @param value path difference (in metres) compared with the wavelength criterion
      * @param wavelengthRatio ratio applied to the wavelength (e.g. -1/20 for the path difference criterion or 1/4
      *                        for the Rayleigh criterion)
-     * @param exactFrequencyArray nominal centre frequencies of the frequency bands
+     * @param exactFrequencyArray exact centre frequencies of the frequency bands
      * @return true if value is above wavelengthRatio * lambda for at least one frequency band, with lambda
      * computed from the band centre frequency and a sound speed of 340 m/s
      */
