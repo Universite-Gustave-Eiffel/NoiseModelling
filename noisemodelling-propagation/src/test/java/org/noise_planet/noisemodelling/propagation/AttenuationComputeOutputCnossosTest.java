@@ -7707,7 +7707,7 @@ public class AttenuationComputeOutputCnossosTest {
     }
 
     /**
-     * Train-barrier correction with an absorbing screen in some bands (alpha_wall >= 0.8): those bands get no
+     * Train-barrier correction with an absorbing screen in some bands (alpha_wall > 0.8): those bands get no
      * correction (0 dB) and the others are computed as usual. The screen is 8 m from the track with its top 2 m above
      * the railhead, so the path enters the correction (dB &lt; 5 hB).
      */
@@ -7753,11 +7753,64 @@ public class AttenuationComputeOutputCnossosTest {
         LOGGER.info("deltaBodyScreen with absorbing bands: {}", Arrays.toString(actual));
         for (int k = 0; k < actual.length; k++) {
             assertTrue(Double.isFinite(actual[k]), "band " + k + " is finite");
-            if (alphas.get(k) >= 0.8) {
+            if (alphas.get(k) > 0.8) {
                 assertEquals(0.0, actual[k], 1e-9, "absorbing band " + k + " gets no correction");
             } else {
                 assertTrue(actual[k] > 0, "reflecting band " + k + " gets a correction");
             }
+        }
+    }
+
+    /**
+     * Directive 2002/49/EC, Annex II, §2.5.6: "Si dB > 5hB ou α(f) > 0,8, il n'est pas tenu compte de
+     * l'interaction entre le train et l'obstacle". Bands with α > 0.8 must keep the level computed without
+     * interaction (Cref=0), and a band with α = 0.8 must still get the interaction.
+     */
+    @Test
+    public void testBodyBarrierAbsorbingBands() {
+        GeometryFactory f = new GeometryFactory();
+        List<Double> alphas = Arrays.asList(0.0, 0.0, 0.0, 0.0, 0.8, 0.9, 1.0, 1.0);
+        ProfileBuilder profileBuilder = new ProfileBuilder();
+        profileBuilder
+                .addWall(new Coordinate[]{
+                        new Coordinate(3, -100, 2),
+                        new Coordinate(3, 100, 2)
+                }, alphas, 1)
+                .finishFeeding();
+
+        SceneWithAttenuation scene = new SceneWithAttenuation(profileBuilder);
+        scene.addSource(0L, f.createPoint(new Coordinate(0, 0, 0.)));
+        scene.addReceiver(new Coordinate(28, 0, 3.5));
+        scene.defaultGroundAttenuation = 1.0;
+        scene.reflexionOrder = 1;
+        scene.maxSrcDist = 1000;
+        scene.setComputeHorizontalDiffraction(false);
+        scene.setComputeVerticalDiffraction(true);
+        scene.bodyBarrierMaxReflectionOrder = 3;
+        AttenuationParameters attData = new AttenuationParameters();
+        attData.setHumidity(HUMIDITY);
+        attData.setTemperature(TEMPERATURE);
+        scene.defaultCnossosParameters = attData;
+
+        scene.sourceCref.put(0L, 1.0);
+        AttenuationComputeOutput propDataOut0 = new AttenuationComputeOutput(true, true, scene);
+        PathFinder finder0 = new PathFinder(scene);
+        finder0.setThreadCount(1);
+        finder0.run(propDataOut0);
+        double[] values0 = propDataOut0.receiversAttenuationLevels.pop().levels;
+
+        scene.sourceCref.put(0L, 0.0);
+        AttenuationComputeOutput propDataOut1 = new AttenuationComputeOutput(true, true, scene);
+        PathFinder finder1 = new PathFinder(scene);
+        finder1.setThreadCount(1);
+        finder1.run(propDataOut1);
+        double[] values1 = propDataOut1.receiversAttenuationLevels.pop().levels;
+
+        for (int i = 0; i <= 4; i++) {
+            assertTrue(values0[i] > values1[i] + 1, "Interaction expected for alpha <= 0.8 at band " + i);
+        }
+        for (int i = 5; i < values0.length; i++) {
+            assertEquals(values1[i], values0[i], ERROR_EPSILON_LOWEST, "No interaction expected for alpha > 0.8 at band " + i);
         }
     }
 

@@ -688,7 +688,8 @@ public class AttenuationCnossos {
                 if (db <= 5 * hbRel) {
                     double[] deltaL = new double[data.getFrequencies().size()];
                     for (int idfreq = 0; idfreq < data.getFrequencies().size(); idfreq++) {
-                        if (pDif.alphaWall.get(idfreq) < 0.8){
+                        if (pDif.alphaWall.get(idfreq) <= 0.8){
+                            // §2.5.6 excludes a band only when α(f) > 0.8 (strictly), so α = 0.8 still gets it.
 
                             double ch = 1.0;
                             double lambda = 340.0 / data.getFrequencies().get(idfreq);
