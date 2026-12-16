@@ -40,6 +40,16 @@ public class CnossosPathBuilder {
      * Following Directive 2002/49/EC, Annex II, 2.5.6, the edge D with the largest path difference is selected
      * first, then the two conditions (path difference above -lambda/20 and Rayleigh criterion) are tested on this
      * edge only. If they are not met, no diffraction is computed and the path keeps a single mean ground plane.
+     * @param srSeg direct source-receiver segment path
+     * @param cutProfile cut profile with the terrain, walls and ground-effect cut points
+     * @param pathParameters path parameters updated with the Rayleigh diffraction deltas
+     * @param dSR direct line segment between the source and the receiver
+     * @param segments segment paths of the propagation path
+     * @param points point paths of the propagation path
+     * @param pts2D 2D coordinates of the cut profile along the direct ray
+     * @param pts2DGround 2D coordinates of the ground points along the direct ray
+     * @param cut2DGroundIndex for each cut point, the index of its ground point in pts2DGround
+     * @param exactFrequencyArray exact centre frequencies of the frequency bands
      */
     public static void computeRayleighDiff(SegmentPath srSeg, CutProfile cutProfile, CnossosPath pathParameters,
                                      LineSegment dSR, List<SegmentPath> segments, List<PointPath> points,
@@ -127,6 +137,13 @@ public class CnossosPathBuilder {
      * Reflection points and ground-material boundaries are not terrain obstacles and are skipped. Several cut
      * points can map to the same ground point (a wall top followed by a ground effect and by the topography points
      * hidden by the building): they describe the same obstacle, so only the first of them is considered.
+     * @param cuts cut points of the profile
+     * @param cut2DGroundIndex for each cut point, the index of its ground point in pts2DGround
+     * @param pts2DGround 2D coordinates of the ground points
+     * @param src source 2D coordinate
+     * @param rcv receiver 2D coordinate
+     * @param dSR direct line segment between the source and the receiver
+     * @param dSRLength length of the direct source-receiver segment
      * @return the index of the cut point of the edge, or -1 if the profile has no candidate edge
      */
     private static int findLargestPathDifferenceEdge(List<CutPoint> cuts, List<Integer> cut2DGroundIndex,
@@ -155,6 +172,10 @@ public class CnossosPathBuilder {
     }
 
     /**
+     * @param value path difference (in metres) compared with the wavelength criterion
+     * @param wavelengthRatio ratio applied to the wavelength (e.g. -1/20 for the path difference criterion or 1/4
+     *                        for the Rayleigh criterion)
+     * @param exactFrequencyArray exact centre frequencies of the frequency bands
      * @return true if value is above wavelengthRatio * lambda for at least one frequency band, with lambda
      * computed from the band centre frequency and a sound speed of 340 m/s
      */
