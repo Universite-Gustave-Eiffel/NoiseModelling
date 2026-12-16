@@ -405,8 +405,8 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
     /**
      * The table shall contain the following fields :
      * DIR_ID : identifier of the directivity sphere (INTEGER)
-     * THETA : Horizontal angle in degree. 0° front and 90° right (0-360) (FLOAT)
-     * PHI : Vertical angle in degree. 0° front and 90° top -90° bottom (-90 - 90) (FLOAT)
+     * THETA : Vertical angle in degree. 0° front and 90° top, -90° bottom (-90 - 90) (FLOAT)
+     * PHI : Horizontal angle in degree. 0° front and 90° right (0-360) (FLOAT)
      * HZ63, HZ125, HZ250, HZ500, HZ1000, HZ2000, HZ4000, HZ8000 : attenuation levels in dB for each octave or third octave (FLOAT)
      * @param connection Connection
      * @param tableName Table name
