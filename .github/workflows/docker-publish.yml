@@ -5,6 +5,27 @@ on:
     branches: ["main"]
     tags: ["v*.*.*"]
   workflow_dispatch:
+    inputs:
+      git_ref:
+        description: 'The git ref to checkout'
+        required: false
+        type: string
+      use_snapshots:
+        description: 'Enable the Maven profile use-snapshots (set false to disable - used for releases)'
+        required: false
+        type: boolean
+        default: true
+  workflow_call:
+    inputs:
+      git_ref:
+        description: 'The git ref to checkout'
+        required: true
+        type: string
+      use_snapshots:
+        description: 'Enable the Maven profile use-snapshots (set false to disable - used for releases)'
+        required: false
+        type: boolean
+        default: true
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -32,6 +53,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.git_ref }}
 
       # THIS STEP FIXES THE UPPERCASE ERROR
       - name: Downcase Repo Name
@@ -60,6 +83,10 @@ jobs:
         with:
           context: .
           platforms: linux/${{ matrix.arch }}
+          # Disable snapshot dependencies when building from a release tag (v*.*.*) or
+          # when explicitly requested via the use_snapshots input (used for releases)
+          build-args: |
+            MAVEN_PROFILE=${{ (github.ref_type == 'tag' || inputs.use_snapshots == false) && '-P-use-snapshots' || '' }}
           # Uses the lowercased IMAGE_NAME from GITHUB_ENV
           outputs: type=image,name=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha
@@ -114,10 +141,37 @@ jobs:
           tags: |
             type=ref,event=branch
             type=sha,format=long
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+
+      - name: Compute release version tags
+        id: reltag
+        # When called as a reusable workflow (release), metadata-action derives tags from
+        # the caller's ref (branch + SHA), not from git_ref. Only derive release tags from
+        # git_ref when it is a recognized version ref (vX.Y.Z or refs/tags/vX.Y.Z). Any other
+        # ref is left to the metadata-action tags so invalid Docker tags are never generated.
+        run: |
+          ref="${{ inputs.git_ref }}"
+          ref="${ref#refs/tags/}"
+          if [[ "$ref" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            ver="${ref#v}"
+            major="${ver%%.*}"
+            minor="${ver#*.}"; minor="${minor%%.*}"
+            img="${REGISTRY}/${GITHUB_REPOSITORY,,}"
+            echo "RELEASE_TAGS=-t ${img}:${ver} -t ${img}:${major}.${minor} -t ${img}:${major}" >> $GITHUB_OUTPUT
+          fi
 
       - name: Create manifest list and push
         working-directory: /tmp/digests
         run: |
-          docker buildx imagetools create $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
+          if [ -n "${{ steps.reltag.outputs.RELEASE_TAGS }}" ]; then
+            # Release path: use only tags derived from git_ref, omit caller-based tags
+            tags="${{ steps.reltag.outputs.RELEASE_TAGS }}"
+          else
+            # Direct push / tag path: use the metadata-action tags
+            tags=$(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON")
+          fi
+          docker buildx imagetools create $tags \
             $(printf '${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@sha256:%s ' *)
           

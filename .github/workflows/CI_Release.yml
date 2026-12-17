@@ -89,6 +89,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  build_docker:
+    needs: prepare_release
+    uses: ./.github/workflows/docker-publish.yml
+    with:
+      git_ref: v${{ github.event.inputs.releaseVersion }}
+      use_snapshots: false
   build_windows_exe:
     needs: prepare_release
     uses: ./.github/workflows/build_windows.yml
