@@ -170,12 +170,12 @@ public class HarmonoiseAttenuation {
 
     private double[] computeGroundAttenuation(int iSource, int iReceiver) {
         // Pre-computation of the reflexion coefficient necessary to compute the transition frequency
-        Complex[][] reflectionCoefficient = new Complex[iReceiver-iSource][waveNumber.length];
-        for (int k = iSource; k < iReceiver; k++) {
-            reflectionCoefficient[k - iSource] = sphericalWaveReflectionCoefficient(k, iSource, iReceiver);
-        }
+//        Complex[][] reflectionCoefficient = new Complex[iReceiver-iSource][waveNumber.length];
+//        for (int k = iSource; k < iReceiver; k++) {
+//            reflectionCoefficient[k - iSource] = sphericalWaveReflectionCoefficient(k, iSource, iReceiver);
+//        }
         // Pre-computing modified fresnel weightings
-        double transitionFrequency = transitionFrequency(iSource, iReceiver, reflectionCoefficient);
+        double transitionFrequency = transitionFrequency(iSource, iReceiver);
         double[][] modifiedFresnelWeighting = new double[iReceiver-iSource][waveNumber.length];
         for (int k = iSource; k < iReceiver; k++) {
             modifiedFresnelWeighting[k - iSource] = modifiedFresnelWeighting(k, iSource, iReceiver, transitionFrequency);
@@ -183,10 +183,10 @@ public class HarmonoiseAttenuation {
         // Computing ground attenuation
         double[] attenuation;
         if (groundProfile.hasConvexSegment(iSource, iReceiver)){
-            attenuation = transitionGroundAttenuation(iSource, iReceiver, reflectionCoefficient, modifiedFresnelWeighting,
+            attenuation = transitionGroundAttenuation(iSource, iReceiver, modifiedFresnelWeighting,
                     transitionFrequency);
         } else {
-            attenuation = concaveGroundAttenuation(iSource, iReceiver, reflectionCoefficient, modifiedFresnelWeighting,
+            attenuation = concaveGroundAttenuation(iSource, iReceiver, modifiedFresnelWeighting,
                     transitionFrequency);
         }
         return attenuation;
@@ -199,12 +199,11 @@ public class HarmonoiseAttenuation {
      *
      * @param iSource index of the (secondary) source
      * @param iReceiver index of the (secondary) receiver
-     * @param reflectionCoefficient spherical wave reflexion coefficient
      * @param modifiedFresnelWeighting modified Fresnel weighting
      * @param transitionFrequency transition frequency
      * @return ground attenuation for profiles with convex segments
      */
-    private double[] transitionGroundAttenuation(int iSource, int iReceiver, Complex[][] reflectionCoefficient,
+    private double[] transitionGroundAttenuation(int iSource, int iReceiver,
                                              double[][] modifiedFresnelWeighting, double transitionFrequency){
         // Searching for diffraction points below line of sight with the smallest path
         // length difference
@@ -224,8 +223,8 @@ public class HarmonoiseAttenuation {
         Coordinate source = groundProfile.getVertex(iSource);
         Coordinate receiver = groundProfile.getVertex(iReceiver);
         Coordinate diffractionEdge = groundProfile.getVertex(iDiffractionEdge);
-        double[] flatAttenuation = concaveGroundAttenuation(iSource, iReceiver, reflectionCoefficient,
-                modifiedFresnelWeighting, transitionFrequency);
+        double[] flatAttenuation = concaveGroundAttenuation(iSource, iReceiver, modifiedFresnelWeighting,
+                transitionFrequency);
         double[] diffractionAttenuation = computeDiffraction(source, receiver, diffractionEdge).attenuation;
         double[] leftAttenuation = computeGroundAttenuation(iSource, iDiffractionEdge);
         double[] rightAttenuation = computeGroundAttenuation(iDiffractionEdge, iReceiver);
@@ -318,14 +317,14 @@ public class HarmonoiseAttenuation {
      *
      * @param iSource index of the (secondary) source
      * @param iReceiver index of the (secondary) receiver
-     * @param reflectionCoefficient spherical wave reflexion coefficient
      * @param modifiedFresnelWeighting modified Fresnel weighting
      * @param transitionFrequency transition frequency
      * @return ground attenuation for profiles without convex segments
      */
-    private double[] concaveGroundAttenuation(int iSource, int iReceiver, Complex[][] reflectionCoefficient,
-                                          double[][] modifiedFresnelWeighting, double transitionFrequency){
+    private double[] concaveGroundAttenuation(int iSource, int iReceiver, double[][] modifiedFresnelWeighting,
+                                              double transitionFrequency){
         // Initialization
+        Complex[][] reflectionCoefficient = new Complex[iReceiver-iSource][waveNumber.length];
         Complex[][] geometricalWeightingFactor = new Complex[iReceiver-iSource][waveNumber.length];
         double[][] coherenceFactor = new double[iReceiver-iSource][waveNumber.length];
         double[] nw = new double[waveNumber.length];
@@ -333,6 +332,7 @@ public class HarmonoiseAttenuation {
         // Computation
         List<Double> frequency = parameters.getFrequenciesExact();
         for (int k = iSource; k < iReceiver; k++) {
+            reflectionCoefficient[k - iSource] = sphericalWaveReflectionCoefficient(k, iSource, iReceiver);
             geometricalWeightingFactor[k - iSource] = geometricalWeightingFactor(k, iSource, iReceiver);
             coherenceFactor[k - iSource] = coherenceFactor(k, iSource, iReceiver);
             for (int iFreq = 0; iFreq < waveNumber.length; iFreq++) {
@@ -883,26 +883,23 @@ public class HarmonoiseAttenuation {
     /**
      * Return the transition frequency for a given (sub)profile
      * Eq. 53 to 58 from Salomons et al.
+     * Note: whatever the requested frequency axis, the transition frequency is computed by scanning
+     * a whole 1/3 octave band spectrum (50-10k)Hz
      *
      * @param iSource index of the (secondary) source
      * @param iReceiver index of the (secondary) receiver
      * @return transition frequency
      */
-    double transitionFrequency(int iSource, int iReceiver, Complex[][] reflectionCoefficient){
-        List<Double> frequency = parameters.getFrequenciesExact();
+    double transitionFrequency(int iSource, int iReceiver){
         double[] wavenumberInitial = waveNumber.clone();
-        // In case of single frequency computation, force 1/3 oct. spectrum for the transition frequency computation
-        if (frequency.size() == 1){
-            frequency = Arrays.stream(ProfileBuilder.DEFAULT_FREQUENCIES_EXACT_THIRD_OCTAVE).toList();
-            waveNumber = frequency
-                    .stream()
-                    .mapToDouble(f -> 2 * Math.PI * f / parameters.getCelerity())
-                    .toArray();
-            // compute reflexion coefficient for the whole spectrum
-            reflectionCoefficient = new Complex[iReceiver-iSource][frequency.size()];
-            for (int k = iSource; k < iReceiver; k++) {
+        List<Double> frequency = Arrays.stream(ProfileBuilder.DEFAULT_FREQUENCIES_EXACT_THIRD_OCTAVE).toList();
+        // Temporarily change the wavenumber attribute
+        waveNumber = frequency.stream()
+                .mapToDouble(f -> 2 * Math.PI * f / parameters.getCelerity())
+                .toArray();
+        Complex[][] reflectionCoefficient = new Complex[iReceiver-iSource][frequency.size()];
+        for (int k = iSource; k < iReceiver; k++) {
                 reflectionCoefficient[k - iSource] = sphericalWaveReflectionCoefficient(k, iSource, iReceiver, frequency);
-            }
         }
         double fMin = 0;
         double fMax = 0;
