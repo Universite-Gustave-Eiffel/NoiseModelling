@@ -153,7 +153,7 @@ jobs:
           ref="${{ inputs.git_ref }}"
           if [ -n "$ref" ]; then
             ver="${ref#v}"
-            echo "RELEASE_TAG=${GITHUB_REPOSITORY,,}:${ver}" >> $GITHUB_OUTPUT
+            echo "RELEASE_TAG=${REGISTRY}/${GITHUB_REPOSITORY,,}:${ver}" >> $GITHUB_OUTPUT
           fi
 
       - name: Create manifest list and push
