@@ -122,6 +122,22 @@ public class NoiseMapWriter implements Callable<Boolean> {
 
     }
 
+    private static String formatSourceLw(double[] sourceLw) {
+        if (sourceLw == null || sourceLw.length == 0) {
+            return null;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < sourceLw.length; i++) {
+            if (i > 0) {
+                sb.append(',');
+            }
+            if (Double.isFinite(sourceLw[i])) {
+                sb.append(sourceLw[i]);
+            }
+        }
+        return sb.toString();
+    }
+
     /**
      * Processes the stack of AttenuationOutput objects and inserts their data into the rays table.
      * @param stack the stack of AttenuationOutput objects containing the data to be inserted into the rays table
@@ -143,6 +159,7 @@ public class NoiseMapWriter implements Callable<Boolean> {
         }
         query.append(", METEO");
         query.append(", PROBABILITY");
+        query.append(", LW");
         query.append(") VALUES (?, ?, ?");
         if(databaseParameters.exportAttenuationOutput) {
             query.append(", ?");
@@ -153,6 +170,7 @@ public class NoiseMapWriter implements Callable<Boolean> {
         if(exportPeriod) {
             query.append(", ?");
         }
+        query.append(", ?");
         query.append(", ?");
         query.append(", ?");
         query.append(");");
@@ -191,6 +209,7 @@ public class NoiseMapWriter implements Callable<Boolean> {
             }
             ps.setString(parameterIndex++, row.getMeteoType());
             ps.setDouble(parameterIndex++, row.getProbability());
+            ps.setString(parameterIndex++, formatSourceLw(row.sourceLw));
             ps.addBatch();
             batchSize++;
             if (batchSize >= BATCH_MAX_SIZE) {
@@ -407,6 +426,7 @@ public class NoiseMapWriter implements Callable<Boolean> {
             }
             sb.append(", METEO VARCHAR");
             sb.append(", PROBABILITY DOUBLE");
+            sb.append(", LW VARCHAR");
             sb.append(");");
             processQuery(sb.toString());
         }

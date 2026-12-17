@@ -138,6 +138,10 @@ public class AttenuationOutputSingleThread implements CutPlaneVisitor {
             for (AttenuationOutput attenuationOutput : attenuationList) {
                 AttenuationOutput output = attenuationOutput.deepCopy();
                 output.setTimePeriod(period);
+                if (emission != null && emission.length > 0) {
+                    // emission holds linear power (SceneWithEmission applies dBToW); export it back in dB
+                    output.sourceLw = wToDb(emission);
+                }
                 this.attenuationOutputs.add(output);
             }
         }

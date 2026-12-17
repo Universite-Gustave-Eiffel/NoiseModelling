@@ -751,10 +751,18 @@ public class NoiseMapByReceiverMakerTest {
             NoiseMapDatabaseParameters parameters = noiseMapByReceiverMaker.getNoiseMapDatabaseParameters();
 
             List<AttenuationOutput> attenuationOutputs = new ArrayList<>();
-            try(ResultSet rs = st.executeQuery("SELECT IDRECEIVER, PATH FROM " + parameters.raysTable + " WHERE METEO='homogeneous' AND PERIOD='D' ORDER BY IDRECEIVER")) {
+            try(ResultSet rs = st.executeQuery("SELECT IDRECEIVER, PATH, LW FROM " + parameters.raysTable + " WHERE METEO='homogeneous' AND PERIOD='D' ORDER BY IDRECEIVER")) {
                 while (rs.next()) {
                     CnossosAttenuationOutput attenuationOutput = jsonToCnossosAttenuationOutput(rs.getString("PATH"));
                     attenuationOutputs.add(attenuationOutput);
+                    // The exported source emission must be in dB (91 dB source), not linear power
+                    String lw = rs.getString("LW");
+                    assertNotNull(lw, "The source emission spectrum must be exported in LW");
+                    String[] lwBands = lw.split(",");
+                    assertTrue(lwBands.length > 0, "LW must contain the source emission bands");
+                    for (String band : lwBands) {
+                        assertEquals(91.0, Double.parseDouble(band), 0.1, "LW must be exported in dB");
+                    }
                 }
             }
             assertEquals(1 , attenuationOutputs.size());
