@@ -17,7 +17,6 @@ import org.noise_planet.noisemodelling.pathfinder.profilebuilder.ProfileBuilder;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
@@ -655,8 +654,8 @@ public class HarmonoiseAttenuation {
                 receiver = groundProfile.getImageVertex(iReceiver, iSeg);
             }
         }
-        double sourceHeight = source.getY();
-        double receiverHeight = receiver.getY();
+        double sourceHeight = groundProfile.getLocalOrdinate(iSource, iSeg) ;
+        double receiverHeight = groundProfile.getLocalOrdinate(iReceiver, iSeg);
         if(parameters.isFrequencyAveragingOnly()){
             parameters.setStdHr(0);
             parameters.setStdHs(0);
@@ -710,7 +709,7 @@ public class HarmonoiseAttenuation {
             double[] cb = new double[waveNumber.length];
             for (int i = 0; i < waveNumber.length; i++) {
                 cb[i] = Math.exp(-3.0 / 8 * 0.364 * parameters.getGammaT() * waveNumber[i] * waveNumber[i]
-                        * Math.pow(rho, 5.0 / 3) * source.distance(receiver));
+                        * Math.pow(Math.abs(rho), 5.0 / 3) * source.distance(receiver));
             }
             return IntStream.range(0, ca.length).mapToDouble(i -> ca[i] * cb[i]).toArray();
         }
