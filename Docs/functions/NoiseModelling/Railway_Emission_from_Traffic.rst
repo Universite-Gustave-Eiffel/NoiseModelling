@@ -84,6 +84,13 @@ Optional inputs
 
    Type: ``String``
 
+``speedup`` — *Speedup propagation calculation*
+   Generate the output table by merging the sources that share the same source height and the built-in CNOSSOS train directivity. DIR_ID 1, 2 and 4 are summed into DIR_ID 1. This option is only valid when Noise_level_from_source uses the built-in train directivity: do not use it with a custom `tableSourceDirectivity`, as the merged power would be associated with the wrong directivity profile. Requires `octaveOutput=TRUE`.
+
+   Type: ``Boolean``
+
+   Default: ``false``
+
 ``trainSetDataFile`` — *Railway train set data file*
    URL of the railway train set data file in CNOSSOS format (json). By default, the file provided with NoiseModelling is used.
 
