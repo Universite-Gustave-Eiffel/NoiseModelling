@@ -4,6 +4,9 @@ FROM maven:3.9.16-eclipse-temurin-25-noble AS builder
 # Set working directory
 WORKDIR /build
 
+# Maven profile to disable snapshot dependencies for the release build
+ARG MAVEN_PROFILE=-P-use-snapshots
+
 # Install bsdtar (found in libarchive-tools on Debian/Ubuntu-based images)
 RUN apt-get update && apt-get install -y libarchive-tools python3 && rm -rf /var/lib/apt/lists/*
 
@@ -11,7 +14,7 @@ RUN apt-get update && apt-get install -y libarchive-tools python3 && rm -rf /var
 COPY . /build/
 
 # Run your commands
-RUN mvn package && \
+RUN mvn package ${MAVEN_PROFILE} && \
     mkdir noisemodelling && \
     bsdtar -xvf noisemodelling-scripts/target/*.zip --strip-components=1 -C noisemodelling
 

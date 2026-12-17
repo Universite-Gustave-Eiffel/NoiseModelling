@@ -16,8 +16,8 @@ import org.h2gis.utilities.dbtypes.DBTypes;
 import org.h2gis.utilities.dbtypes.DBUtils;
 import org.locationtech.jts.geom.*;
 import org.locationtech.jts.geom.prep.PreparedPolygon;
+import org.locationtech.jts.geom.util.GeometryFixer;
 import org.locationtech.jts.geom.util.LineStringExtracter;
-import org.locationtech.jts.io.WKTWriter;
 import org.noise_planet.noisemodelling.emission.LineSource;
 import org.noise_planet.noisemodelling.emission.directivity.DirectivityRecord;
 import org.noise_planet.noisemodelling.emission.directivity.DirectivitySphere;
@@ -28,7 +28,7 @@ import org.noise_planet.noisemodelling.emission.railway.cnossos.RailWayCnossosPa
 import org.noise_planet.noisemodelling.jdbc.EmissionTableGenerator;
 import org.noise_planet.noisemodelling.jdbc.NoiseMapByReceiverMaker;
 import org.noise_planet.noisemodelling.jdbc.utils.CellIndex;
-import org.noise_planet.noisemodelling.jdbc.utils.CornerZCollector;
+import org.noise_planet.noisemodelling.jdbc.utils.DemBoundaryZCollector;
 import org.noise_planet.noisemodelling.pathfinder.delaunay.LayerDelaunayError;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.Building;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.ProfileBuilder;
@@ -408,8 +408,8 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
     /**
      * The table shall contain the following fields :
      * DIR_ID : identifier of the directivity sphere (INTEGER)
-     * THETA : Horizontal angle in degree. 0° front and 90° right (0-360) (FLOAT)
-     * PHI : Vertical angle in degree. 0° front and 90° top -90° bottom (-90 - 90) (FLOAT)
+     * THETA : Vertical angle in degree. 0° front and 90° top, -90° bottom (-90 - 90) (FLOAT)
+     * PHI : Horizontal angle in degree. 0° front and 90° right (0-360) (FLOAT)
      * HZ63, HZ125, HZ250, HZ500, HZ1000, HZ2000, HZ4000, HZ8000 : attenuation levels in dB for each octave or third octave (FLOAT)
      * @param connection Connection
      * @param tableName Table name
@@ -569,8 +569,16 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
                         try {
                             intersectedGeometry = buildingGeom.intersection(envGeo);
                         } catch (TopologyException ex) {
-                            WKTWriter wktWriter = new WKTWriter(3);
-                            LOGGER.error(String.format("Error with input buildings geometry\n%s\n%s",wktWriter.write(buildingGeom),wktWriter.write(envGeo)), ex);
+                            long pk = columnIndex != 0 ? rs.getLong(columnIndex) : -1;
+                            LOGGER.warn(String.format("Invalid building geometry (PK %d), repairing it with GeometryFixer before clipping to the cell: %s",
+                                    pk, ex.getLocalizedMessage()));
+                            try {
+                                intersectedGeometry = GeometryFixer.fix(buildingGeom).intersection(envGeo);
+                            } catch (TopologyException retryException) {
+                                LOGGER.warn(String.format("Building geometry (PK %d) still cannot be clipped to the cell after repair, skipping it: %s",
+                                        pk, retryException.getLocalizedMessage()));
+                                intersectedGeometry = null;
+                            }
                         }
                         if(intersectedGeometry instanceof Polygon || intersectedGeometry instanceof MultiPolygon || intersectedGeometry instanceof LineString) {
                             if(fetchAlpha) {
@@ -683,7 +691,7 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
                 throw new SQLException("Digital elevation model table \""+ demTable +"\" must exist and contain a POINT field");
             }
             String topoGeomName = geomFields.getFirst();
-            CornerZCollector cornerZCollector = new CornerZCollector();
+            DemBoundaryZCollector cornerZCollector = new DemBoundaryZCollector();
             AtomicInteger topoCount = new AtomicInteger(0);
             try (PreparedStatement st = connection.prepareStatement(
                     "SELECT " + TableLocation.quoteIdentifier(topoGeomName, dbType) + " FROM " +
@@ -696,7 +704,8 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
                         processDemGeometry(profileBuilder, geometry, demTable, cornerZCollector, topoCount);
                     }
                 }
-                // add corners of extended envelope to guaranty topography continuity in the simulation
+                // add corners and projected hull points of the extended envelope to guaranty topography
+                // continuity in the simulation and to build a more accurate "out of the dem" mesh
                 cornerZCollector.expandEnvelope(fetchEnvelope.getDiameter());
                 Coordinate[] corners = cornerZCollector.getCorners();
                 if (corners != null) {
@@ -724,7 +733,7 @@ public class DefaultTableLoader implements NoiseMapByReceiverMaker.TableLoader {
      * @param topoCount Return the number of DEM points
      */
     private static void processDemGeometry(ProfileBuilder profileBuilder, Geometry geometry, String demTable,
-                                           CornerZCollector cornerZCollector, AtomicInteger topoCount) {
+                                           DemBoundaryZCollector cornerZCollector, AtomicInteger topoCount) {
         if (geometry instanceof Point) {
             Coordinate ptCoordinate = geometry.getCoordinate();
             if (Double.isNaN(ptCoordinate.getZ())) {
