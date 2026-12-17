@@ -13,9 +13,11 @@ import org.apache.commons.math3.complex.Complex;
 import org.locationtech.jts.algorithm.Angle;
 import org.locationtech.jts.algorithm.Intersection;
 import org.locationtech.jts.geom.Coordinate;
+import org.noise_planet.noisemodelling.pathfinder.profilebuilder.ProfileBuilder;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
@@ -29,7 +31,7 @@ public class HarmonoiseAttenuation {
     HarmonoiseAttenuationParameters parameters; // Attenuation computation's parameters
     HarmonoiseAttenuationOutput attenuationOutput; // Output of the attenuation computation
     HarmonoiseGroundProfile groundProfile;
-    private final double[] waveNumber;
+    private double[] waveNumber;
 
     public HarmonoiseAttenuation(HarmonoiseAttenuationParameters parameters, HarmonoiseAttenuationOutput output) {
         this.parameters = parameters;
@@ -436,8 +438,24 @@ public class HarmonoiseAttenuation {
      * @return spherical wave reflection coefficient
      */
     private Complex[] sphericalWaveReflectionCoefficient(int iSeg, int iSource, int iReceiver){
-        double angle = groundProfile.getReflexionAngle(iSeg, iSource, iReceiver);
         List<Double> frequencies = parameters.getFrequenciesExact();
+        return sphericalWaveReflectionCoefficient(iSeg, iSource, iReceiver, frequencies);
+    }
+
+    /**
+     * Compute the spherical wave reflection coefficient for specific frequencies
+     * Ref: "Spherical-wave reflection coefficient" subsection of section 2.4.1 from Salomons et al.
+     * Ref: K. Attenborough, K. M. Li, and K. Horoshenkov, Predicting Outdoor Sound. Taylor &amp; Francis, 2006.
+     * doi: 10.1201/9781482295023. (section 2.3)
+     *
+     * @param iSeg index of the first index of the reflection plane segment
+     * @param iSource index of the (secondary) source
+     * @param iReceiver index of the (secondary) receiver
+     * @param frequencies frequency axis
+     * @return spherical wave reflection coefficient
+     */
+    private Complex[] sphericalWaveReflectionCoefficient(int iSeg, int iSource, int iReceiver, List<Double> frequencies){
+        double angle = groundProfile.getReflexionAngle(iSeg, iSource, iReceiver);
         double distance;
         // In case of convex segment, source/receiver is replaced by its image
         if (groundProfile.isConvexSegment(iSeg, iSource, iReceiver)) {
@@ -646,8 +664,10 @@ public class HarmonoiseAttenuation {
         // Standard deviation of the frequency integration
         List<Integer> frequencies = parameters.getFrequencies();
         double bandwidth = 1./3;
-        if (frequencies.get(1) == 2 * frequencies.getFirst()){
-            bandwidth = 1;
+        if (frequencies.size() > 1) { // Fallback to 1/3 oct. in case of single frequency computation
+            if (frequencies.get(1) == 2 * frequencies.getFirst()) {
+                bandwidth = 1;
+            }
         }
         double stdFTerm = Math.pow((Math.pow(2, bandwidth/2) - Math.pow(2, -bandwidth/2)) / 3, 2);
         // Standard deviation of the sound speed fluctuations (considered in coherence factor cb below)
@@ -871,6 +891,20 @@ public class HarmonoiseAttenuation {
      */
     double transitionFrequency(int iSource, int iReceiver, Complex[][] reflectionCoefficient){
         List<Double> frequency = parameters.getFrequenciesExact();
+        double[] wavenumberInitial = waveNumber.clone();
+        // In case of single frequency computation, force 1/3 oct. spectrum for the transition frequency computation
+        if (frequency.size() == 1){
+            frequency = Arrays.stream(ProfileBuilder.DEFAULT_FREQUENCIES_EXACT_THIRD_OCTAVE).toList();
+            waveNumber = frequency
+                    .stream()
+                    .mapToDouble(f -> 2 * Math.PI * f / parameters.getCelerity())
+                    .toArray();
+            // compute reflexion coefficient for the whole spectrum
+            reflectionCoefficient = new Complex[iReceiver-iSource][frequency.size()];
+            for (int k = iSource; k < iReceiver; k++) {
+                reflectionCoefficient[k - iSource] = sphericalWaveReflectionCoefficient(k, iSource, iReceiver, frequency);
+            }
+        }
         double fMin = 0;
         double fMax = 0;
         double maxPhaseDiff = 0;
@@ -921,6 +955,7 @@ public class HarmonoiseAttenuation {
         if (fMax == 0) {
             fMax = frequency.get(frequency.size()-2) * 2 ;
         }
+        waveNumber = wavenumberInitial;
         return Math.sqrt(fMin * fMax);
     }
 }

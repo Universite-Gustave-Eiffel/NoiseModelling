@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -28,7 +29,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 public class AttenuationComputeOutputHarmonoiseTest {
     private static final double HUMIDITY = 70;
     private static final double TEMPERATURE = 14.85;
-    double[] DEFAULT_FREQUENCIES_THIRD_OCTAVE = new double[] {50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000};
+    double[] DEFAULT_FREQUENCIES_THIRD_OCTAVE = Arrays.stream(ProfileBuilder.DEFAULT_FREQUENCIES_THIRD_OCTAVE)
+            .mapToDouble(f -> (double) f).toArray();
     double DELTA = 0.7; // Tolerance for harmonoise vs. noiseModelling attenuation results comparison
     double DELTA_PLUS = 1.3;
     String rootDir = Paths.get(System.getProperty("user.dir")).getParent().toString();
@@ -884,5 +886,37 @@ public class AttenuationComputeOutputHarmonoiseTest {
         for (int i = 0; i < output.aGlobal.length; i++) {
             assertEquals(referenceExcessAttenuation[i+3], output.aGlobal[i], DELTA_PLUS);
         }
+    }
+
+    @Test
+    public void testHarmonoiseSingleFrequency() throws IOException {
+        // Load data and compute attenuation
+        CutProfile cutProfile = loadCutProfile("case_01");
+
+        //Create profile builder
+        ProfileBuilder profileBuilder = new ProfileBuilder()
+                .finishFeeding();
+
+        //Propagation data building
+        SceneWithAttenuation sceneWithAttenuation = new SceneWithAttenuation(profileBuilder);
+
+        //Propagation process path data building
+        HarmonoiseAttenuationParameters parameters = new HarmonoiseAttenuationParameters();
+        List<Integer> freq_lvl = new ArrayList<>();
+        freq_lvl.add(50);
+        parameters.setFrequencies(freq_lvl);
+        parameters.setHumidity(HUMIDITY);
+        parameters.setTemperature(TEMPERATURE);
+        parameters.setaMeteo(0);
+        parameters.setbMeteo(0);
+        parameters.setSegmentLengthRatio(1);
+        sceneWithAttenuation.defaultParameters = parameters;
+
+        PropagationModel propagationModel = new HarmonoisePropagationModel();
+
+        AttenuationOutput output = propagationModel.computeAttenuation(sceneWithAttenuation, cutProfile,
+                parameters, false).getFirst();
+        assert (output instanceof HarmonoiseAttenuationOutput);
+        assertEquals(6.10478359908884, output.aGlobal[0], DELTA);
     }
 }
