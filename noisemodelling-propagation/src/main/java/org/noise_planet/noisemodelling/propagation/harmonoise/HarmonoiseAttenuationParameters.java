@@ -1,6 +1,7 @@
 package org.noise_planet.noisemodelling.propagation.harmonoise;
 
 import org.noise_planet.noisemodelling.propagation.AttenuationParameters;
+import org.noise_planet.noisemodelling.propagation.cnossos.CnossosAttenuationParameters;
 
 /**
  * Input parameters for the Harmonoise P2P propagation model
@@ -13,8 +14,7 @@ public class HarmonoiseAttenuationParameters extends AttenuationParameters {
     private double stdHs = 0; // standard deviation on the source height
     private double stdHr = 0; // standard deviation on the receiver height
     private double gammaT = 5 * Math.pow(10,-6); // typical value for moderate turbulence
-    private boolean isThirdOctave = true; // Use third octave band by default
-    private boolean isFrequencyAveragingOnly = false; // If true, only consider frequency band averaging for coherence factor
+    private boolean isFrequencyAveragingOnly = true;
 
     public HarmonoiseAttenuationParameters() {
         this(false);
@@ -35,7 +35,6 @@ public class HarmonoiseAttenuationParameters extends AttenuationParameters {
         this.stdHr = other.stdHr;
         this.stdHs = other.stdHs;
         this.gammaT = other.gammaT;
-        this.isThirdOctave = other.isThirdOctave;
         this.isFrequencyAveragingOnly = other.isFrequencyAveragingOnly;
     }
 
@@ -75,10 +74,6 @@ public class HarmonoiseAttenuationParameters extends AttenuationParameters {
         return gammaT;
     }
 
-    public boolean isThirdOctave() {
-        return isThirdOctave;
-    }
-
     public boolean isFrequencyAveragingOnly() {
         return isFrequencyAveragingOnly;
     }
@@ -89,13 +84,5 @@ public class HarmonoiseAttenuationParameters extends AttenuationParameters {
 
     public void setStdHr(double stdHr) {
         this.stdHr = stdHr;
-    }
-
-    public void setThirdOctave(boolean thirdOctave) {
-        isThirdOctave = thirdOctave;
-    }
-
-    public void setFrequencyAveragingOnly(boolean frequencyAveragingOnly) {
-        isFrequencyAveragingOnly = frequencyAveragingOnly;
     }
 }

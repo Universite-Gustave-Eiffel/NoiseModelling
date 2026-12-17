@@ -14,6 +14,8 @@ import java.io.InputStream;
 import java.net.URL;
 import java.nio.file.Paths;
 import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -61,13 +63,13 @@ public class AttenuationComputeOutputHarmonoiseTest {
 
         //Propagation process path data building
         HarmonoiseAttenuationParameters parameters = new HarmonoiseAttenuationParameters();
-        parameters.setThirdOctave(true);
+        List<Integer> freq_lvl = Arrays.stream(ProfileBuilder.DEFAULT_FREQUENCIES_THIRD_OCTAVE).boxed().collect(Collectors.toList());
+        parameters.setFrequencies(freq_lvl);
         parameters.setHumidity(HUMIDITY);
         parameters.setTemperature(TEMPERATURE);
         parameters.setaMeteo(aMeteo);
         parameters.setbMeteo(bMeteo);
         parameters.setSegmentLengthRatio(segmentLengthRatio);
-        parameters.setFrequencyAveragingOnly(true);
         sceneWithAttenuation.defaultParameters = parameters;
 
         PropagationModel propagationModel = new HarmonoisePropagationModel();
