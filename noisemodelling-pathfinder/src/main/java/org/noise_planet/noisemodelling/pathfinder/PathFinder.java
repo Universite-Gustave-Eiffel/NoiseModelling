@@ -17,6 +17,8 @@ import org.h2gis.api.ProgressVisitor;
 import org.locationtech.jts.algorithm.*;
 import org.locationtech.jts.geom.*;
 import org.locationtech.jts.geom.impl.CoordinateArraySequenceFactory;
+import org.locationtech.jts.geom.prep.PreparedGeometry;
+import org.locationtech.jts.geom.prep.PreparedGeometryFactory;
 import org.locationtech.jts.io.WKTWriter;
 import org.locationtech.jts.math.Vector3D;
 import org.locationtech.jts.triangulate.quadedge.Vertex;
@@ -207,6 +209,7 @@ public class PathFinder {
         List<SourcePointInfo> sourceList = new ArrayList<>();
         //Already processed Raw source (line and/or points)
         HashSet<Integer> processedLineSources = new HashSet<>();
+        PreparedGeometry propagationCircle = PreparedGeometryFactory.prepare(new GeometryFactory().createPoint(receiverPointInfo.getCoordinates()).buffer(data.maxSrcDist));
         while (regionSourcesLst.hasNext()) {
             Integer srcIndex = regionSourcesLst.next();
             if (!processedLineSources.contains(srcIndex)) {
@@ -228,14 +231,13 @@ public class PathFinder {
                         }
                         sourceList.add(new SourcePointInfo(srcIndex, sourcePk, ptpos, 1., orientation));
                     }
-                } else if (source instanceof LineString) {
-                    addLineSource((LineString) source, receiverPointInfo.getCoordinates(), srcIndex, sourceList);
-                } else if (source instanceof MultiLineString) {
-                    for (int id = 0; id < source.getNumGeometries(); id++) {
-                        Geometry subGeom = source.getGeometryN(id);
-                        if (subGeom instanceof LineString) {
-                            addLineSource((LineString) subGeom, receiverPointInfo.getCoordinates(), srcIndex, sourceList);
-                        }
+                } else if(source instanceof MultiLineString || source instanceof LineString) {
+                    if(propagationCircle.containsProperly(source)) {
+                        // The line source does not touch the boundary of the propagation circle polygon
+                        // so it is useless to run an intersection
+                        addLineSource(source, receiverPointInfo.getCoordinates(), srcIndex, sourceList);
+                    } else {
+                        addLineSource(source.intersection(propagationCircle.getGeometry()), receiverPointInfo.getCoordinates(), srcIndex, sourceList);
                     }
                 } else {
                     throw new IllegalArgumentException(
@@ -951,16 +953,52 @@ public class PathFinder {
         }
     }
 
+    /**
+     * Splits a (Multi)line source that is entirely within the maximum propagation distance into point sources and adds them
+     * to {@code sourceList}.
+     * <p>
+     * The point spacing depends on the distance between the receiver and the nearest point of the line source. Each
+     * generated point source carries the emission coefficient {@code li} (computed following equation 4.1 of the
+     * NMPB 2008, June 2009) representing the length of line source it stands for, and the orientation of the segment
+     * it lies on.
+     * @param source Source geometry, expected to be within the maximum propagation distance
+     * @param receiverCoord Receiver coordinate
+     * @param srcIndex Index of the source in the scene data
+     * @param sourceList List of point sources the generated points are appended to
+     */
+    private void addLineSource(Geometry source, Coordinate receiverCoord, int srcIndex, List<SourcePointInfo> sourceList) {
+        if (source instanceof LineString) {
+            addLineSource((LineString) source, receiverCoord, srcIndex, sourceList);
+        } else if (source instanceof MultiLineString) {
+            for (int id = 0; id < source.getNumGeometries(); id++) {
+                Geometry subGeom = source.getGeometryN(id);
+                if (subGeom instanceof LineString) {
+                    addLineSource((LineString) subGeom, receiverCoord, srcIndex, sourceList);
+                }
+            }
+        }
+        // Intersected line geometry with propagation distance circle may produce a point, or empty geometry
+        // We can ignore it as power outside propagation distance is ignored
+    }
 
     /**
-     * Compute li to equation 4.1 NMPB 2008 (June 2009)
-     * @param source
-     * @param receiverCoord
-     * @param srcIndex
-     * @param sourceList
-     * @return
+     * Splits a line source that is entirely within the maximum propagation distance into point sources and adds them
+     * to {@code sourceList}.
+     * <p>
+     * The point spacing depends on the distance between the receiver and the nearest point of the line source. Each
+     * generated point source carries the emission coefficient {@code li} (computed following equation 4.1 of the
+     * NMPB 2008, June 2009) representing the length of line source it stands for, and the orientation of the segment
+     * it lies on.
+     * @param source Line source geometry, expected to be within the maximum propagation distance
+     * @param receiverCoord Receiver coordinate
+     * @param srcIndex Index of the source in the scene data
+     * @param sourceList List of point sources the generated points are appended to
      */
     private void addLineSource(LineString source, Coordinate receiverCoord, int srcIndex, List<SourcePointInfo> sourceList) {
+        // A degenerate line (tangential intersection with the propagation circle) has no usable segment
+        if (source.getNumPoints() < 2) {
+            return;
+        }
         ArrayList<Coordinate> pts = new ArrayList<>();
         Coordinate nearestPoint = JTSUtility.getNearestPoint(receiverCoord, source);
         double segmentSizeConstraint = max(1, receiverCoord.distance3D(nearestPoint) / this.data.lineSourceSpacingRatio);

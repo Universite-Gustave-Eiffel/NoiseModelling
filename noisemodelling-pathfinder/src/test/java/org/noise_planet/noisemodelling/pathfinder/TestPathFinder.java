@@ -156,10 +156,48 @@ public class TestPathFinder {
             PathFinder pathFinder = new PathFinder(scene);
             pathFinder.setThreadCount(1);
             pathFinder.run(out);
-            // only the first section (140 m to 200 m) reaches 150 m
+            // only the part of the road reaching 150 m is kept, clipped to 140 m to 150 m
+            // so the section midpoint is 145 m away
             assertEquals(1, out.cutProfiles.size());
-            assertEquals(170, out.cutProfiles.getFirst().getSource().getCoordinate().x, 1e-6);
+            assertEquals(145, out.cutProfiles.getFirst().getSource().getCoordinate().x, 1e-6);
+            // the emission coefficient (li) must match the length of the clipped line source,
+            // i.e. a single point source representing the 10 m of road kept within range
+            assertEquals(10, out.cutProfiles.getFirst().getSource().li, 1e-6);
         }
+    }
+
+    /**
+     * Verifies that a line source whose two end points both lie outside the maximum propagation distance is
+     * still taken into account when only a part of it crosses the propagation circle.
+     * <p>
+     * In {@link PathFinder#computeRaysAtPosition}, when the source is not properly contained inside the
+     * propagation circle ({@code containsProperly == false}), the source is intersected with the circle so only
+     * the clipped part is kept. This test uses a vertical road at x = 147 m, both ends ~167 m away from the
+     * receiver (outside the 150 m circle), and checks that the resulting point source matches the clipped chord.
+     */
+    @Test
+    public void testLineSourceBothEndsOutsideMaxSrcDistIsClipped() {
+        GeometryFactory factory = new GeometryFactory();
+        Coordinate receiver = new Coordinate(0, 0, 4);
+        // Vertical road at x = 147 m: both ends are ~167 m away (outside the 150 m circle) so only the
+        // chord crossing the propagation circle is kept. The clipped chord length is 2 * sqrt(150^2 - 147^2).
+        LineString road = factory.createLineString(new Coordinate[]{
+                new Coordinate(147, -80, 0.05), new Coordinate(147, 80, 0.05)});
+        Scene scene = new Scene(new ProfileBuilder().finishFeeding());
+        scene.addSource(1L, road);
+        scene.addReceiver(1L, receiver);
+        scene.maxSrcDist = 150;
+        scene.setReflexionOrder(0);
+        DefaultCutPlaneVisitor out = new DefaultCutPlaneVisitor(true);
+        PathFinder pathFinder = new PathFinder(scene);
+        pathFinder.setThreadCount(1);
+        pathFinder.run(out);
+        // the whole chord is shorter than the segmentation distance, so it is kept as a single point source
+        assertEquals(1, out.cutProfiles.size());
+        assertEquals(147, out.cutProfiles.getFirst().getSource().getCoordinate().x, 1e-6);
+        assertEquals(0, out.cutProfiles.getFirst().getSource().getCoordinate().y, 1e-6);
+        // li matches the length of the clipped chord (tolerance accounts for the circle being approximated by a polygon)
+        assertEquals(2 * Math.sqrt(150.0 * 150.0 - 147.0 * 147.0), out.cutProfiles.getFirst().getSource().li, 1.0);
     }
 
     /**
