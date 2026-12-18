@@ -9,26 +9,30 @@
 
 package org.noise_planet.noisemodelling.propagation;
 
-import org.noise_planet.noisemodelling.pathfinder.PathFinder;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutProfile;
-import org.noise_planet.noisemodelling.propagation.cnossos.CnossosPath;
 
 import java.util.List;
 
 /**
  * Interface for point to point propagation models.
  * Note : the instances of the different implementations of
- * the interface are thread-safe.
+ * the interface must be thread-safe.
  * @author Martin Glesser
  */
 public interface PropagationModel {
 
+
     /**
-     * Compute the attenuation for a given cut-profile
+     * Called each time a new cut profile is detected
+     */
+    void initialize();
+
+    /**
+     * Compute the attenuation for a given cut-profile and a given period
      *
-     * @param scene Geometrical information about the propagation scene
+     * @param scene Information about the propagation scene
      * @param cutProfile Geometrical cross-section
-     * @param attenuationParameters parameters of the computation
+     * @param attenuationParameters parameters of the computation for the period considered
 
      * @param isExportAttenuationMatrix if true, store intermediate values in AttenuationOutput for debugging purpose
      * @return List of AttenuationOutput objects (some propagation models return several AttenuationOutput per cutProfile)

@@ -205,6 +205,7 @@ Fundings
     :caption: For Developers
 
     Get_Started_Dev
+    Propagation_model_dev
 
 .. toctree::
     :maxdepth: 2

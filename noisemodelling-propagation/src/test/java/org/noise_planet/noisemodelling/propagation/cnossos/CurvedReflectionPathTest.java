@@ -51,7 +51,7 @@ class CurvedReflectionPathTest {
         scene.defaultGroundAttenuation = 0.0;
         scene.reflexionOrder = 1;
         scene.setComputeHorizontalDiffraction(false);
-        scene.defaultCnossosParameters = new AttenuationParameters();
+        scene.defaultParameters = new CnossosAttenuationParameters();
 
         AttenuationComputeOutput propDataOut = new AttenuationComputeOutput(true, exportAttenuationMatrix, scene);
         PathFinder computeRays = new PathFinder(scene);

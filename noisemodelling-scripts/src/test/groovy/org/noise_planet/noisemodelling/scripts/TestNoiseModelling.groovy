@@ -21,7 +21,7 @@ import org.junit.jupiter.api.io.TempDir
 import org.noise_planet.noisemodelling.jdbc.NoiseMapByReceiverMaker
 import org.noise_planet.noisemodelling.jdbc.NoiseMapDatabaseParameters
 import org.noise_planet.noisemodelling.jdbc.input.DefaultTableLoader
-import org.noise_planet.noisemodelling.propagation.DutchFavourableProbabilityFactory
+import org.noise_planet.noisemodelling.propagation.cnossos.DutchFavourableProbabilityFactory
 import org.noise_planet.noisemodelling.scripts.Geometric_Tools.Set_Height
 import org.noise_planet.noisemodelling.scripts.Import_and_Export.Import_File
 import org.noise_planet.noisemodelling.scripts.NoiseModelling.*
@@ -345,13 +345,13 @@ class TestNoiseModelling extends JdbcTestCase {
 
         DefaultTableLoader tableLoader = (DefaultTableLoader)noiseMap.getTableLoader()
 
-        assertTrue(tableLoader.cnossosParametersPerPeriod.containsKey("D"))
-        assertTrue(tableLoader.cnossosParametersPerPeriod.containsKey("E"))
-        assertTrue(tableLoader.cnossosParametersPerPeriod.containsKey("N"))
+        assertTrue(tableLoader.attenuationParametersPerPeriod.containsKey("D"))
+        assertTrue(tableLoader.attenuationParametersPerPeriod.containsKey("E"))
+        assertTrue(tableLoader.attenuationParametersPerPeriod.containsKey("N"))
 
-        assertInstanceOf(DutchFavourableProbabilityFactory.DProbabilityGenerator.class ,tableLoader.cnossosParametersPerPeriod.get("D").getWindRose())
-        assertInstanceOf(DutchFavourableProbabilityFactory.ENProbabilityGenerator.class ,tableLoader.cnossosParametersPerPeriod.get("E").getWindRose())
-        assertInstanceOf(DutchFavourableProbabilityFactory.ENProbabilityGenerator.class ,tableLoader.cnossosParametersPerPeriod.get("N").getWindRose())
+        assertInstanceOf(DutchFavourableProbabilityFactory.DProbabilityGenerator.class ,tableLoader.attenuationParametersPerPeriod.get("D").getWindRose())
+        assertInstanceOf(DutchFavourableProbabilityFactory.ENProbabilityGenerator.class ,tableLoader.attenuationParametersPerPeriod.get("E").getWindRose())
+        assertInstanceOf(DutchFavourableProbabilityFactory.ENProbabilityGenerator.class ,tableLoader.attenuationParametersPerPeriod.get("N").getWindRose())
 
     }
 

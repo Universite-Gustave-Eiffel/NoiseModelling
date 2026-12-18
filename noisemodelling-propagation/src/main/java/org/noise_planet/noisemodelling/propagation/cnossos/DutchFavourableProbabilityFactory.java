@@ -6,7 +6,7 @@
  * Official webpage : http://noise-planet.org/noisemodelling.html
  * Contact: contact@noise-planet.org
  */
-package org.noise_planet.noisemodelling.propagation;
+package org.noise_planet.noisemodelling.propagation.cnossos;
 
 /**
  * Get the fraction of favourable conditions for conditions in the Netherlands.

@@ -34,6 +34,9 @@ import org.noise_planet.noisemodelling.pathfinder.profilebuilder.ProfileBuilder;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.WallAbsorption;
 import org.noise_planet.noisemodelling.pathfinder.utils.AcousticIndicatorsFunctions;
 import org.noise_planet.noisemodelling.propagation.*;
+import org.noise_planet.noisemodelling.propagation.cnossos.CnossosAttenuationParameters;
+import org.noise_planet.noisemodelling.propagation.cnossos.DiscreteFavourableProbability;
+import org.noise_planet.noisemodelling.propagation.cnossos.FavourableProbability;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -146,8 +149,8 @@ public class SceneWithEmissionTest {
         return spectrum;
     }
 
-    private static AttenuationParameters createPeriodParameters(SceneWithEmission scene, FavourableProbability favourableProbability) {
-        AttenuationParameters parameters = new AttenuationParameters(scene.defaultCnossosParameters);
+    private static CnossosAttenuationParameters createPeriodParameters(SceneWithEmission scene, FavourableProbability favourableProbability) {
+        CnossosAttenuationParameters parameters = new CnossosAttenuationParameters((CnossosAttenuationParameters) scene.defaultParameters);
         parameters.setHumidity(HUMIDITY);
         parameters.setTemperature(TEMPERATURE);
         parameters.setWindRose(favourableProbability);
@@ -257,7 +260,8 @@ public class SceneWithEmissionTest {
 
             DefaultTableLoader defaultTableLoader = (DefaultTableLoader) noiseMap.getPropagationProcessDataFactory();
             // Set homogeneous propagation conditions
-            defaultTableLoader.defaultParameters.setWindRose(new DiscreteFavourableProbability(new double[DiscreteFavourableProbability.DEFAULT_WIND_ROSE.length]));
+            CnossosAttenuationParameters parameters = (CnossosAttenuationParameters) defaultTableLoader.defaultParameters;
+            parameters.setWindRose(new DiscreteFavourableProbability(new double[DiscreteFavourableProbability.DEFAULT_WIND_ROSE.length]));
 
             noiseMap.run(connection, new EmptyProgressVisitor());
 
@@ -432,7 +436,7 @@ public class SceneWithEmissionTest {
         scene.setComputeVerticalDiffraction(true);
         scene.maxSrcDist = 2000;
 
-        AttenuationParameters attData = scene.defaultCnossosParameters;
+        AttenuationParameters attData = scene.defaultParameters;
         attData.setHumidity(70);
         attData.setTemperature(10);
 
@@ -570,8 +574,8 @@ public class SceneWithEmissionTest {
 
         scene.maxSrcDist = 2000;
 
-        scene.defaultCnossosParameters.setHumidity(70);
-        scene.defaultCnossosParameters.setTemperature(10);
+        scene.defaultParameters.setHumidity(70);
+        scene.defaultParameters.setTemperature(10);
 
         PathFinder computeRays = new PathFinder(scene);
         computeRays.setThreadCount(1);
@@ -599,10 +603,10 @@ public class SceneWithEmissionTest {
         scene.setComputeVerticalDiffraction(false);
         scene.setReflexionOrder(0);
         scene.maxSrcDist = 500;
-        scene.defaultCnossosParameters.setHumidity(HUMIDITY);
-        scene.defaultCnossosParameters.setTemperature(TEMPERATURE);
-        scene.cnossosParametersPerPeriod.put("T0", createPeriodParameters(scene, new DiscreteFavourableProbability()));
-        scene.cnossosParametersPerPeriod.put("T1", createPeriodParameters(scene, new DiscreteFavourableProbability(0)));
+        scene.defaultParameters.setHumidity(HUMIDITY);
+        scene.defaultParameters.setTemperature(TEMPERATURE);
+        scene.attenuationParametersPerPeriod.put("T0", createPeriodParameters(scene, new DiscreteFavourableProbability()));
+        scene.attenuationParametersPerPeriod.put("T1", createPeriodParameters(scene, new DiscreteFavourableProbability(0)));
 
         scene.addSource(1L, factory.createPoint(new Coordinate(5, 0, 0.05)));
         scene.addSourceEmission(1L, "T0", createFlatSpectrum(builder, 120.0));
@@ -650,10 +654,10 @@ public class SceneWithEmissionTest {
         scene.setReflexionOrder(1);
         scene.maxSrcDist = 500;
         scene.maxRefDist = 500;
-        scene.defaultCnossosParameters.setHumidity(HUMIDITY);
-        scene.defaultCnossosParameters.setTemperature(TEMPERATURE);
-        scene.cnossosParametersPerPeriod.put("T0", createPeriodParameters(scene, new DiscreteFavourableProbability()));
-        scene.cnossosParametersPerPeriod.put("T1", createPeriodParameters(scene, new DiscreteFavourableProbability(0)));
+        scene.defaultParameters.setHumidity(HUMIDITY);
+        scene.defaultParameters.setTemperature(TEMPERATURE);
+        scene.attenuationParametersPerPeriod.put("T0", createPeriodParameters(scene, new DiscreteFavourableProbability()));
+        scene.attenuationParametersPerPeriod.put("T1", createPeriodParameters(scene, new DiscreteFavourableProbability(0)));
 
         scene.addSource(1L, factory.createPoint(new Coordinate(2.5, 8, 0.1)));
         scene.addSourceEmission(1L, "T0", createFlatSpectrum(profileBuilder, 120.0));
@@ -696,8 +700,8 @@ public class SceneWithEmissionTest {
         scene.maxSrcDist = 50.0;
         scene.setComputeHorizontalDiffraction(false);
         scene.setComputeVerticalDiffraction(false);
-        scene.defaultCnossosParameters.setHumidity(HUMIDITY);
-        scene.defaultCnossosParameters.setTemperature(TEMPERATURE);
+        scene.defaultParameters.setHumidity(HUMIDITY);
+        scene.defaultParameters.setTemperature(TEMPERATURE);
 
         AttenuationOutputMultiThread output = new AttenuationOutputMultiThread(scene);
         output.noiseMapDatabaseParameters.setExportRaysMethod(
@@ -798,8 +802,8 @@ public class SceneWithEmissionTest {
         scene.setReflexionOrder(0);
         scene.maxSrcDist = 800;
 
-        scene.defaultCnossosParameters.setHumidity(70);
-        scene.defaultCnossosParameters.setTemperature(15);
+        scene.defaultParameters.setHumidity(70);
+        scene.defaultParameters.setTemperature(15);
 
         AttenuationOutputMultiThread outPoints = new AttenuationOutputMultiThread(scene);
         outPoints.noiseMapDatabaseParameters.setMaximumError(0);
@@ -842,7 +846,7 @@ public class SceneWithEmissionTest {
 
     /**
      * Test if HZ fields in Source geometry table is recognized (no time periods)
-     * @throws Exception
+     * @throws Exception if the connection to the database fails
      */
     @Test
     public void testSceneInputStructureGuessLwInGeometryTable() throws Exception {
@@ -858,8 +862,8 @@ public class SceneWithEmissionTest {
             SceneWithEmission sceneWithEmission = maker.getTableLoader().create(connection, new CellIndex(0, 0), new HashSet<>());
             assertEquals(1, sceneWithEmission.sourceGeometries.size());
             assertTrue(sceneWithEmission.wjSources.containsKey(1L), "Source with PK=1 should be present in wjSources");
-            assertEquals(24, sceneWithEmission.wjSources.get(1L).get(0).emission.length);
-            assertEquals(dBToW(100.0), sceneWithEmission.wjSources.get(1L).get(0).emission[0], 1e-6,
+            assertEquals(24, sceneWithEmission.wjSources.get(1L).getFirst().emission.length);
+            assertEquals(dBToW(100.0), sceneWithEmission.wjSources.get(1L).getFirst().emission[0], 1e-6,
                     "First frequency band should have correct LW value converted to W");
         }
     }
@@ -871,7 +875,7 @@ public class SceneWithEmissionTest {
 
     /**
      * Regression test, check if all rays are well exported in the rays table
-     * @throws Exception
+     * @throws Exception if the connection to the database fails
      */
     @Test
     public void testExportRaysReflections() throws Exception {
@@ -907,7 +911,8 @@ public class SceneWithEmissionTest {
 
                 DefaultTableLoader defaultTableLoader = (DefaultTableLoader) noiseMap.getPropagationProcessDataFactory();
                 // Set homogeneous propagation conditions
-                defaultTableLoader.defaultParameters.setWindRose(new DiscreteFavourableProbability(new double[DiscreteFavourableProbability.DEFAULT_WIND_ROSE.length]));
+                CnossosAttenuationParameters parameters = (CnossosAttenuationParameters) defaultTableLoader.defaultParameters;
+                parameters.setWindRose(new DiscreteFavourableProbability(new double[DiscreteFavourableProbability.DEFAULT_WIND_ROSE.length]));
 
                 noiseMap.run(connection, new EmptyProgressVisitor());
 

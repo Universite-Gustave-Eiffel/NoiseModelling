@@ -1,4 +1,4 @@
- /**
+/**
  * NoiseModelling is a library capable of producing noise maps. It can be freely used either for research and education, as well as by experts in a professional use.
  * <p>
  * NoiseModelling is distributed under GPL 3 license. You can read a copy of this License in the file LICENCE provided with this software.
@@ -9,7 +9,6 @@
 
 package org.noise_planet.noisemodelling.pathfinder;
 
-import org.h2gis.api.ProgressVisitor;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutProfile;
 
 import java.util.Collection;
@@ -60,7 +59,7 @@ public interface CutPlaneVisitor {
     /**
      * No more propagation paths will be pushed for this receiver identifier
      *
-     * @param receiver
+     * @param receiver attributes of the receiver point
      */
     void finalizeReceiver(PathFinder.ReceiverPointInfo receiver);
 

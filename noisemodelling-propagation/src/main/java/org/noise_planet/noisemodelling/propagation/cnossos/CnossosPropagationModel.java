@@ -9,10 +9,6 @@
 
 package org.noise_planet.noisemodelling.propagation.cnossos;
 
-import org.locationtech.jts.geom.Coordinate;
-import org.noise_planet.noisemodelling.pathfinder.PathFinder;
-import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPointReceiver;
-import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPointSource;
 import org.noise_planet.noisemodelling.propagation.*;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutProfile;
 
@@ -20,8 +16,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * CNOSSOS P2P propagation model
- * Note : the instances of the class are thread-safe.
+ * CNOSSOS propagation model
+ * Note : the instances of the class must be thread-safe.
  * @author Martin Glesser
  */
 public class CnossosPropagationModel implements PropagationModel {
@@ -33,11 +29,20 @@ public class CnossosPropagationModel implements PropagationModel {
     public CnossosPropagationModel(){}
 
     /**
-     * Compute the attenuation for a list of paths
+     * Initialize the list of Cnossos paths each time a new cut profile
+     * is detected
+     */
+    @Override
+    public void initialize() {
+        cnossosPaths = new ArrayList<>();
+    }
+
+    /**
+     * Compute the attenuation for a given cut-profile and a given period according to the Cnossos methodology
      *
-     * @param scene Geometrical information about the propagation scene
+     * @param scene Information about the propagation scene
      * @param cutProfile Geometrical cross-section
-     * @param attenuationParameters parameters of the computation
+     * @param attenuationParameters parameters of the computation for the period considered
      * @param isExportAttenuationMatrix if true, store intermediate values in attenuationOutput for debugging purpose
      * @return List of AttenuationOutput objects [favorable, homogeneous]
      */
@@ -54,14 +59,9 @@ public class CnossosPropagationModel implements PropagationModel {
         for (CnossosPath cnossosPath : cnossosPaths){
             CnossosAttenuationOutput attenuationOutput = new CnossosAttenuationOutput(cutProfile);
             attenuationOutput.propagationPath = cnossosPath;
-            AttenuationCnossos.computeCnossosAttenuation(attenuationParameters, scene, attenuationOutput,
+            AttenuationCnossos.computeCnossosAttenuation((CnossosAttenuationParameters) attenuationParameters, scene, attenuationOutput,
                     isExportAttenuationMatrix);
             attenuationOutput.setLineString(cnossosPath.asGeom());
-            if (cnossosPath.isFavourable()){
-                attenuationOutput.setMeteoType(MeteoType.FAVOURABLE);
-            } else{
-                attenuationOutput.setMeteoType(MeteoType.HOMOGENEOUS);
-            }
             attenuationOutputs.add(attenuationOutput);
         }
         return attenuationOutputs;
