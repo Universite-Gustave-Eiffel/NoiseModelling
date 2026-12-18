@@ -919,4 +919,40 @@ public class AttenuationComputeOutputHarmonoiseTest {
         assert (output instanceof HarmonoiseAttenuationOutput);
         assertEquals(6.10478359908884, output.aGlobal[0], DELTA);
     }
+
+    @Test
+    public void testHarmonoisePartialSpectrum() throws IOException {
+        // Load data and compute attenuation
+        CutProfile cutProfile = loadCutProfile("case_01");
+
+        //Create profile builder
+        ProfileBuilder profileBuilder = new ProfileBuilder()
+                .finishFeeding();
+
+        //Propagation data building
+        SceneWithAttenuation sceneWithAttenuation = new SceneWithAttenuation(profileBuilder);
+
+        //Propagation process path data building
+        HarmonoiseAttenuationParameters parameters = new HarmonoiseAttenuationParameters();
+        List<Integer> freq_lvl = new ArrayList<>();
+        freq_lvl.add(50);
+        freq_lvl.add(200);
+        freq_lvl.add(1000);
+        parameters.setFrequencies(freq_lvl);
+        parameters.setHumidity(HUMIDITY);
+        parameters.setTemperature(TEMPERATURE);
+        parameters.setaMeteo(0);
+        parameters.setbMeteo(0);
+        parameters.setSegmentLengthRatio(1);
+        sceneWithAttenuation.defaultParameters = parameters;
+
+        PropagationModel propagationModel = new HarmonoisePropagationModel();
+
+        AttenuationOutput output = propagationModel.computeAttenuation(sceneWithAttenuation, cutProfile,
+                parameters, false).getFirst();
+        assert (output instanceof HarmonoiseAttenuationOutput);
+        assertEquals(6.10478359908884, output.aGlobal[0], DELTA);
+        assertEquals(5.8997722095672, output.aGlobal[1], DELTA);
+        assertEquals(1.662870159453302, output.aGlobal[2], DELTA);
+    }
 }
