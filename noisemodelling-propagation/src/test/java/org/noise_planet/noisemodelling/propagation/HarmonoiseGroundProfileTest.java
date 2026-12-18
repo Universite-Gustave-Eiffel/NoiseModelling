@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.locationtech.jts.geom.Coordinate;
-import org.locationtech.jts.geom.GeometryFactory;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutProfile;
 import org.noise_planet.noisemodelling.propagation.harmonoise.HarmonoiseGroundProfile;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.ProfileBuilder;
@@ -160,7 +159,7 @@ public class HarmonoiseGroundProfileTest {
         assertEquals(1.107, angle, 0.001);
         // Convex segment
         try {
-            double angle1 = profile.getReflexionAngle(2, 1, profile.getNVertices() - 1);
+            profile.getReflexionAngle(2, 1, profile.getNVertices() - 1);
         } catch (IllegalArgumentException e) {
             assertEquals("Reflexion angle cannot be computed for convex segments", e.getMessage());
         }
@@ -198,6 +197,24 @@ public class HarmonoiseGroundProfileTest {
         assertEquals(0.177, 340 / radius, 0.001);
     }
 
+    @Test
+    public void testComputeRadiusZeroCurvature() throws IOException {
+        //Get specific test data
+        URL url09 = HarmonoiseGroundProfileTest.class.getResource("harmonoise/case_09.json");
+        CutProfile cutProfile09;
+        Assertions.assertNotNull(url09);
+        try(InputStream inputStream = url09.openStream()) {
+            ObjectMapper mapper = new ObjectMapper();
+            cutProfile09 = mapper.readValue(inputStream, CutProfile.class);
+        } catch (IOException e) {
+            throw new IOException(e);
+        }
+        // Create ground profile
+        HarmonoiseGroundProfile profile09 = new HarmonoiseGroundProfile(cutProfile09);
+        double radius = profile09.computeRadius(0, -1,340);
+        assertEquals(0.0, radius, 0.001);
+    }
+
 
     /**
      * Compare the Cnossos and Harmonoise ground curvature implementations.
@@ -205,7 +222,7 @@ public class HarmonoiseGroundProfileTest {
      * while the Harmonoise one shall be used only on whole profiles (from zGround_source to zGround_receiver).
      */
     @Test
-    public void testCompareGroundCurvature() throws IOException {
+    public void testCompareGroundCurvature() {
 
         //Create obstruction test object
         ProfileBuilder builder = new ProfileBuilder();
