@@ -201,6 +201,46 @@ public class TestPathFinder {
     }
 
     /**
+     * Verifies that when a line source with overlapping legs (a road going out and back on the same track) is clipped
+     * to the propagation circle, each leg keeps its own direction instead of being merged into a single line.
+     * <p>
+     * Intersecting the whole source at once would collapse the overlapping outbound and return legs, losing the
+     * return leg's sound contribution and its opposite heading. The source is therefore clipped leg by leg so both
+     * the outbound (+x, yaw 90) and the return (-x, yaw 270) headings remain present after clipping.
+     */
+    @Test
+    public void testLineSourceReturnLegPreservedAfterClipping() {
+        GeometryFactory factory = new GeometryFactory();
+        Coordinate receiver = new Coordinate(0, 0, 4);
+        // Road running from the receiver to (200, 0) and back on the same track; maxSrcDist clips each
+        // leg to 0 -> 150 m, so both legs contribute within the propagation circle.
+        LineString road = factory.createLineString(new Coordinate[]{
+                new Coordinate(0, 0, 0.05), new Coordinate(200, 0, 0.05), new Coordinate(0, 0, 0.05)});
+        Scene scene = new Scene(new ProfileBuilder().finishFeeding());
+        scene.addSource(1L, road);
+        scene.addReceiver(1L, receiver);
+        scene.maxSrcDist = 150;
+        scene.setReflexionOrder(0);
+        DefaultCutPlaneVisitor out = new DefaultCutPlaneVisitor(true);
+        PathFinder pathFinder = new PathFinder(scene);
+        pathFinder.setThreadCount(1);
+        pathFinder.run(out);
+        boolean hasOutbound = false;
+        boolean hasReturn = false;
+        for (CutProfile profile : out.cutProfiles) {
+            double yaw = profile.getSource().orientation.yaw;
+            if (Math.abs(yaw - 90) < 1e-6) {
+                hasOutbound = true;
+            }
+            if (Math.abs(yaw - 270) < 1e-6) {
+                hasReturn = true;
+            }
+        }
+        assertTrue(hasOutbound, "outbound leg (+x, yaw 90) should be kept");
+        assertTrue(hasReturn, "return leg (-x, yaw 270) should be kept");
+    }
+
+    /**
      * Test regression on https://github.com/Universite-Gustave-Eiffel/NoiseModelling/issues/890
      * Each point source of a line source must be oriented along the line segment it lies on
      *

@@ -21,6 +21,7 @@ import org.locationtech.jts.geom.prep.PreparedGeometry;
 import org.locationtech.jts.geom.prep.PreparedGeometryFactory;
 import org.locationtech.jts.io.WKTWriter;
 import org.locationtech.jts.math.Vector3D;
+import org.locationtech.jts.operation.buffer.BufferParameters;
 import org.locationtech.jts.triangulate.quadedge.Vertex;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.ProfileBuilder;
 import org.noise_planet.noisemodelling.pathfinder.path.*;
@@ -209,7 +210,10 @@ public class PathFinder {
         List<SourcePointInfo> sourceList = new ArrayList<>();
         //Already processed Raw source (line and/or points)
         HashSet<Integer> processedLineSources = new HashSet<>();
-        PreparedGeometry propagationCircle = PreparedGeometryFactory.prepare(new GeometryFactory().createPoint(receiverPointInfo.getCoordinates()).buffer(data.maxSrcDist));
+        PreparedGeometry propagationCircle = PreparedGeometryFactory.prepare(
+                new GeometryFactory().createPoint(receiverPointInfo.getCoordinates())
+                        .buffer(data.maxSrcDist, BufferParameters.DEFAULT_QUADRANT_SEGMENTS * 2));
+
         while (regionSourcesLst.hasNext()) {
             Integer srcIndex = regionSourcesLst.next();
             if (!processedLineSources.contains(srcIndex)) {
@@ -237,7 +241,11 @@ public class PathFinder {
                         // so it is useless to run an intersection
                         addLineSource(source, receiverPointInfo.getCoordinates(), srcIndex, sourceList);
                     } else {
-                        addLineSource(source.intersection(propagationCircle.getGeometry()), receiverPointInfo.getCoordinates(), srcIndex, sourceList);
+                        // Split the source into individual segments before clipping: intersecting the whole
+                        // (Multi)LineString at once would merge overlapping or retraced legs, losing the
+                        // direction and repeated coverage of each leg inside the propagation circle.
+                        clipLineSourceToPropagationDistance(source, propagationCircle.getGeometry(),
+                                receiverPointInfo.getCoordinates(), srcIndex, sourceList);
                     }
                 } else {
                     throw new IllegalArgumentException(
@@ -969,7 +977,7 @@ public class PathFinder {
     private void addLineSource(Geometry source, Coordinate receiverCoord, int srcIndex, List<SourcePointInfo> sourceList) {
         if (source instanceof LineString) {
             addLineSource((LineString) source, receiverCoord, srcIndex, sourceList);
-        } else if (source instanceof MultiLineString) {
+        } else if (source instanceof GeometryCollection) {
             for (int id = 0; id < source.getNumGeometries(); id++) {
                 Geometry subGeom = source.getGeometryN(id);
                 if (subGeom instanceof LineString) {
@@ -977,8 +985,54 @@ public class PathFinder {
                 }
             }
         }
-        // Intersected line geometry with propagation distance circle may produce a point, or empty geometry
-        // We can ignore it as power outside propagation distance is ignored
+        // Intersected line geometry with propagation distance circle may produce a point, or empty geometry.
+        // We can ignore it as power outside propagation distance is ignored.
+        // Point of the line segment does not hold emission power as the length in the propagation circle is 0 meters
+    }
+
+    /**
+     * Clips a (Multi)LineString source to the propagation circle, leg by leg, preserving each leg's direction and
+     * repeated coverage.
+     * <p>
+     * Intersecting the whole source at once would merge overlapping or retraced legs (e.g. a road going out and back
+     * on the same track) into a single line, losing the separate return leg and its opposite heading. By clipping
+     * every individual segment independently, each leg keeps its own orientation and sound contribution.
+     * @param source Line or multi-line source geometry
+     * @param propagationCircle Circle polygon centred on the receiver with the maximum propagation distance as radius
+     * @param receiverCoord Receiver coordinate
+     * @param srcIndex Index of the source in the scene data
+     * @param sourceList List of point sources the generated points are appended to
+     */
+    private void clipLineSourceToPropagationDistance(Geometry source, Geometry propagationCircle, Coordinate receiverCoord,
+                                                     int srcIndex, List<SourcePointInfo> sourceList) {
+        if (source instanceof LineString) {
+            clipLineSourceSegments((LineString) source, propagationCircle, receiverCoord, srcIndex, sourceList);
+        } else if (source instanceof MultiLineString) {
+            for (int i = 0; i < source.getNumGeometries(); i++) {
+                clipLineSourceSegments((LineString) source.getGeometryN(i), propagationCircle, receiverCoord, srcIndex, sourceList);
+            }
+        }
+    }
+
+    /**
+     * Clips each segment of a line source to the propagation circle and adds the resulting point sources.
+     * @param lineString Line source geometry
+     * @param propagationCircle Circle polygon centred on the receiver with the maximum propagation distance as radius
+     * @param receiverCoord Receiver coordinate
+     * @param srcIndex Index of the source in the scene data
+     * @param sourceList List of point sources the generated points are appended to
+     */
+    private void clipLineSourceSegments(LineString lineString, Geometry propagationCircle, Coordinate receiverCoord,
+                                        int srcIndex, List<SourcePointInfo> sourceList) {
+        Coordinate[] coords = lineString.getCoordinates();
+        GeometryFactory factory = new GeometryFactory();
+        for (int i = 0; i < coords.length - 1; i++) {
+            LineString segment = factory.createLineString(new Coordinate[]{coords[i], coords[i + 1]});
+            Geometry clipped = segment.intersection(propagationCircle);
+            if (clipped instanceof LineString || clipped instanceof MultiLineString) {
+                addLineSource(clipped, receiverCoord, srcIndex, sourceList);
+            }
+        }
     }
 
     /**
