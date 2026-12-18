@@ -70,7 +70,7 @@ Table definition
 		* ``1`` = Metal bridges with unballasted tracks + 5dB
 	* Type: Integer
 * ``COMSPD``
-	* Description: Commercial speed on the section *(in km/h)*
+	* Description: Commercial speed on the section *(in km/h)*. Optional; when the column is missing, ``NULL`` or ``0``, no commercial speed limit is applied (the train speed is the lowest of ``TRACKSPD``, ``TRAINSPD`` and ``Vmax``).
 	* Type: Double
 * ``PLATFORM``
 	* Description: Railway platform identifier, listed in the `RailwayPlatforms.json`_ file. It defines the platform cross-section (track gauge, ballast shoulder, ground factors and rail height). Optional; when the column is absent or empty, the ``DEFAULT`` platform is used. This input only affects emission and propagation calculations; it does not modify the site topography or its land cover. To update those, use the ``Enrich Landcover with railways`` and ``Enrich DEM with railways`` blocks.
