@@ -1015,7 +1015,13 @@ public class PathFinder {
     }
 
     /**
-     * Clips each segment of a line source to the propagation circle and adds the resulting point sources.
+     * Clips each segment of a line source to the propagation circle, accumulating contiguous clipped pieces into a
+     * single line so overlapping or retraced legs keep their direction and repeated coverage.
+     * <p>
+     * A segment fully outside the circle or a piece that is not contiguous with the accumulated line forms a gap:
+     * the accumulated line is flushed (turned into point sources) and a new one is started. The flushed line is
+     * passed to {@link #addLineSource(LineString, Coordinate, int, List)} where it is split into point sources while
+     * preserving the reversal point and the repeated coverage of the original source.
      * @param lineString Line source geometry
      * @param propagationCircle Circle polygon centred on the receiver with the maximum propagation distance as radius
      * @param receiverCoord Receiver coordinate
@@ -1026,13 +1032,51 @@ public class PathFinder {
                                         int srcIndex, List<SourcePointInfo> sourceList) {
         Coordinate[] coords = lineString.getCoordinates();
         GeometryFactory factory = new GeometryFactory();
+        ArrayList<Coordinate> accumulated = new ArrayList<>();
         for (int i = 0; i < coords.length - 1; i++) {
             LineString segment = factory.createLineString(new Coordinate[]{coords[i], coords[i + 1]});
             Geometry clipped = segment.intersection(propagationCircle);
             if (clipped instanceof LineString || clipped instanceof MultiLineString) {
-                addLineSource(clipped, receiverCoord, srcIndex, sourceList);
+                for (int j = 0; j < clipped.getNumGeometries(); j++) {
+                    LineString piece = (LineString) clipped.getGeometryN(j);
+                    Coordinate[] pieceCoords = piece.getCoordinates();
+                    // ignore degenerate (empty) pieces produced by an intersection at a single point
+                    if (pieceCoords.length < 2) {
+                        continue;
+                    }
+                    if (accumulated.isEmpty()) {
+                        Collections.addAll(accumulated, pieceCoords);
+                    } else if (accumulated.getLast().equals2D(pieceCoords[0])) {
+                        // contiguous piece: append it without duplicating the shared vertex
+                        accumulated.addAll(Arrays.asList(pieceCoords).subList(1, pieceCoords.length));
+                    } else {
+                        // piece not contiguous with the accumulated line: flush and restart
+                        addAccumulatedLine(accumulated, receiverCoord, srcIndex, sourceList);
+                        Collections.addAll(accumulated, pieceCoords);
+                    }
+                }
+            } else {
+                // empty or point intersection: out-of-circle gap, flush the accumulated line
+                addAccumulatedLine(accumulated, receiverCoord, srcIndex, sourceList);
             }
         }
+        addAccumulatedLine(accumulated, receiverCoord, srcIndex, sourceList);
+    }
+
+    /**
+     * Converts an accumulated run of clipped coordinates into point sources and clears the buffer.
+     * @param accumulated Clipped coordinates forming a contiguous line within the propagation circle
+     * @param receiverCoord Receiver coordinate
+     * @param srcIndex Index of the source in the scene data
+     * @param sourceList List of point sources the generated points are appended to
+     */
+    private void addAccumulatedLine(List<Coordinate> accumulated, Coordinate receiverCoord, int srcIndex,
+                                    List<SourcePointInfo> sourceList) {
+        if (accumulated.size() >= 2) {
+            LineString line = new GeometryFactory().createLineString(accumulated.toArray(new Coordinate[0]));
+            addLineSource(line, receiverCoord, srcIndex, sourceList);
+        }
+        accumulated.clear();
     }
 
     /**
