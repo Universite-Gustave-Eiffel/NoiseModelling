@@ -134,6 +134,145 @@ public class TestPathFinder {
     }
 
     /**
+     * A line source whose nearest point is within maxSrcDist must give at least one source point, even when the
+     * middle of its sections is farther than maxSrcDist.
+     */
+    @Test
+    public void testLineSourceReachingMaxSrcDistIsKept() {
+        GeometryFactory factory = new GeometryFactory();
+        Coordinate receiver = new Coordinate(0, 0, 4);
+        // Roads on the receiver axis starting 140 m away: section midpoints are 170 m away
+        LineString shortRoad = factory.createLineString(new Coordinate[]{
+                new Coordinate(140, 0, 0.05), new Coordinate(200, 0, 0.05)});
+        LineString longRoad = factory.createLineString(new Coordinate[]{
+                new Coordinate(140, 0, 0.05), new Coordinate(440, 0, 0.05)});
+        for (LineString road : Arrays.asList(shortRoad, longRoad)) {
+            Scene scene = new Scene(new ProfileBuilder().finishFeeding());
+            scene.addSource(1L, road);
+            scene.addReceiver(1L, receiver);
+            scene.maxSrcDist = 150;
+            scene.setReflexionOrder(0);
+            DefaultCutPlaneVisitor out = new DefaultCutPlaneVisitor(true);
+            PathFinder pathFinder = new PathFinder(scene);
+            pathFinder.setThreadCount(1);
+            pathFinder.run(out);
+            // only the part of the road reaching 150 m is kept, clipped to 140 m to 150 m
+            // so the section midpoint is 145 m away
+            assertEquals(1, out.cutProfiles.size());
+            assertEquals(145, out.cutProfiles.getFirst().getSource().getCoordinate().x, 1e-6);
+            // the emission coefficient (li) must match the length of the clipped line source,
+            // i.e. a single point source representing the 10 m of road kept within range
+            assertEquals(10, out.cutProfiles.getFirst().getSource().li, 1e-6);
+        }
+    }
+
+    /**
+     * Verifies that a line source whose two end points both lie outside the maximum propagation distance is
+     * still taken into account when only a part of it crosses the propagation circle.
+     * <p>
+     * In {@link PathFinder#computeRaysAtPosition}, when the source is not properly contained inside the
+     * propagation circle ({@code containsProperly == false}), the source is intersected with the circle so only
+     * the clipped part is kept. This test uses a vertical road at x = 147 m, both ends ~167 m away from the
+     * receiver (outside the 150 m circle), and checks that the resulting point source matches the clipped chord.
+     */
+    @Test
+    public void testLineSourceBothEndsOutsideMaxSrcDistIsClipped() {
+        GeometryFactory factory = new GeometryFactory();
+        Coordinate receiver = new Coordinate(0, 0, 4);
+        // Vertical road at x = 147 m: both ends are ~167 m away (outside the 150 m circle) so only the
+        // chord crossing the propagation circle is kept. The clipped chord length is 2 * sqrt(150^2 - 147^2).
+        LineString road = factory.createLineString(new Coordinate[]{
+                new Coordinate(147, -80, 0.05), new Coordinate(147, 80, 0.05)});
+        Scene scene = new Scene(new ProfileBuilder().finishFeeding());
+        scene.addSource(1L, road);
+        scene.addReceiver(1L, receiver);
+        scene.maxSrcDist = 150;
+        scene.setReflexionOrder(0);
+        DefaultCutPlaneVisitor out = new DefaultCutPlaneVisitor(true);
+        PathFinder pathFinder = new PathFinder(scene);
+        pathFinder.setThreadCount(1);
+        pathFinder.run(out);
+        // the whole chord is shorter than the segmentation distance, so it is kept as a single point source
+        assertEquals(1, out.cutProfiles.size());
+        assertEquals(147, out.cutProfiles.getFirst().getSource().getCoordinate().x, 1e-6);
+        assertEquals(0, out.cutProfiles.getFirst().getSource().getCoordinate().y, 1e-6);
+        // li matches the length of the clipped chord (tolerance accounts for the circle being approximated by a polygon)
+        assertEquals(2 * Math.sqrt(150.0 * 150.0 - 147.0 * 147.0), out.cutProfiles.getFirst().getSource().li, 1.0);
+    }
+
+    /**
+     * Verifies that when a line source with overlapping legs (a road going out and back on the same track) is clipped
+     * to the propagation circle, each leg keeps its own direction instead of being merged into a single line.
+     * <p>
+     * Intersecting the whole source at once would collapse the overlapping outbound and return legs, losing the
+     * return leg's sound contribution and its opposite heading. The source is therefore clipped leg by leg so both
+     * the outbound (+x, yaw 90) and the return (-x, yaw 270) headings remain present after clipping.
+     */
+    @Test
+    public void testLineSourceReturnLegPreservedAfterClipping() {
+        GeometryFactory factory = new GeometryFactory();
+        Coordinate receiver = new Coordinate(0, 0, 4);
+        // Road running from the receiver to (200, 0) and back on the same track; maxSrcDist clips each
+        // leg to 0 -> 150 m, so both legs contribute within the propagation circle.
+        LineString road = factory.createLineString(new Coordinate[]{
+                new Coordinate(0, 0, 0.05), new Coordinate(200, 0, 0.05), new Coordinate(0, 0, 0.05)});
+        Scene scene = new Scene(new ProfileBuilder().finishFeeding());
+        scene.addSource(1L, road);
+        scene.addReceiver(1L, receiver);
+        scene.maxSrcDist = 150;
+        scene.setReflexionOrder(0);
+        DefaultCutPlaneVisitor out = new DefaultCutPlaneVisitor(true);
+        PathFinder pathFinder = new PathFinder(scene);
+        pathFinder.setThreadCount(1);
+        pathFinder.run(out);
+        boolean hasOutbound = false;
+        boolean hasReturn = false;
+        for (CutProfile profile : out.cutProfiles) {
+            double yaw = profile.getSource().orientation.yaw;
+            if (Math.abs(yaw - 90) < 1e-6) {
+                hasOutbound = true;
+            }
+            if (Math.abs(yaw - 270) < 1e-6) {
+                hasReturn = true;
+            }
+        }
+        assertTrue(hasOutbound, "outbound leg (+x, yaw 90) should be kept");
+        assertTrue(hasReturn, "return leg (-x, yaw 270) should be kept");
+    }
+
+    /**
+     * Verifies that dense vertices of a road are concatenated into their contiguous in-range portion before being
+     * split into point sources.
+     * <p>
+     * A road on the receiver axis with a vertex every 0.1 m from 140 m to 200 m and a max propagation distance of
+     * 150 m keeps only the 140 m to 150 m portion. The contiguous clipped pieces must be merged so the whole 10 m run
+     * is turned into a single point source carrying {@code li = 10}; emitting one point per 0.1 m vertex (as a naive
+     * per-segment clipping would) would instead produce hundreds of tiny sources.
+     */
+    @Test
+    public void testDenseRoadVerticesConcatenatedBeforeSplitting() {
+        GeometryFactory factory = new GeometryFactory();
+        Coordinate receiver = new Coordinate(0, 0, 4);
+        ArrayList<Coordinate> vertices = new ArrayList<>();
+        for (int i = 0; i <= 600; i++) {
+            vertices.add(new Coordinate(140 + i * 0.1, 0, 0.05));
+        }
+        LineString road = factory.createLineString(vertices.toArray(new Coordinate[0]));
+        Scene scene = new Scene(new ProfileBuilder().finishFeeding());
+        scene.addSource(1L, road);
+        scene.addReceiver(1L, receiver);
+        scene.maxSrcDist = 150;
+        scene.setReflexionOrder(0);
+        DefaultCutPlaneVisitor out = new DefaultCutPlaneVisitor(true);
+        PathFinder pathFinder = new PathFinder(scene);
+        pathFinder.setThreadCount(1);
+        pathFinder.run(out);
+        // only the contiguous 140 m to 150 m portion is kept and split as a single point source
+        assertEquals(1, out.cutProfiles.size());
+        assertEquals(10, out.cutProfiles.getFirst().getSource().li, 1e-6);
+    }
+
+    /**
      * Test regression on https://github.com/Universite-Gustave-Eiffel/NoiseModelling/issues/890
      * Each point source of a line source must be oriented along the line segment it lies on
      *
