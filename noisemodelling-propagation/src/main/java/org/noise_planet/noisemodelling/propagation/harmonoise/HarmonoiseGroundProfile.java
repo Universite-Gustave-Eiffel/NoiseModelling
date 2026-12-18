@@ -138,6 +138,8 @@ public class HarmonoiseGroundProfile {
         else {
             rb = bMeteo / c0 / hm ;
         }
+        // Return 0 in case of infinite radius
+        if (ra+rb == 0){ return 0; }
         // The conformal mapping approximation is limited to abs(radius) > 5 d(S,R) => small radius are clipped
         double radius = 1 / (ra + rb);
         if (Math.abs(radius) < 5 * hDist){
