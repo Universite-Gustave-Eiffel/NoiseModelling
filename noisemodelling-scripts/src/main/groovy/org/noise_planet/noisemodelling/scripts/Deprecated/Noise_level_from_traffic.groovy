@@ -29,7 +29,7 @@ import org.noise_planet.noisemodelling.jdbc.NoiseMapByReceiverMaker
 import org.noise_planet.noisemodelling.jdbc.NoiseMapDatabaseParameters
 import org.noise_planet.noisemodelling.jdbc.input.DefaultTableLoader
 import org.noise_planet.noisemodelling.jdbc.utils.DataBaseUtilities
-import org.noise_planet.noisemodelling.propagation.AttenuationParameters
+import org.noise_planet.noisemodelling.propagation.cnossos.CnossosAttenuationParameters
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
@@ -491,10 +491,10 @@ def exec(Connection connection, Map input, ProgressVisitor progress) {
 
     // Set environmental parameters
     DefaultTableLoader defaultTableLoader = (DefaultTableLoader)pointNoiseMap.tableLoader
-    AttenuationParameters environmentalData = defaultTableLoader.defaultParameters
+    CnossosAttenuationParameters environmentalData = defaultTableLoader.defaultParameters
 
     if (input.containsKey('confFavourableOccurrencesDefault')) {
-        AttenuationParameters.parseFavourableProbabilityString(input['confFavourableOccurrencesDefault'] as String, environmentalData)
+        CnossosAttenuationParameters.parseFavourableProbabilityString(input['confFavourableOccurrencesDefault'] as String, environmentalData)
     }
     double confHumidity = input.getOrDefault("confHumidity",70.0) as Double
     environmentalData.setHumidity(confHumidity)

@@ -129,8 +129,9 @@ public class AttenuationComputeOutputCnossosTest {
         // sceneWithAttenuation.sourceGs.put(-1L, 0.5);
 
         //Propagation process path data building
-        sceneWithAttenuation.defaultCnossosParameters.setHumidity(HUMIDITY);
-        sceneWithAttenuation.defaultCnossosParameters.setTemperature(TEMPERATURE);
+        sceneWithAttenuation.defaultParameters = new CnossosAttenuationParameters();
+        sceneWithAttenuation.defaultParameters.setHumidity(HUMIDITY);
+        sceneWithAttenuation.defaultParameters.setTemperature(TEMPERATURE);
 
         //Out and computation settings
         AttenuationComputeOutput propDataOut = new AttenuationComputeOutput(true, true,
@@ -203,7 +204,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualCfH = attenuationOutput.groundAttenuation.cf;
         double[] actualAGroundH = attenuationOutput.groundAttenuation.aGround;
 
-        double[] actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        double[] actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         double[] actualAAtm = attenuationOutput.aAtm;
         double[] actualADiv = attenuationOutput.aDiv;
         double[] actualABoundaryH = attenuationOutput.double_aBoundary;
@@ -288,7 +289,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualCfH = attenuationOutput.groundAttenuation.cf;
         double[] actualAGroundH = attenuationOutput.groundAttenuation.aGround;
 
-        double[] actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        double[] actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         double[] actualAAtm = attenuationOutput.aAtm;
         double[] actualADiv = attenuationOutput.aDiv;
         double[] actualABoundaryH = attenuationOutput.double_aBoundary;
@@ -375,7 +376,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualCfH = attenuationOutput.groundAttenuation.cf;
         double[] actualAGroundH = attenuationOutput.groundAttenuation.aGround;
 
-        double[] actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        double[] actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         double[] actualAAtm = attenuationOutput.aAtm;
         double[] actualADiv = attenuationOutput.aDiv;
         double[] actualABoundaryH = attenuationOutput.double_aBoundary;
@@ -460,7 +461,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualCfH = attenuationOutput.groundAttenuation.cf;
         double[] actualAGroundH = attenuationOutput.groundAttenuation.aGround;
 
-        double[] actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        double[] actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         double[] actualAAtm = attenuationOutput.aAtm;
         double[] actualADiv = attenuationOutput.aDiv;
         double[] actualABoundaryH = attenuationOutput.double_aBoundary;
@@ -558,7 +559,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualCfH = attenuationOutput.groundAttenuation.cf;
         double[] actualAGroundH = attenuationOutput.groundAttenuation.aGround;
 
-        double[] actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        double[] actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         double[] actualAAtm = attenuationOutput.aAtm;
         double[] actualADiv = attenuationOutput.aDiv;
         double[] actualABoundaryH = attenuationOutput.double_aBoundary;
@@ -691,7 +692,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualCfH = attenuationOutput.groundAttenuation.cf;
         double[] actualAGroundH = attenuationOutput.groundAttenuation.aGround;
 
-        double[] actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        double[] actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         double[] actualAAtm = attenuationOutput.aAtm;
         double[] actualADiv = attenuationOutput.aDiv;
         double[] actualABoundaryH = attenuationOutput.double_aBoundary;
@@ -877,7 +878,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualCfH = attenuationOutput.groundAttenuation.cf;
         double[] actualAGroundH = attenuationOutput.groundAttenuation.aGround;
 
-        double[] actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        double[] actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         double[] actualAAtm = attenuationOutput.aAtm;
         double[] actualADiv = attenuationOutput.aDiv;
         double[] actualABoundaryH = attenuationOutput.double_aBoundary;
@@ -1074,7 +1075,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualDeltaGroundORH = attenuationOutputDirectH.aBoundary.deltaGroundOR;
         double[] actualADiffH = attenuationOutputDirectH.aBoundary.aDiff;
 
-        double[] actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        double[] actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         double[] actualAAtm = attenuationOutputDirectH.aAtm;
         double[] actualADiv = attenuationOutputDirectH.aDiv;
         double[] actualABoundaryH = attenuationOutputDirectH.double_aBoundary;
@@ -1158,7 +1159,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualCfF = attenuationOutputRightF.groundAttenuation.cf;
         double[] actualAGroundF = attenuationOutputRightF.groundAttenuation.aGround;
 
-        actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         actualAAtm = attenuationOutputRightH.aAtm;
         actualADiv = attenuationOutputRightH.aDiv;
         actualDeltaDiffSRH = attenuationOutputRightH.aBoundary.deltaDiffSR;
@@ -1208,7 +1209,7 @@ public class AttenuationComputeOutputCnossosTest {
         actualCfF = attenuationOutputLeftF.groundAttenuation.cf;
         actualAGroundF = attenuationOutputLeftF.groundAttenuation.aGround;
 
-        actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         actualAAtm = attenuationOutputLeftH.aAtm;
         actualADiv = attenuationOutputLeftH.aDiv;
         actualDeltaDiffSRH = attenuationOutputLeftH.aBoundary.deltaDiffSR;
@@ -1398,7 +1399,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualDeltaGroundORF = attenuationOutputDirectF.aBoundary.deltaGroundOR;
         double[] actualADiffF = attenuationOutputDirectF.aBoundary.aDiff;
 
-        double[] actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        double[] actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         double[] actualAAtm = attenuationOutputDirectH.aAtm;
         double[] actualADiv = attenuationOutputDirectH.aDiv;
         double[] actualABoundaryH = attenuationOutputDirectH.double_aBoundary;
@@ -1470,7 +1471,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualCfF = attenuationOutputRightF.groundAttenuation.cf;
         double[] actualAGroundF = attenuationOutputRightF.groundAttenuation.aGround;
 
-        actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         actualAAtm = attenuationOutputRightH.aAtm;
         actualADiv = attenuationOutputRightH.aDiv;
         actualDeltaDiffSRH = attenuationOutputRightH.aBoundary.deltaDiffSR;
@@ -1519,7 +1520,7 @@ public class AttenuationComputeOutputCnossosTest {
         actualCfF = attenuationOutputLeftF.groundAttenuation.cf;
         actualAGroundF = attenuationOutputLeftF.groundAttenuation.aGround;
 
-        actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         actualAAtm = attenuationOutputLeftH.aAtm;
         actualADiv = attenuationOutputLeftH.aDiv;
         actualDeltaDiffSRH = attenuationOutputLeftH.aBoundary.deltaDiffSR;
@@ -1669,7 +1670,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualDeltaGroundORF = attenuationOutputDirectF.aBoundary.deltaGroundOR;
         double[] actualADiffF = attenuationOutputDirectF.aBoundary.aDiff;
 
-        double[] actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        double[] actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         double[] actualAAtm = attenuationOutputDirectH.aAtm;
         double[] actualADiv = attenuationOutputDirectH.aDiv;
         double[] actualABoundaryH = attenuationOutputDirectH.double_aBoundary;
@@ -1737,7 +1738,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualCfF = attenuationOutputRightF.groundAttenuation.cf;
         double[] actualAGroundF = attenuationOutputRightF.groundAttenuation.aGround;
 
-        actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         actualAAtm = attenuationOutputRightH.aAtm;
         actualADiv = attenuationOutputRightH.aDiv;
         actualDeltaDiffSRH = attenuationOutputRightH.aBoundary.deltaDiffSR;
@@ -1950,7 +1951,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualDeltaGroundORF = attenuationOutputDirectF.aBoundary.deltaGroundOR;
         double[] actualADiffF = attenuationOutputDirectF.aBoundary.aDiff;
 
-        double[] actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        double[] actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         double[] actualAAtm = attenuationOutputDirectH.aAtm;
         double[] actualADiv = attenuationOutputDirectH.aDiv;
         double[] actualABoundaryH = attenuationOutputDirectH.double_aBoundary;
@@ -2016,7 +2017,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualCfF = attenuationOutputRightF.groundAttenuation.cf;
         double[] actualAGroundF = attenuationOutputRightF.groundAttenuation.aGround;
 
-        actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         actualAAtm = attenuationOutputRightH.aAtm;
         actualADiv = attenuationOutputRightH.aDiv;
         actualDeltaDiffSRH = attenuationOutputRightH.aBoundary.deltaDiffSR;
@@ -2197,7 +2198,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualDeltaGroundORF = attenuationOutputDirectF.aBoundary.deltaGroundOR;
         double[] actualADiffF = attenuationOutputDirectF.aBoundary.aDiff;
 
-        double[] actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        double[] actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         double[] actualAAtm = attenuationOutputDirectH.aAtm;
         double[] actualADiv = attenuationOutputDirectH.aDiv;
         double[] actualABoundaryH = attenuationOutputDirectH.double_aBoundary;
@@ -2273,7 +2274,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualCfF = attenuationOutputRightF.groundAttenuation.cf;
         double[] actualAGroundF = attenuationOutputRightF.groundAttenuation.aGround;
 
-        actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         actualAAtm = attenuationOutputRightH.aAtm;
         actualADiv = attenuationOutputRightH.aDiv;
         actualDeltaDiffSRH = attenuationOutputRightH.aBoundary.deltaDiffSR;
@@ -2452,7 +2453,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualDeltaGroundORF = attenuationOutputDirectF.aBoundary.deltaGroundOR;
         double[] actualADiffF = attenuationOutputDirectF.aBoundary.aDiff;
 
-        double[] actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        double[] actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         double[] actualAAtm = attenuationOutputDirectH.aAtm;
         double[] actualADiv = attenuationOutputDirectH.aDiv;
         double[] actualABoundaryH = attenuationOutputDirectH.double_aBoundary;
@@ -2520,7 +2521,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualCfF = attenuationOutputRightF.groundAttenuation.cf;
         double[] actualAGroundF = attenuationOutputRightF.groundAttenuation.aGround;
 
-        actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         actualAAtm = attenuationOutputRightH.aAtm;
         actualADiv = attenuationOutputRightH.aDiv;
         actualDeltaDiffSRH = attenuationOutputRightH.aBoundary.deltaDiffSR;
@@ -2563,7 +2564,7 @@ public class AttenuationComputeOutputCnossosTest {
         actualCfF = attenuationOutputLeftF.groundAttenuation.cf;
         actualAGroundF = attenuationOutputLeftF.groundAttenuation.aGround;
 
-        actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         actualAAtm = attenuationOutputLeftH.aAtm;
         actualADiv = attenuationOutputLeftH.aDiv;
         actualDeltaDiffSRH = attenuationOutputLeftH.aBoundary.deltaDiffSR;
@@ -2710,7 +2711,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualDeltaGroundORF = attenuationOutputDirectF.aBoundary.deltaGroundOR;
         double[] actualADiffF = attenuationOutputDirectF.aBoundary.aDiff;
 
-        double[] actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        double[] actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         double[] actualAAtm = attenuationOutputDirectH.aAtm;
         double[] actualADiv = attenuationOutputDirectH.aDiv;
         double[] actualABoundaryH = attenuationOutputDirectH.double_aBoundary;
@@ -2774,7 +2775,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualCfF = attenuationOutputRightF.groundAttenuation.cf;
         double[] actualAGroundF = attenuationOutputRightF.groundAttenuation.aGround;
 
-        actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         actualAAtm = attenuationOutputRightH.aAtm;
         actualADiv = attenuationOutputRightH.aDiv;
         actualDeltaDiffSRH = attenuationOutputRightH.aBoundary.deltaDiffSR;
@@ -2824,7 +2825,7 @@ public class AttenuationComputeOutputCnossosTest {
         actualCfF = attenuationOutputLeftF.groundAttenuation.cf;
         actualAGroundF = attenuationOutputLeftF.groundAttenuation.aGround;
 
-        actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         actualAAtm = attenuationOutputLeftH.aAtm;
         actualADiv = attenuationOutputLeftH.aDiv;
         actualDeltaDiffSRH = attenuationOutputLeftH.aBoundary.deltaDiffSR;
@@ -2960,7 +2961,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualDeltaGroundORH = attenuationOutputDirectH.aBoundary.deltaGroundOR;
         double[] actualADiffH = attenuationOutputDirectH.aBoundary.aDiff;
 
-        double[] actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        double[] actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         double[] actualAAtm = attenuationOutputDirectH.aAtm;
         double[] actualADiv = attenuationOutputDirectH.aDiv;
         double[] actualABoundaryH = attenuationOutputDirectH.double_aBoundary;
@@ -3025,7 +3026,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualCfF = attenuationOutputRightF.groundAttenuation.cf;
         double[] actualAGroundF = attenuationOutputRightF.groundAttenuation.aGround;
 
-        actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         actualAAtm = attenuationOutputRightH.aAtm;
         actualADiv = attenuationOutputRightH.aDiv;
         actualDeltaDiffSRH = attenuationOutputRightH.aBoundary.deltaDiffSR;
@@ -3072,7 +3073,7 @@ public class AttenuationComputeOutputCnossosTest {
         actualCfF = attenuationOutputLeftF.groundAttenuation.cf;
         actualAGroundF = attenuationOutputLeftF.groundAttenuation.aGround;
 
-        actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         actualAAtm = attenuationOutputLeftH.aAtm;
         actualADiv = attenuationOutputLeftH.aDiv;
         actualDeltaDiffSRH = attenuationOutputLeftH.aBoundary.deltaDiffSR;
@@ -3201,7 +3202,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualCfF = attenuationOutputDirectF.groundAttenuation.cf;
         double[] actualAGroundF = attenuationOutputDirectF.groundAttenuation.aGround;
 
-        double[] actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        double[] actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         double[] actualAAtm = attenuationOutputDirectH.aAtm;
         double[] actualADiv = attenuationOutputDirectH.aDiv;
         double[] actualABoundaryH = attenuationOutputDirectH.double_aBoundary;
@@ -3262,7 +3263,7 @@ public class AttenuationComputeOutputCnossosTest {
         actualCfF = attenuationOutputReflectionF.groundAttenuation.cf;
         actualAGroundF = attenuationOutputReflectionF.groundAttenuation.aGround;
 
-        actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         actualAAtm = attenuationOutputReflectionH.aAtm;
         actualADiv = attenuationOutputReflectionH.aDiv;
         actualABoundaryH = attenuationOutputReflectionH.double_aBoundary;
@@ -3385,7 +3386,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualDeltaGroundOR = attenuationOutputDirectH.aBoundary.deltaGroundOR;
         double[] actualADiff = attenuationOutputDirectH.aBoundary.aDiff;
 
-        double[] actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        double[] actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         double[] actualAAtm = attenuationOutputDirectH.aAtm;
         double[] actualADiv = attenuationOutputDirectH.aDiv;
         double[] actualABoundaryH = attenuationOutputDirectH.double_aBoundary;
@@ -3605,7 +3606,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualCfF = attenuationOutputDirectF.groundAttenuation.cf;
         double[] actualAGroundF = attenuationOutputDirectF.groundAttenuation.aGround;
 
-        double[] actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        double[] actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         double[] actualAAtm = attenuationOutputDirectH.aAtm;
         double[] actualADiv = attenuationOutputDirectH.aDiv;
         double[] actualABoundaryH = attenuationOutputDirectH.double_aBoundary;
@@ -3912,7 +3913,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualDeltaGroundORF = attenuationOutputDirectF.aBoundary.deltaGroundOR;
         double[] actualADiffF = attenuationOutputDirectF.aBoundary.aDiff;
 
-        double[] actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        double[] actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         double[] actualAAtm = attenuationOutputDirectH.aAtm;
         double[] actualADiv = attenuationOutputDirectH.aDiv;
         double[] actualABoundaryH = attenuationOutputDirectH.double_aBoundary;
@@ -3977,7 +3978,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualCfF = attenuationOutputRightF.groundAttenuation.cf;
         double[] actualAGroundF = attenuationOutputRightF.groundAttenuation.aGround;
 
-        actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         actualAAtm = attenuationOutputRightH.aAtm;
         actualADiv = attenuationOutputRightH.aDiv;
         actualADiffH = attenuationOutputRightH.aDif;
@@ -4031,7 +4032,7 @@ public class AttenuationComputeOutputCnossosTest {
         actualADiffH = attenuationOutputLeftH.aDif;
         actualADiffF = attenuationOutputLeftF.aDif;
 
-        actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         actualAAtm = attenuationOutputLeftH.aAtm;
         actualADiv = attenuationOutputLeftH.aDiv;
         actualLH = addArray(attenuationOutputLeftH.aGlobalRaw, SOUND_POWER_LEVELS);
@@ -4141,7 +4142,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualCfF = attenuationOutputDirectF.groundAttenuation.cf;
         double[] actualAGroundF = attenuationOutputDirectF.groundAttenuation.aGround;
 
-        double[] actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        double[] actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         double[] actualAAtm = attenuationOutputDirectH.aAtm;
         double[] actualADiv = attenuationOutputDirectH.aDiv;
         double[] actualABoundaryH = attenuationOutputDirectH.double_aBoundary;
@@ -4335,7 +4336,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualDeltaGroundORF = attenuationOutputDirectF.aBoundary.deltaGroundOR;
         double[] actualADiffF = attenuationOutputDirectF.aBoundary.aDiff;
 
-        double[] actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        double[] actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         double[] actualAAtm = attenuationOutputDirectH.aAtm;
         double[] actualADiv = attenuationOutputDirectH.aDiv;
         double[] actualABoundaryH = attenuationOutputDirectH.double_aBoundary;
@@ -4398,7 +4399,7 @@ public class AttenuationComputeOutputCnossosTest {
         actualCfH = attenuationOutputRightH.groundAttenuation.cf;
         actualAGroundH = attenuationOutputRightH.groundAttenuation.aGround;
 
-        actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         actualAAtm = attenuationOutputRightH.aAtm;
         actualADiv = attenuationOutputRightH.aDiv;
         actualLH = addArray(attenuationOutputRightH.aGlobalRaw, SOUND_POWER_LEVELS);
@@ -4432,7 +4433,7 @@ public class AttenuationComputeOutputCnossosTest {
         actualCfH = attenuationOutputLeftH.groundAttenuation.cf;
         actualAGroundH = attenuationOutputLeftH.groundAttenuation.aGround;
 
-        actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         actualAAtm = attenuationOutputLeftH.aAtm;
         actualADiv = attenuationOutputLeftH.aDiv;
         actualLH = addArray(attenuationOutputLeftH.aGlobalRaw, SOUND_POWER_LEVELS);
@@ -4620,7 +4621,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualDeltaGroundORF = attenuationOutputDirectF.aBoundary.deltaGroundOR;
         double[] actualADiffF = attenuationOutputDirectF.aBoundary.aDiff;
 
-        double[] actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        double[] actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         double[] actualAAtm = attenuationOutputDirectH.aAtm;
         double[] actualADiv = attenuationOutputDirectH.aDiv;
         double[] actualABoundaryH = attenuationOutputDirectH.double_aBoundary;
@@ -4680,7 +4681,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualCfF = attenuationOutputRightF.groundAttenuation.cf;
         double[] actualAGroundF = attenuationOutputRightF.groundAttenuation.aGround;
 
-        actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         actualAAtm = attenuationOutputRightH.aAtm;
         actualADiv = attenuationOutputRightH.aDiv;
         actualLH = addArray(attenuationOutputRightH.aGlobalRaw, SOUND_POWER_LEVELS);
@@ -4720,7 +4721,7 @@ public class AttenuationComputeOutputCnossosTest {
         actualCfF = attenuationOutputLeftF.groundAttenuation.cf;
         actualAGroundF = attenuationOutputLeftF.groundAttenuation.aGround;
 
-        actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         actualAAtm = attenuationOutputLeftH.aAtm;
         actualADiv = attenuationOutputLeftH.aDiv;
         actualLH = addArray(attenuationOutputLeftH.aGlobalRaw, SOUND_POWER_LEVELS);
@@ -4829,7 +4830,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualDeltaGroundORF = attenuationOutputDirectF.aBoundary.deltaGroundOR;
         double[] actualADiffF = attenuationOutputDirectF.aBoundary.aDiff;
 
-        double[] actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        double[] actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         double[] actualAAtm = attenuationOutputDirectH.aAtm;
         double[] actualADiv = attenuationOutputDirectH.aDiv;
         double[] actualABoundaryH = attenuationOutputDirectH.double_aBoundary;
@@ -4997,7 +4998,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualDeltaGroundORF = attenuationOutputDirectF.aBoundary.deltaGroundOR;
         double[] actualADiffF = attenuationOutputDirectF.aBoundary.aDiff;
 
-        double[] actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        double[] actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         double[] actualAAtm = attenuationOutputDirectH.aAtm;
         double[] actualADiv = attenuationOutputDirectH.aDiv;
         double[] actualABoundaryH = attenuationOutputDirectH.double_aBoundary;
@@ -5082,7 +5083,7 @@ public class AttenuationComputeOutputCnossosTest {
         actualDeltaGroundORF = attenuationOutputReflectionF.aBoundary.deltaGroundOR;
         actualADiffF = attenuationOutputReflectionF.aBoundary.aDiff;
 
-        actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         actualAAtm = attenuationOutputReflectionH.aAtm;
         actualADiv = attenuationOutputReflectionH.aDiv;
         actualABoundaryH = attenuationOutputReflectionH.double_aBoundary;
@@ -5287,7 +5288,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualDeltaGroundORF = attenuationOutputDirectF.aBoundary.deltaGroundOR;
         double[] actualADiffF = attenuationOutputDirectF.aBoundary.aDiff;
 
-        double[] actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        double[] actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         double[] actualAAtm = attenuationOutputDirectH.aAtm;
         double[] actualADiv = attenuationOutputDirectH.aDiv;
         double[] actualABoundaryH = attenuationOutputDirectH.double_aBoundary;
@@ -5334,7 +5335,7 @@ public class AttenuationComputeOutputCnossosTest {
         expectedLH = new double[]{20.84, 17.03, 13.68, 10.51, 7.31, 3.68, -1.66, -13.18};
         expectedLF = new double[]{20.84, 17.03, 13.68, 10.51, 7.31, 3.68, -1.66, -13.18};
 
-        actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         actualAAtm = attenuationOutputRightH.aAtm;
         actualADiv = attenuationOutputRightH.aDiv;
         double[] actualAGroundH = attenuationOutputDirectH.groundAttenuation.aGround;
@@ -5359,7 +5360,7 @@ public class AttenuationComputeOutputCnossosTest {
         expectedLH = new double[]{34.73, 32.02, 29.13, 26.13, 23.04, 19.63, 14.99, 6.02};
         expectedLF = new double[]{34.73, 32.02, 29.13, 26.13, 23.04, 19.63, 14.99, 6.02};
 
-        actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         actualAAtm = attenuationOutputLeftH.aAtm;
         actualADiv = attenuationOutputLeftH.aDiv;
         actualAGroundH = attenuationOutputLeftH.groundAttenuation.aGround;
@@ -5422,7 +5423,7 @@ public class AttenuationComputeOutputCnossosTest {
         actualDeltaGroundORF = attenuationOutputReflectionF.aBoundary.deltaGroundOR;
         actualADiffF = attenuationOutputReflectionF.aBoundary.aDiff;
 
-        actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         actualAAtm = attenuationOutputReflectionH.aAtm;
         actualADiv = attenuationOutputReflectionH.aDiv;
         actualABoundaryH = attenuationOutputReflectionH.double_aBoundary;
@@ -5518,7 +5519,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] actualCfF = attenuationOutputDirectF.groundAttenuation.cf;
         double[] actualAGroundF = attenuationOutputDirectF.groundAttenuation.aGround;
 
-        double[] actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        double[] actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         double[] actualAAtm = attenuationOutputDirectH.aAtm;
         double[] actualADiv = attenuationOutputDirectH.aDiv;
         double[] actualABoundaryH = attenuationOutputDirectH.double_aBoundary;
@@ -5559,7 +5560,7 @@ public class AttenuationComputeOutputCnossosTest {
 
         actualWH = attenuationOutputReflectionH.groundAttenuation.w;
         actualCfH = attenuationOutputReflectionH.groundAttenuation.cf;
-        actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         actualAAtm = attenuationOutputReflectionH.aAtm;
         actualADiv = attenuationOutputReflectionH.aDiv;
         actualABoundaryH = attenuationOutputReflectionH.double_aBoundary;
@@ -5664,7 +5665,7 @@ public class AttenuationComputeOutputCnossosTest {
         double[] expectedL = new double[]{41.85, 41.81, 41.71, 41.55, 37.01, 35.78, 37.53, 29.24};
         double[] expectedLA = new double[]{15.65, 25.71, 33.11, 38.35, 37.01, 36.98, 38.53, 28.14};
 
-        double[] actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        double[] actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         double[] actualAAtm = attenuationOutputDirectH.aAtm;
         double[] actualADiv = attenuationOutputDirectH.aDiv;
         double[] actualABoundaryH = attenuationOutputDirectH.double_aBoundary;
@@ -5847,7 +5848,7 @@ public class AttenuationComputeOutputCnossosTest {
 
         assertPlanes(segmentsMeanPlanesDirect,attenuationOutput.propagationPath.getSegmentList());
 
-        double[] actualAlphaAtm = propDataOut.scene.defaultCnossosParameters.getAlpha_atmo();
+        double[] actualAlphaAtm = propDataOut.scene.defaultParameters.getAlpha_atmo();
         double[] actualAAtm = attenuationOutput.aAtm;
         double[] actualADiv = attenuationOutput.aDiv;
         double[] actualABoundaryH = attenuationOutput.double_aBoundary;
@@ -6061,11 +6062,11 @@ public class AttenuationComputeOutputCnossosTest {
         scene.reflexionOrder = 0;
 
         //Propagation process path data building
-        AttenuationParameters attData = new AttenuationParameters();
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
 
-        scene.defaultCnossosParameters = attData;
+        scene.defaultParameters = attData;
 
         //Out and computation settings
         AttenuationComputeOutput propDataOut = new AttenuationComputeOutput(true, true, scene);
@@ -6113,9 +6114,10 @@ public class AttenuationComputeOutputCnossosTest {
         scene.reflexionOrder = 0;
 
         //Propagation process path data building
-        AttenuationParameters attData = new AttenuationParameters();
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
+        scene.defaultParameters = attData;
 
         //Out and computation settings
         AttenuationComputeOutput propDataOut = new AttenuationComputeOutput(true, true, scene);
@@ -6171,7 +6173,7 @@ public class AttenuationComputeOutputCnossosTest {
         scene.reflexionOrder = 0;
 
         //Propagation process path data building
-        AttenuationParameters attData = new AttenuationParameters();
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
 
@@ -6222,7 +6224,7 @@ public class AttenuationComputeOutputCnossosTest {
         scene.reflexionOrder = 0;
 
         //Propagation process path data building
-        AttenuationParameters attData = new AttenuationParameters();
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
 
@@ -6293,10 +6295,10 @@ public class AttenuationComputeOutputCnossosTest {
         scene.sourceCref.put(0L, 1.0);
         scene.bodyBarrierMaxReflectionOrder = nMax;
 
-        AttenuationParameters attData = new AttenuationParameters();
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
-        scene.defaultCnossosParameters = attData;
+        scene.defaultParameters = attData;
 
         AttenuationComputeOutput propDataOut0 = new AttenuationComputeOutput(true, true, scene);
         PathFinder computeRays0 = new PathFinder(scene);
@@ -6382,10 +6384,10 @@ public class AttenuationComputeOutputCnossosTest {
         }
         scene.bodyBarrierMaxReflectionOrder = 3;
 
-        AttenuationParameters attData = new AttenuationParameters();
+        AttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
-        scene.defaultCnossosParameters = attData;
+        scene.defaultParameters = attData;
 
         AttenuationComputeOutput propDataOut = new AttenuationComputeOutput(true, true, scene);
         PathFinder computeRays = new PathFinder(scene);
@@ -6594,10 +6596,10 @@ public class AttenuationComputeOutputCnossosTest {
         scene.setComputeHorizontalDiffraction(false);
         scene.setComputeVerticalDiffraction(true);
 
-        AttenuationParameters attData = new AttenuationParameters();
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
-        scene.defaultCnossosParameters = attData;
+        scene.defaultParameters = attData;
 
         // Baseline: no interaction (Cref=0)
         scene.sourceCref.put(0L, 0.0);
@@ -6686,10 +6688,10 @@ public class AttenuationComputeOutputCnossosTest {
         scene.setDefaultGroundAttenuation(0.0);
 
         //Propagation process path data building
-        AttenuationParameters attData = new AttenuationParameters();
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
-        scene.defaultCnossosParameters = attData;
+        scene.defaultParameters = attData;
 
         //Run computation
         AttenuationComputeOutput propDataOut0 = new AttenuationComputeOutput(true, true, scene);
@@ -6710,6 +6712,48 @@ public class AttenuationComputeOutputCnossosTest {
         }
     }
 
+    /**
+     * Test that checks different period settings produce the expected different levels.
+     */
+    @Test
+    public void testPeriodSettings() {
+        //Profile building
+        GeometryFactory f = new GeometryFactory();
+        ProfileBuilder profileBuilder = new ProfileBuilder();
+        profileBuilder.finishFeeding();
+
+        //Propagation data building
+        SceneWithAttenuation scene = new SceneWithAttenuation(profileBuilder);
+        scene.addSource(f.createPoint(new Coordinate(30, -10, 2)));
+        scene.addReceiver(new Coordinate(30, 20, 2));
+        scene.setDefaultGroundAttenuation(0.0);
+
+        //Propagation process path data building
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
+        attData.setHumidity(HUMIDITY);
+        attData.setTemperature(TEMPERATURE);
+        CnossosAttenuationParameters daySettings = new CnossosAttenuationParameters();
+        daySettings.setTemperature(20);
+        CnossosAttenuationParameters nightSettings = new CnossosAttenuationParameters();
+        nightSettings.setTemperature(10);
+        scene.attenuationParametersPerPeriod.put("D", daySettings);
+        scene.attenuationParametersPerPeriod.put("N", nightSettings);
+
+        //Run computation
+        AttenuationComputeOutput attenuationManager = new AttenuationComputeOutput(true, true, scene);
+        PathFinder pathFinder = new PathFinder(scene);
+        pathFinder.setThreadCount(1);
+        scene.reflexionOrder=0;
+        pathFinder.run(attenuationManager);
+
+        // Check outputs
+        AttenuationOutput[] outputs = new AttenuationOutput[attenuationManager.attenuationOutputs.size()];
+        outputs = attenuationManager.attenuationOutputs.toArray(outputs);
+        assertEquals("D", outputs[0].timePeriod);
+        assertEquals("N", outputs[2].timePeriod);
+        assertNotEquals(outputs[0].aGlobal[0], outputs[2].aGlobal[0]);
+    }
+
     @Test
     public void northSouthGroundTest() {
         //Profile building
@@ -6728,9 +6772,10 @@ public class AttenuationComputeOutputCnossosTest {
         scene.reflexionOrder = 0;
 
         //Propagation process path data building
-        AttenuationParameters attData = new AttenuationParameters();
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
+        scene.defaultParameters = attData;
 
         //Out and computation settings
         AttenuationComputeOutput propDataOut = new AttenuationComputeOutput(true, true, scene);
@@ -6768,11 +6813,11 @@ public class AttenuationComputeOutputCnossosTest {
         scene.reflexionOrder = 0;
 
         //Propagation process path data building
-        AttenuationParameters attData = new AttenuationParameters();
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
 
-        scene.defaultCnossosParameters = attData;
+        scene.defaultParameters = attData;
 
         //Out and computation settings
         AttenuationComputeOutput propDataOut = new AttenuationComputeOutput(true, true, scene);
@@ -6811,6 +6856,7 @@ public class AttenuationComputeOutputCnossosTest {
         receivers.add(Orientation.rotate(new Orientation(315, 0, 0), northReceiver)); // NE
         GeometryFactory gf = new GeometryFactory();
         SceneWithAttenuation scene = new SceneWithAttenuation(builder);
+        scene.defaultParameters = new CnossosAttenuationParameters();
         scene.addSource(gf.createPoint(new Coordinate(0, 0, 4)));
         scene.setDefaultGroundAttenuation(0.5);
         scene.setComputeHorizontalDiffraction(true);
@@ -6833,7 +6879,7 @@ public class AttenuationComputeOutputCnossosTest {
         for(int idReceiver : IntStream.range(0, receivers.size()).toArray()) {
             double[] favourableConditionDirections = windRoseTest[idReceiver];
             //Propagation process path data building
-            AttenuationParameters attData = scene.defaultCnossosParameters;
+            CnossosAttenuationParameters attData = (CnossosAttenuationParameters) scene.defaultParameters;
             attData.setHumidity(HUMIDITY);
             attData.setTemperature(TEMPERATURE);
             attData.setWindRose(new DiscreteFavourableProbability(favourableConditionDirections));
@@ -6864,6 +6910,7 @@ public class AttenuationComputeOutputCnossosTest {
         builder.finishFeeding();
 
         SceneWithAttenuation scene = new SceneWithAttenuation(builder);
+        scene.defaultParameters = new CnossosAttenuationParameters();
         scene.addSource(gf.createPoint(new Coordinate(0, 0, 1)));
         scene.setDefaultGroundAttenuation(0.5);
         scene.setComputeHorizontalDiffraction(true);
@@ -6942,10 +6989,10 @@ public class AttenuationComputeOutputCnossosTest {
         scene.setComputeHorizontalDiffraction(true);
         scene.setComputeVerticalDiffraction(true);
 
-        AttenuationParameters attData = new AttenuationParameters();
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
-        scene.defaultCnossosParameters = attData;
+        scene.defaultParameters = attData;
 
         AttenuationComputeOutput propDataOut = new AttenuationComputeOutput(true, true, scene);
         PathFinder pathFinder = new PathFinder(scene);
@@ -7086,10 +7133,10 @@ public class AttenuationComputeOutputCnossosTest {
         scene.setComputeHorizontalDiffraction(true);
         scene.setComputeVerticalDiffraction(true);
 
-        AttenuationParameters attData = new AttenuationParameters();
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
-        scene.defaultCnossosParameters = attData;
+        scene.defaultParameters = attData;
 
 
         AttenuationComputeOutput propDataOut = new AttenuationComputeOutput(true, true, scene);
@@ -7297,10 +7344,10 @@ public class AttenuationComputeOutputCnossosTest {
         scene.setComputeHorizontalDiffraction(false);
         scene.setComputeVerticalDiffraction(false);
 
-        AttenuationParameters attData = new AttenuationParameters();
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
-        scene.defaultCnossosParameters = attData;
+        scene.defaultParameters = attData;
 
         AttenuationComputeOutput propDataOut = new AttenuationComputeOutput(true, true, scene);
         PathFinder pathFinder = new PathFinder(scene);
@@ -7491,10 +7538,10 @@ public class AttenuationComputeOutputCnossosTest {
         scene.setComputeHorizontalDiffraction(false);
         scene.setComputeVerticalDiffraction(false);
 
-        AttenuationParameters attData = new AttenuationParameters();
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
-        scene.defaultCnossosParameters = attData;
+        scene.defaultParameters = attData;
 
         AttenuationComputeOutput propDataOut = new AttenuationComputeOutput(true, true, scene);
         PathFinder pathFinder = new PathFinder(scene);
@@ -7648,7 +7695,7 @@ public class AttenuationComputeOutputCnossosTest {
         }
         double[] windRose = new double[sectorCount];
         windRose[roseIndex] = 1.0;
-        AttenuationParameters attData = scene.defaultCnossosParameters;
+        CnossosAttenuationParameters attData = (CnossosAttenuationParameters) scene.defaultParameters;
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
         attData.setWindRose(new DiscreteFavourableProbability(windRose));
@@ -7683,6 +7730,7 @@ public class AttenuationComputeOutputCnossosTest {
                 .finishFeeding();
         GeometryFactory gf = new GeometryFactory();
         SceneWithAttenuation scene = new SceneWithAttenuation(builder);
+        scene.defaultParameters = new CnossosAttenuationParameters();
         scene.addSource(gf.createPoint(new Coordinate(0, 0, 1)));
         scene.addReceiver(new Coordinate(0, 100, 1.5));
         scene.setDefaultGroundAttenuation(0.5);
@@ -7746,10 +7794,10 @@ public class AttenuationComputeOutputCnossosTest {
         scene.sourceCref.put(0L, 1.0);
         scene.sourceHRail.put(0L, hRail);
         scene.bodyBarrierMaxReflectionOrder = nMax;
-        AttenuationParameters attData = new AttenuationParameters();
+        AttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
-        scene.defaultCnossosParameters = attData;
+        scene.defaultParameters = attData;
 
         AttenuationComputeOutput out = new AttenuationComputeOutput(true, true, scene);
         PathFinder finder = new PathFinder(scene);
@@ -7823,10 +7871,10 @@ public class AttenuationComputeOutputCnossosTest {
         scene.sourceCref.put(0L, 1.0);
         scene.sourceHRail.put(0L, hRail);
         scene.bodyBarrierMaxReflectionOrder = 3;
-        AttenuationParameters attData = new AttenuationParameters();
+        AttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
-        scene.defaultCnossosParameters = attData;
+        scene.defaultParameters = attData;
 
         AttenuationComputeOutput out = new AttenuationComputeOutput(true, true, scene);
         PathFinder finder = new PathFinder(scene);
@@ -7877,10 +7925,10 @@ public class AttenuationComputeOutputCnossosTest {
         scene.setComputeHorizontalDiffraction(false);
         scene.setComputeVerticalDiffraction(true);
         scene.bodyBarrierMaxReflectionOrder = 3;
-        AttenuationParameters attData = new AttenuationParameters();
+        AttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
-        scene.defaultCnossosParameters = attData;
+        scene.defaultParameters = attData;
 
         scene.sourceCref.put(0L, 1.0);
         AttenuationComputeOutput propDataOut0 = new AttenuationComputeOutput(true, true, scene);

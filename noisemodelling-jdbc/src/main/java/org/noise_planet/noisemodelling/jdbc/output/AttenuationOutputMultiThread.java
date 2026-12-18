@@ -14,8 +14,8 @@ import org.noise_planet.noisemodelling.jdbc.NoiseMapDatabaseParameters;
 import org.noise_planet.noisemodelling.jdbc.input.SceneWithEmission;
 import org.noise_planet.noisemodelling.pathfinder.CutPlaneVisitor;
 import org.noise_planet.noisemodelling.pathfinder.CutPlaneVisitorFactory;
-import org.noise_planet.noisemodelling.propagation.PropagationModelCreator;
-import org.noise_planet.noisemodelling.propagation.cnossos.CnossosPropagationModelCreator;
+import org.noise_planet.noisemodelling.propagation.PropagationModelFactory;
+import org.noise_planet.noisemodelling.propagation.cnossos.CnossosPropagationModelFactory;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -29,7 +29,7 @@ public class AttenuationOutputMultiThread implements CutPlaneVisitorFactory {
     public NoiseMapDatabaseParameters noiseMapDatabaseParameters = new NoiseMapDatabaseParameters();
     public AtomicBoolean exitWhenDone = new AtomicBoolean(false);
     public AtomicBoolean aborted = new AtomicBoolean(false);
-    public PropagationModelCreator propagationModelCreator;
+    public PropagationModelFactory propagationModelFactory;
 
     /**
      * Create NoiseMap constructor
@@ -38,14 +38,14 @@ public class AttenuationOutputMultiThread implements CutPlaneVisitorFactory {
      * @param resultsCache Results cache
      * @param noiseMapDatabaseParameters Propagation parameters
      */
-    public AttenuationOutputMultiThread(SceneWithEmission inputData, PropagationModelCreator propagationModelCreator,
+    public AttenuationOutputMultiThread(SceneWithEmission inputData, PropagationModelFactory propagationModelFactory,
                                         ResultsCache resultsCache, NoiseMapDatabaseParameters noiseMapDatabaseParameters, AtomicBoolean exitWhenDone, AtomicBoolean aborted) {
         this.resultsCache = resultsCache;
         this.sceneWithEmission = inputData;
         this.noiseMapDatabaseParameters = noiseMapDatabaseParameters;
         this.exitWhenDone = exitWhenDone;
         this.aborted = aborted;
-        this.propagationModelCreator = propagationModelCreator;
+        this.propagationModelFactory = propagationModelFactory;
     }
 
     /**
@@ -56,7 +56,7 @@ public class AttenuationOutputMultiThread implements CutPlaneVisitorFactory {
      */
     public AttenuationOutputMultiThread(SceneWithEmission sceneWithEmission) {
         this.sceneWithEmission = sceneWithEmission;
-        this.propagationModelCreator = new CnossosPropagationModelCreator();
+        this.propagationModelFactory = new CnossosPropagationModelFactory();
     }
 
     /**

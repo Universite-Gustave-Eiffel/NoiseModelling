@@ -13,6 +13,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.locationtech.jts.algorithm.ConvexHull;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.LineString;
 import org.noise_planet.noisemodelling.pathfinder.path.Scene;
 import org.noise_planet.noisemodelling.pathfinder.utils.geometry.CurvedProfileGenerator;
 import org.noise_planet.noisemodelling.pathfinder.utils.geometry.JTSUtility;
@@ -154,8 +155,7 @@ public class CutProfile {
         boolean aboveRoof = false;
         for(int index = 0; index < i1; index++) {
             CutPoint current = cutPoints.get(index);
-            if(current instanceof CutPointWall) {
-                CutPointWall currentWall = (CutPointWall) current;
+            if(current instanceof CutPointWall currentWall) {
                 if(!aboveRoof && currentWall.intersectionType.equals(CutPointWall.INTERSECTION_TYPE.BUILDING_ENTER)) {
                     aboveRoof = true;
                 } else if(aboveRoof && currentWall.intersectionType.equals(CutPointWall.INTERSECTION_TYPE.BUILDING_EXIT)) {
@@ -200,8 +200,7 @@ public class CutProfile {
         boolean aboveRoof = false;
         for(int index = 0; index < i1; index++) {
             CutPoint current = cutPoints.get(index);
-            if(current instanceof CutPointWall) {
-                CutPointWall currentWall = (CutPointWall) current;
+            if(current instanceof CutPointWall currentWall) {
                 if(!aboveRoof && currentWall.intersectionType.equals(CutPointWall.INTERSECTION_TYPE.BUILDING_ENTER)) {
                     aboveRoof = true;
                 } else if(aboveRoof && currentWall.intersectionType.equals(CutPointWall.INTERSECTION_TYPE.BUILDING_EXIT)) {
@@ -227,7 +226,7 @@ public class CutProfile {
 
     /**
      *
-     * @return
+     * @return true if the CutProfile has no interaction with buildings and topography (free field)
      */
     @JsonIgnore
     public boolean isFreeField() {
@@ -357,15 +356,15 @@ public class CutProfile {
             ConvexHull convexHull = new ConvexHull(coordsArray, geomFactory);
             Coordinate[] hullCoords = convexHull.getConvexHull().getCoordinates();
             List<Coordinate> hullCoordsList = Arrays.asList(hullCoords);
-            int indexFirst = hullCoordsList.indexOf(coordinates2d.get(0));
-            int indexLast = hullCoordsList.lastIndexOf(coordinates2d.get(coordinates2d.size() - 1));
+            int indexFirst = hullCoordsList.indexOf(coordinates2d.getFirst());
+            int indexLast = hullCoordsList.lastIndexOf(coordinates2d.getLast());
             if(indexFirst == -1 || indexLast == -1 || indexFirst > indexLast) {
                 throw new IllegalArgumentException("Wrong input data ");
             }
             // Remove consecutive duplicate coordinates (previously done with a costly union())
             List<Coordinate> uniqueCoords = new ArrayList<>(indexLast - indexFirst + 1);
             for (int i = indexFirst; i <= indexLast; i++) {
-                if (uniqueCoords.isEmpty() || !uniqueCoords.get(uniqueCoords.size() - 1).equals(hullCoords[i])) {
+                if (uniqueCoords.isEmpty() || !uniqueCoords.getLast().equals(hullCoords[i])) {
                     uniqueCoords.add(hullCoords[i]);
                 }
             }
@@ -424,8 +423,7 @@ public class CutProfile {
         // keep track of the obstacle under our current position.
         boolean overArea = false;
         for (CutPoint cut : pts) {
-            if (cut instanceof CutPointWall) {
-                CutPointWall cutPointWall = (CutPointWall) cut;
+            if (cut instanceof CutPointWall cutPointWall) {
                 if (cutPointWall.intersectionType.equals(CutPointWall.INTERSECTION_TYPE.BUILDING_EXIT)) {
                     overArea = true;
                 } else {
@@ -440,9 +438,8 @@ public class CutProfile {
                 }
                 continue;
             }
-            if (cut instanceof CutPointWall) {
+            if (cut instanceof CutPointWall cutPointWall) {
                 // Z ground profile must add intermediate ground points before adding the top level of building/wall
-                CutPointWall cutPointWall = (CutPointWall) cut;
                 if (cutPointWall.intersectionType.equals(CutPointWall.INTERSECTION_TYPE.BUILDING_ENTER) ||
                         cutPointWall.intersectionType.equals(CutPointWall.INTERSECTION_TYPE.THIN_WALL_ENTER_EXIT)) {
                     pts2D.add(new Coordinate(cut.getCoordinate().x, cut.getCoordinate().y, cut.getzGround()));
@@ -515,4 +512,18 @@ public class CutProfile {
         return this.getSource().orientation;
     }
 
+    /**
+     * @return Propagation path as a geometry object
+     */
+    @JsonIgnore
+    public LineString getPropagationPath() {
+        GeometryFactory geometryFactory = new GeometryFactory();
+        List<Coordinate> coordinates = new ArrayList<>(List.of());
+        for( CutPoint cutPoint : this.getCutPoints() ){
+            if( !(cutPoint instanceof CutPointGroundEffect) && !(cutPoint instanceof CutPointTopography) ){
+                coordinates.add(cutPoint.getCoordinate());
+            }
+        }
+        return geometryFactory.createLineString(coordinates.toArray(Coordinate[]::new));
+    }
 }

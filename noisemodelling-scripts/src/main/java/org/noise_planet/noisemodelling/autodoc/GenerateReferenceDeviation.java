@@ -21,6 +21,7 @@ import org.noise_planet.noisemodelling.propagation.*;
 
 import org.noise_planet.noisemodelling.propagation.AttenuationOutput;
 import org.noise_planet.noisemodelling.propagation.cnossos.CnossosAttenuationOutput;
+import org.noise_planet.noisemodelling.propagation.cnossos.CnossosAttenuationParameters;
 import org.noise_planet.noisemodelling.webserver.utilities.Logging;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -106,11 +107,11 @@ public class GenerateReferenceDeviation {
         SceneWithAttenuation scene = new SceneWithAttenuation(profileBuilder);
 
         //Propagation process path data building
-        AttenuationParameters attData = new AttenuationParameters();
+        CnossosAttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
 
-        scene.defaultCnossosParameters = attData;
+        scene.defaultParameters = attData;
 
         //Out and computation settings
         AttenuationComputeOutput propDataOut = new AttenuationComputeOutput(true, true, scene);
@@ -204,18 +205,21 @@ public class GenerateReferenceDeviation {
                 utName));
     }
 
-    private static AttenuationOutput fetchPath(List<AttenuationOutput> paths, CutProfile.PROFILE_TYPE profileType, MeteoType meteoType) {
-        for(AttenuationOutput attenuationOutput : paths) {
-
-            if(attenuationOutput.getCutProfile().profileType == profileType && Objects.equals(attenuationOutput.meteoType, meteoType)) {
+    private static CnossosAttenuationOutput fetchPath(List<CnossosAttenuationOutput> paths,
+                                                      CutProfile.PROFILE_TYPE profileType, boolean favourable) {
+        for(CnossosAttenuationOutput attenuationOutput : paths) {
+            if(attenuationOutput.getCutProfile().profileType == profileType
+                    && attenuationOutput.propagationPath.isFavourable() == favourable) {
                 return attenuationOutput;
             }
         }
         return null;
     }
 
-    private static void addUTDeviationDetails(CutProfile.PROFILE_TYPE profileType, StringBuilder sb, JsonNode expectedValues, List<AttenuationOutput> paths, double[] powerLevel) {
-        CnossosAttenuationOutput homogenous = (CnossosAttenuationOutput) fetchPath(paths, profileType, MeteoType.HOMOGENEOUS);
+    private static void addUTDeviationDetails(CutProfile.PROFILE_TYPE profileType, StringBuilder sb,
+                                              JsonNode expectedValues, List<CnossosAttenuationOutput> paths,
+                                              double[] powerLevel) {
+        CnossosAttenuationOutput homogenous = fetchPath(paths, profileType, false);
         String utName = PATH_NAMES[profileType.ordinal()];
         assert homogenous != null;
         double[] actualLH = addArray(homogenous.aGlobalRaw, powerLevel);
@@ -236,7 +240,7 @@ public class GenerateReferenceDeviation {
                 "     - %d\n", utName.replace("_", " "), lhDeviation.deviation, lhDeviation.frequency));
 
         if(expectedValues.has("LF")) {
-            CnossosAttenuationOutput favourablePath = (CnossosAttenuationOutput) fetchPath(paths, profileType, MeteoType.FAVOURABLE);
+            CnossosAttenuationOutput favourablePath = fetchPath(paths, profileType, true);
             if(favourablePath != null) {
                 double[] actualLF = addArray(favourablePath.aGlobalRaw, powerLevel);
                 double[] expectedLF = asArray(expectedValues.get("LF"));
@@ -310,16 +314,24 @@ public class GenerateReferenceDeviation {
                     AttenuationComputeOutput attenuationComputeOutputWithoutLateral = computeAttenuationOutput(verticalCutFileNamesWithoutLateral.toArray(new String[]{}));
                     addUTDeviation(utName, stringBuilderTable, pathsExpected, attenuationComputeOutput, attenuationComputeOutputWithoutLateral, powerLevel, fullPass, directPass);
                     // Write details
+                    List<CnossosAttenuationOutput> outputs = new ArrayList<>(attenuationComputeOutput.getAttenuationOutputs().size());
+                    for (AttenuationOutput output : attenuationComputeOutput.getAttenuationOutputs()) {
+                        outputs.add((CnossosAttenuationOutput) output);
+                    }
                     stringBuilderDetail.append("\n").append(utName).append("\n^^^^\n");
-                    addUTDeviationDetails(CutProfile.PROFILE_TYPE.DIRECT, stringBuilderDetail, pathsExpected.get("Direct"), attenuationComputeOutput.getAttenuationOutputs(), powerLevel);
+                    addUTDeviationDetails(CutProfile.PROFILE_TYPE.DIRECT, stringBuilderDetail,
+                            pathsExpected.get("Direct"), outputs, powerLevel);
                     if (pathsExpected.has("Right")) {
-                        addUTDeviationDetails(CutProfile.PROFILE_TYPE.RIGHT, stringBuilderDetail, pathsExpected.get("Right"), attenuationComputeOutput.getAttenuationOutputs(), powerLevel);
+                        addUTDeviationDetails(CutProfile.PROFILE_TYPE.RIGHT, stringBuilderDetail,
+                                pathsExpected.get("Right"), outputs, powerLevel);
                     }
                     if (pathsExpected.has("Left")) {
-                        addUTDeviationDetails(CutProfile.PROFILE_TYPE.LEFT, stringBuilderDetail, pathsExpected.get("Left"), attenuationComputeOutput.getAttenuationOutputs(), powerLevel);
+                        addUTDeviationDetails(CutProfile.PROFILE_TYPE.LEFT, stringBuilderDetail,
+                                pathsExpected.get("Left"), outputs, powerLevel);
                     }
                     if (pathsExpected.has("Reflection")) {
-                        addUTDeviationDetails(CutProfile.PROFILE_TYPE.REFLECTION, stringBuilderDetail, pathsExpected.get("Reflection"), attenuationComputeOutput.getAttenuationOutputs(), powerLevel);
+                        addUTDeviationDetails(CutProfile.PROFILE_TYPE.REFLECTION, stringBuilderDetail,
+                                pathsExpected.get("Reflection"), outputs, powerLevel);
                     }
                 }
                 fileWriter.write(String.format(Locale.ROOT, "| Conform\n" +
