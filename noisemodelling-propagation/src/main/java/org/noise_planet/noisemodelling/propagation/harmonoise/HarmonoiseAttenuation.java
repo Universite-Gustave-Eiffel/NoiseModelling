@@ -662,9 +662,10 @@ public class HarmonoiseAttenuation {
         }
         // Standard deviation of the frequency integration
         List<Integer> frequencies = parameters.getFrequencies();
+
         double bandwidth = 1./3;
         if (frequencies.size() > 1) { // Fallback to 1/3 oct. in case of single frequency computation
-            if (frequencies.get(1) == 2 * frequencies.getFirst()) {
+            if ((double) frequencies.get(1) / frequencies.getFirst() > 1.5) {
                 bandwidth = 1;
             }
         }
