@@ -7925,10 +7925,10 @@ public class AttenuationComputeOutputCnossosTest {
         scene.setComputeHorizontalDiffraction(false);
         scene.setComputeVerticalDiffraction(true);
         scene.bodyBarrierMaxReflectionOrder = 3;
-        AttenuationParameters attData = new AttenuationParameters();
+        AttenuationParameters attData = new CnossosAttenuationParameters();
         attData.setHumidity(HUMIDITY);
         attData.setTemperature(TEMPERATURE);
-        scene.defaultCnossosParameters = attData;
+        scene.defaultParameters = attData;
 
         scene.sourceCref.put(0L, 1.0);
         AttenuationComputeOutput propDataOut0 = new AttenuationComputeOutput(true, true, scene);
