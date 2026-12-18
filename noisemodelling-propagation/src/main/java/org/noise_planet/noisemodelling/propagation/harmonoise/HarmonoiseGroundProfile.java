@@ -159,6 +159,10 @@ public class HarmonoiseGroundProfile {
             if (cutProfile.cutPoints.get(i) instanceof CutPointWall && (
                     ((CutPointWall) cutProfile.cutPoints.get(i)).intersectionType == CutPointWall.INTERSECTION_TYPE.THIN_WALL_ENTER_EXIT
                             || ((CutPointWall) cutProfile.cutPoints.get(i)).intersectionType == CutPointWall.INTERSECTION_TYPE.BUILDING_EXIT)) {
+                // Set segments before wall (in case of profile refinement
+                for (int j = indices.get(Math.max(i-1, 0)); j <= indices.get(i); j++) {
+                    resistivity[j] = cutProfile.cutPoints.get(Math.max(i-1, 0)).groundCoefficient;
+                }
                 // Set rigid walls
                 resistivity[indices.get(i)-2] = 1e6;
                 resistivity[indices.get(i)-1] = 1e6;

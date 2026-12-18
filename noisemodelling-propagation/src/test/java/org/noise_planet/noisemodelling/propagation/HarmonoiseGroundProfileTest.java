@@ -340,11 +340,16 @@ public class HarmonoiseGroundProfileTest {
                         new Coordinate(100, -20, 10),
                         new Coordinate(100, 20, 10)
                 }, -1)
+                .addGroundEffect(-50, 250, -30, 30, 200)
                 .finishFeeding();
         Coordinate source = new Coordinate(0, 0, 2);
         Coordinate receiver = new Coordinate(200, 0, 3);
         CutProfile cutProfile = profileBuilder.getProfile(source, receiver);
         HarmonoiseGroundProfile harmonoiseProfile = new HarmonoiseGroundProfile(cutProfile, 1, 0.2, 0, 340);
         assertEquals(7, harmonoiseProfile.getNVertices());
+        double[] expectedResistivity = new double[] {200.0, 200.0, 1000000.0, 1000000.0, 200.0, 200.0, 200.0};
+        for (int i = 0; i < profile.getNVertices(); i++) {
+            assertEquals(expectedResistivity[i], harmonoiseProfile.getFlowResistivity(i));
+        }
     }
 }
