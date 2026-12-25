@@ -520,8 +520,7 @@ public class RailwayCnossos extends Railway {
         }
 
         // Resolve bridge node dynamically from JSON data
-        JsonNode bridgeNode = (bridgeId != null && !bridgeId.isEmpty()) ?
-                getRailWayData().get("Track").get("BridgeConstant").get(bridgeId) : null;
+        JsonNode bridgeNode = getOptionalTrackNode("BridgeConstant", bridgeId);
 
         if (bridgeNode != null) {
             // Check "Values" first, then "Value" (singular)
@@ -576,13 +575,11 @@ public class RailwayCnossos extends Railway {
 
         // Resolve impact noise node once before the loop
         boolean hasImpactNoise = false;
-        if (impactId != null && !impactId.isEmpty()) {
-            JsonNode impactNode = getRailWayData().get("Track").get("ImpactNoise").get(impactId);
-            if (impactNode != null) {
-                // Check JoinDensity: if present and null, this is an empty sentinel entry
-                JsonNode joinDensity = impactNode.get("JoinDensity");
-                hasImpactNoise = joinDensity == null || !joinDensity.isNull();
-            }
+        JsonNode impactNode = getOptionalTrackNode("ImpactNoise", impactId);
+        if (impactNode != null) {
+            // Check JoinDensity: if present and null, this is an empty sentinel entry
+            JsonNode joinDensity = impactNode.get("JoinDensity");
+            hasImpactNoise = joinDensity == null || !joinDensity.isNull();
         }
         // Impact noise is not modelled in track sections with a speed below 50 km/h (30 km/h for trams and light
         // metro): the minimum speed of the roughness already takes in these effects (Directive 2002/49/EC, Annex II,

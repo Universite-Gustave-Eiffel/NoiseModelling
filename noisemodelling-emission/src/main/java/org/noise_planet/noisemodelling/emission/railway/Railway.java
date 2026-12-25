@@ -104,6 +104,22 @@ public class Railway {
         return result;
     }
 
+    /**
+     * Fetches a track component that a section may leave out, such as the bridge or the impact noise.
+     * @param section name of the "Track" section of the railway data file
+     * @param id component identifier. Null or blank means none, as do "0" and "0.0" (numeric columns)
+     *           unless the data file defines them
+     * @return the node of the component, or null for none
+     * @throws IllegalArgumentException if the identifier is not in the railway data file
+     */
+    public JsonNode getOptionalTrackNode(String section, String id) {
+        JsonNode components = getRailWayData().get("Track").get(section);
+        if (id == null || id.isBlank() || ((id.equals("0") || id.equals("0.0")) && !components.has(id))) {
+            return null;
+        }
+        return fetchNode(components, id);
+    }
+
     public JsonNode getVehicleNode(String typeVehicle) {
         JsonNode vehicle = vehicleData.get(typeVehicle);
         if (vehicle == null) {

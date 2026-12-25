@@ -55,7 +55,7 @@ public class RailwayCnossosvarTest {
             RailwayVehicleCnossosParametersvar vehicleParameters =
                     new RailwayVehicleCnossosParametersvar("NL_CAT8", 20, 0, 0);
             RailwayTrackCnossosParameters trackParameters =
-                    new RailwayTrackCnossosParameters(160, "NL_BB1", "NL", "1", "0", 0, 140, false, 1);
+                    new RailwayTrackCnossosParameters(160, "NL_BB1", "NL", "", "0", 0, 140, false, 1);
             railway.evaluate(vehicleParameters, trackParameters);
         } finally {
             logger.removeHandler(handler);

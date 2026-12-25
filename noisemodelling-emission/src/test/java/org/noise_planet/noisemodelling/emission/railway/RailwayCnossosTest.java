@@ -1066,7 +1066,7 @@ public class RailwayCnossosTest {
         int nTracks = 1;
         String trackTransfer = "NL_BB1";
         String railRoughness = "NL";
-        String impactNoise = "1";
+        String impactNoise = "";
         String bridgeTransfert = "0";
         int curvature = 0;
         boolean isTunnel = false;
@@ -1233,6 +1233,36 @@ public class RailwayCnossosTest {
         }
     }
 
+    @Test
+    public void testUnknownBridgeAndImpactIdentifiersAreRejected() throws IOException {
+        loadCnossosData();
+        // "3" was the bridge identifier before the EU and SNCF files were merged, it is now "EU3"
+        for (String bridge : new String[] {"3", "EU33"}) {
+            var t = assertThrows(IllegalArgumentException.class, () -> evaluateTrack("", bridge));
+            assertTrue(t.getMessage().contains("'" + bridge + "' not found, must be one of"), t.getMessage());
+        }
+        var t = assertThrows(IllegalArgumentException.class, () -> evaluateTrack("EU01", ""));
+        assertTrue(t.getMessage().contains("'EU01' not found, must be one of"), t.getMessage());
+    }
+
+    @Test
+    public void testNoBridgeAndNoImpactIdentifiersAreAccepted() throws IOException {
+        loadCnossosData();
+        for (String none : new String[] {null, "", " ", "0", "0.0"}) {
+            double[] bridge = evaluateTrack(none, none).getRailwaySourceList().get("BRIDGE").getlW();
+            for (double level : bridge) {
+                assertTrue(level < -90, "no bridge source expected for " + none);
+            }
+        }
+    }
+
+    private RailWayCnossosParameters evaluateTrack(String impactNoise, String bridgeTransfert) throws IOException {
+        RailwayVehicleCnossosParameters vehicleParameters = new RailwayVehicleCnossosParameters("NL_CAT8", 80, 1, 0, 0);
+        RailwayTrackCnossosParameters trackParameters = new RailwayTrackCnossosParameters(160, "NL_BB1", "NL",
+                impactNoise, bridgeTransfert, 0, 140, false, 1);
+        return railwayCnossos.evaluate(vehicleParameters, trackParameters);
+    }
+
     private void loadCnossosData() throws IOException {
         railwayCnossos.setVehicleDataFile("RailwayVehiclesCnossos.json");
         railwayCnossos.setTrainSetDataFile("RailwayTrainsets.json");
@@ -1246,7 +1276,7 @@ public class RailwayCnossosTest {
         int nTracks = 1;
         String trackTransfer = "NL_BB1";
         String railRoughness = "NL";
-        String impactNoise = "1";
+        String impactNoise = "";
         int curvature = 0;
         boolean isTunnel = false;
         double vMaxInfra = 160;
