@@ -17,6 +17,8 @@ import org.locationtech.jts.geom.LineString;
 import org.noise_planet.noisemodelling.pathfinder.PathFinder;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPoint;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPointReflection;
+import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPointReceiver;
+import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutPointSource;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.CutProfile;
 import org.noise_planet.noisemodelling.pathfinder.profilebuilder.ProfileBuilder;
 import org.noise_planet.noisemodelling.propagation.AttenuationParameters;
@@ -289,6 +291,33 @@ class MixedReflectionDiffractionPathTest {
         AttenuationCnossos.computeCnossosAttenuation(parameters, scene, output, true);
         assertEquals(-2.2219091447950743, output.aBoundary.aGroundSO[0], 1e-6);
         assertEquals(-1.8137505079371063, output.aBoundary.aGroundOR[0], 1e-6);
+    }
+
+    @Test
+    void receiverAboveSourceHasFiniteAttenuation() {
+        for (double groundCoefficient : new double[]{0, 0.7}) {
+            CutProfile cutProfile = new CutProfile(
+                    new CutPointSource(new Coordinate(260, 0, 0.05), 1.975),
+                    new CutPointReceiver(new Coordinate(260, 0, 4)));
+            for (CutPoint cutPoint : cutProfile.cutPoints) {
+                cutPoint.zGround = 0;
+                cutPoint.groundCoefficient = groundCoefficient;
+            }
+            assertEquals(groundCoefficient, cutProfile.getGPath(), 1e-9);
+
+            for (boolean favourable : new boolean[]{false, true}) {
+                CnossosPath path = CnossosPathBuilder.computeCnossosPathFromCutProfile(
+                        cutProfile, Arrays.asList(1000.0), groundCoefficient, favourable);
+                assertNotNull(path);
+                CnossosAttenuationOutput output = new CnossosAttenuationOutput(cutProfile);
+                output.propagationPath = path;
+                AttenuationCnossos.computeCnossosAttenuation(
+                        new AttenuationParameters(Arrays.asList(1000), Arrays.asList(1000.0), Arrays.asList(0.0)),
+                        new SceneWithAttenuation(new ProfileBuilder().finishFeeding()), output, true);
+                assertTrue(Double.isFinite(output.aGlobal[0]),
+                        "G=" + groundCoefficient + " favourable=" + favourable + " gives " + output.aGlobal[0]);
+            }
+        }
     }
 
     @Test

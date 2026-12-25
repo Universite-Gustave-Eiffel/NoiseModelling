@@ -143,6 +143,7 @@ public class CutProfile {
     public double getGPath(CutPoint p0, CutPoint p1, double buildingRoofG) {
         double totalLength = 0;
         double rsLength = 0.0;
+        double segmentG = 0;
 
         // Extract part of the path from the specified argument
         int i0 = cutPoints.indexOf(p0);
@@ -164,11 +165,13 @@ public class CutProfile {
             }
             if(index >= i0) {
                 double segmentLength = current.getCoordinate().distance(cutPoints.get(index + 1).getCoordinate());
-                rsLength += segmentLength * (aboveRoof ? buildingRoofG : current.getGroundCoefficient());
+                segmentG = aboveRoof ? buildingRoofG : current.getGroundCoefficient();
+                rsLength += segmentLength * segmentG;
                 totalLength += segmentLength;
             }
         }
-        return rsLength / totalLength;
+        // Points above each other: use the ground below them
+        return totalLength == 0 ? segmentG : rsLength / totalLength;
     }
 
     @JsonIgnore
@@ -196,6 +199,7 @@ public class CutProfile {
 
         double totalLength = 0;
         double rsLength = 0.0;
+        double segmentG = 0;
 
         boolean aboveRoof = false;
         for(int index = 0; index < i1; index++) {
@@ -210,11 +214,13 @@ public class CutProfile {
             }
             if(index >= i0) {
                 double segmentLength = current.getCoordinate().distance(cutPoints.get(index + 1).getCoordinate());
-                rsLength += segmentLength * (aboveRoof ? buildingRoofG : current.getGroundCoefficient());
+                segmentG = aboveRoof ? buildingRoofG : current.getGroundCoefficient();
+                rsLength += segmentLength * segmentG;
                 totalLength += segmentLength;
             }
         }
-        return rsLength / totalLength;
+        // Points above each other: use the ground below them
+        return totalLength == 0 ? segmentG : rsLength / totalLength;
     }
 
     public Orientation getRaySourceReceiverDirectivity() {

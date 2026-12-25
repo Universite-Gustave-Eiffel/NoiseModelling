@@ -333,7 +333,8 @@ public class JTSUtility {
     public static double[] getMeanPlaneCoefficients (Coordinate[] profile)
     {
         int n = profile.length - 1 ;
-        if(n == 0) {
+        if(n == 0 || profile[n].x == profile[0].x) {
+            // No horizontal extent, for example a receiver right above the source
             return new double[] {0, profile[0].y};
         }
         double valA1 = 0;
