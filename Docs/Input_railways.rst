@@ -54,10 +54,11 @@ Table definition
 		* ``SNCF2`` = TGV (for France) lines
 	* Type: Varchar
 * ``IMPACT``
-	* Description: Impact noise coefficient identifier
-		* ``0`` = No impact
-		* ``1`` = Single joint, switch or crossing per 100 m
-	* Type: Integer
+	* Description: Impact noise identifier, listed in the `RailwayEmissionCnossos.json`_ file. Empty, ``NULL`` or ``0`` means no impact noise; an identifier that is not in the file is an error.
+		* ``SNCF1`` = Single joint, switch or crossing per 100 m (SNCF)
+		* ``EU3`` = Single switch, joint or crossing per 100 m (CNOSSOS-EU)
+		* ``NL_BB3_M2``, ``NL_BB3_M3``, ``NL_BB3_M4`` = Dutch jointed track, jointless switch and jointed switch
+	* Type: Varchar
 * ``CURVATURE``
 	* Description: Section's curvature identifier
 		* ``0`` = R > 500 m
@@ -65,10 +66,11 @@ Table definition
 		* ``2`` = R < 300 m
 	* Type: Integer
 * ``BRIDGE``
-	* Description: Bridge transfer function identifier
-		* ``0`` = Any type of track or bridge except metal bridges with unballasted tracks
-		* ``1`` = Metal bridges with unballasted tracks + 5dB
-	* Type: Integer
+	* Description: Bridge transfer function identifier, listed in the `RailwayEmissionCnossos.json`_ file. Empty, ``NULL`` or ``0`` means no bridge noise; an identifier that is not in the file is an error.
+		* ``EU3`` = Predominantly concrete or masonry bridges with any trackform
+		* ``EU4`` = Predominantly steel bridges with ballasted track
+		* ``NL_SN1`` to ``NL_SN9`` = Dutch bridge categories
+	* Type: Varchar
 * ``COMSPD``
 	* Description: Commercial speed on the section *(in km/h)*. Optional; when the column is missing, ``NULL`` or ``0``, no commercial speed limit is applied (the train speed is the lowest of ``TRACKSPD``, ``TRAINSPD`` and ``Vmax``).
 	* Type: Double

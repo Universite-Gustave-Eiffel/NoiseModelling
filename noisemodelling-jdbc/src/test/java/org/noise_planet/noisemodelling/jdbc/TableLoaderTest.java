@@ -482,6 +482,9 @@ public class TableLoaderTest {
 
         SHPRead.importTable(connection, TableLoaderTest.class.getResource("Test/BM/RailTrack.shp").getFile());
         DBFRead.importTable(connection, TableLoaderTest.class.getResource("Test/BM/RailTrain.dbf").getFile());
+        // One section of this data has the impact "1" of the files before the EU and SNCF merge ("SNCF1" now).
+        // It was silently ignored: keep the section without impact noise.
+        connection.createStatement().execute("UPDATE RAILTRACK SET IMPACT='0' WHERE IMPACT='1'");
 
         HashMap<String, double[]> results = new HashMap<>();
 

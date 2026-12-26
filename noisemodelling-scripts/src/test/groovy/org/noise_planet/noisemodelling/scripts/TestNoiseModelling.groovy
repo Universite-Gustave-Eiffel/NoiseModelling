@@ -80,6 +80,10 @@ class TestNoiseModelling extends JdbcTestCase {
                  "inputSRID": "2154",
                  "tableName" : "RECEIVERS"])
 
+        // Some sections of this data have the impact "1" of the files before the EU and SNCF merge ("SNCF1" now).
+        // It was silently ignored: keep the sections without impact noise.
+        sql.execute("UPDATE RAIL_SECTIONS SET IMPACT='0' WHERE IMPACT='1'")
+
         new Railway_Emission_from_Traffic().exec(connection,
                 ["tableRailwayTraffic": "RAIL_TRAFFIC",
                  "tableRailwayTrack": "RAIL_SECTIONS"
