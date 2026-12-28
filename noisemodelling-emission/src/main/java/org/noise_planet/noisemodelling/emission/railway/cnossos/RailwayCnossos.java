@@ -599,10 +599,12 @@ public class RailwayCnossos extends Railway {
             roughnessTotLambda[idLambda] = Math.pow(10, getLRoughness(typeVehicle, trackRoughnessId, idLambda) / 10);
 
             contactFilter[idLambda] = getContactFilter(typeVehicle,  idLambda);
+            // Total effective roughness, contact filter included (2.3.7). The impact roughness is added to this total
+            // (2.3.11), so the contact filter does not apply to it.
+            roughnessLtot[idLambda] = 10 * Math.log10(roughnessTotLambda[idLambda]) + contactFilter[idLambda];
             if (hasImpactNoise) {
-                roughnessLtot[idLambda] =  10 * Math.log10(roughnessTotLambda[idLambda]+ Math.pow(10, getImpactNoise(impactId,  idLambda) / 10))+ contactFilter[idLambda];
-            } else {
-                roughnessLtot[idLambda] = 10 * Math.log10(roughnessTotLambda[idLambda]) + contactFilter[idLambda];
+                roughnessLtot[idLambda] = 10 * Math.log10(Math.pow(10, roughnessLtot[idLambda] / 10)
+                        + Math.pow(10, getImpactNoise(impactId, idLambda) / 10));
             }
             roughnessLtot[idLambda] = Math.pow(10, roughnessLtot[idLambda] / 10);
             m--;
