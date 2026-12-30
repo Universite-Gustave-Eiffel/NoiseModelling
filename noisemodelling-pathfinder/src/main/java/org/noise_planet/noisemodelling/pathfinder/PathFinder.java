@@ -670,7 +670,9 @@ public class PathFinder {
                 org.apache.commons.math3.geometry.euclidean.threed.Vector3D i = plane.intersection(new Line(coordinateToVector(cPrev), coordinateToVector(cCur), epsilon));
                 polyCut.add(new Coordinate(i.getX(), i.getY(), i.getZ()));
             }
-            if (offset >= 0 && plane.getNormal().getZ() != 0) {
+            // The vertical projection onto a (near) vertical plane has no usable altitude: drop the point below the
+            // same 1e-10 parallel cutoff the previous commons-math line intersection used
+            if (offset >= 0 && Math.abs(plane.getNormal().getZ()) >= 1e-10) {
                 polyCut.add(new Coordinate(cCur.x, cCur.y, cCur.z - offset / plane.getNormal().getZ()));
             }
             lastOffset = offset;
