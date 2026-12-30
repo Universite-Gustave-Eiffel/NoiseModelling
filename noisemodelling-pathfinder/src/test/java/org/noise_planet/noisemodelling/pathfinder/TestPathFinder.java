@@ -10,6 +10,7 @@
 package org.noise_planet.noisemodelling.pathfinder;
 
 
+import org.apache.commons.math3.geometry.euclidean.threed.Plane;
 import org.h2gis.functions.spatial.edit.ST_UpdateZ;
 import org.h2gis.functions.spatial.linear_referencing.ST_LineInterpolatePoint;
 import org.junit.jupiter.api.Test;
@@ -433,6 +434,18 @@ public class TestPathFinder {
         }
     }
 
+
+    /**
+     * Side cut of a roof having its top at altitude zero
+     */
+    @Test
+    public void testCutRoofPointsAtZeroAltitude() {
+        Plane plane = PathFinder.computeZeroRadPlane(new Coordinate(0, 40, -3.95), new Coordinate(0, 0, -2.5));
+        List<Coordinate> cut = PathFinder.cutRoofPointsWithPlane(plane, Arrays.asList(new Coordinate(-20, 10, 0),
+                new Coordinate(20, 10, 0), new Coordinate(-20, 10, 0)));
+        assertEquals(3, cut.size());
+        assertEquals(-2.8625, cut.getFirst().z, 1e-9);
+    }
 
     /**
      * Test regression on https://github.com/Universite-Gustave-Eiffel/NoiseModelling/issues/1031

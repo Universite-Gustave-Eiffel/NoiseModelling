@@ -670,9 +670,8 @@ public class PathFinder {
                 org.apache.commons.math3.geometry.euclidean.threed.Vector3D i = plane.intersection(new Line(coordinateToVector(cPrev), coordinateToVector(cCur), epsilon));
                 polyCut.add(new Coordinate(i.getX(), i.getY(), i.getZ()));
             }
-            if (offset >= 0) {
-                org.apache.commons.math3.geometry.euclidean.threed.Vector3D i = plane.intersection(new Line(new org.apache.commons.math3.geometry.euclidean.threed.Vector3D(cCur.x, cCur.y, Double.MIN_VALUE), coordinateToVector(cCur), epsilon));
-                if (i != null) polyCut.add(new Coordinate(i.getX(), i.getY(), i.getZ()));
+            if (offset >= 0 && plane.getNormal().getZ() != 0) {
+                polyCut.add(new Coordinate(cCur.x, cCur.y, cCur.z - offset / plane.getNormal().getZ()));
             }
             lastOffset = offset;
             cPrev = cCur;
