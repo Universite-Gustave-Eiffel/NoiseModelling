@@ -436,7 +436,8 @@ public class TestPathFinder {
 
 
     /**
-     * Side cut of a roof having its top at altitude zero
+     * Side cut of roof points: a roof having its top at altitude zero, and a vertical cut plane (source and receiver
+     * vertically aligned) where roof points have no finite projection and must not produce points at 1e11 m
      */
     @Test
     public void testCutRoofPointsAtZeroAltitude() {
@@ -445,18 +446,12 @@ public class TestPathFinder {
                 new Coordinate(20, 10, 0), new Coordinate(-20, 10, 0)));
         assertEquals(3, cut.size());
         assertEquals(-2.8625, cut.getFirst().z, 1e-9);
-    }
 
-    /**
-     * Side cut with a vertical cut plane (source and receiver vertically aligned): roof points have no finite
-     * projection on the plane, they must not produce points at an altitude of 1e11
-     */
-    @Test
-    public void testCutRoofPointsNearVerticalPlane() {
-        Plane plane = PathFinder.computeZeroRadPlane(new Coordinate(0, 0, -1), new Coordinate(1e-11, 0, 1));
-        List<Coordinate> cut = PathFinder.cutRoofPointsWithPlane(plane, Arrays.asList(new Coordinate(-20, 10, 3),
-                new Coordinate(20, 10, 3), new Coordinate(20, 10, -1), new Coordinate(-20, 10, -1)));
-        for (Coordinate c : cut) {
+        Plane verticalPlane = PathFinder.computeZeroRadPlane(new Coordinate(0, 0, -1), new Coordinate(1e-11, 0, 1));
+        List<Coordinate> verticalCut = PathFinder.cutRoofPointsWithPlane(verticalPlane, Arrays.asList(
+                new Coordinate(-20, 10, 3), new Coordinate(20, 10, 3), new Coordinate(20, 10, -1),
+                new Coordinate(-20, 10, -1)));
+        for (Coordinate c : verticalCut) {
             assertTrue(Math.abs(c.z) < 1e6, "Unexpected projected altitude " + c.z);
         }
     }

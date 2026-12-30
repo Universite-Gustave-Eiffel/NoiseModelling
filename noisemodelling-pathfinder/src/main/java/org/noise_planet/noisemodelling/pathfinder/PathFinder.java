@@ -56,6 +56,8 @@ public class PathFinder {
     private static final double NAVIGATION_POINT_DISTANCE_FROM_WALLS = ProfileBuilder.MILLIMETER;
     private static final double epsilon = 1e-7;
     private static final double MAX_RATIO_HULL_DIRECT_PATH = 4;
+    /** Minimum vertical component of the cut plane normal for a roof point to have a finite projection */
+    private static final double MIN_CUT_PLANE_NORMAL_Z = 1e-10;
     public static final Logger LOGGER = LoggerFactory.getLogger(PathFinder.class);
     /** Progression information */
     public ProgressVisitor progressVisitor;
@@ -670,9 +672,8 @@ public class PathFinder {
                 org.apache.commons.math3.geometry.euclidean.threed.Vector3D i = plane.intersection(new Line(coordinateToVector(cPrev), coordinateToVector(cCur), epsilon));
                 polyCut.add(new Coordinate(i.getX(), i.getY(), i.getZ()));
             }
-            // The vertical projection onto a (near) vertical plane has no usable altitude: drop the point below the
-            // same 1e-10 parallel cutoff the previous commons-math line intersection used
-            if (offset >= 0 && Math.abs(plane.getNormal().getZ()) >= 1e-10) {
+            // Skip the projection on a (near) vertical plane, where it has no finite altitude
+            if (offset >= 0 && Math.abs(plane.getNormal().getZ()) >= MIN_CUT_PLANE_NORMAL_Z) {
                 polyCut.add(new Coordinate(cCur.x, cCur.y, cCur.z - offset / plane.getNormal().getZ()));
             }
             lastOffset = offset;
