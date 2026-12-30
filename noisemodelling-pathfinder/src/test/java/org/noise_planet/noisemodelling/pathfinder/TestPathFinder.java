@@ -10,6 +10,7 @@
 package org.noise_planet.noisemodelling.pathfinder;
 
 
+import org.apache.commons.math3.geometry.euclidean.threed.Plane;
 import org.h2gis.functions.spatial.edit.ST_UpdateZ;
 import org.h2gis.functions.spatial.linear_referencing.ST_LineInterpolatePoint;
 import org.junit.jupiter.api.Test;
@@ -433,6 +434,27 @@ public class TestPathFinder {
         }
     }
 
+
+    /**
+     * Side cut of roof points: a roof having its top at altitude zero, and a vertical cut plane (source and receiver
+     * vertically aligned) where roof points have no finite projection and must not produce points at 1e11 m
+     */
+    @Test
+    public void testCutRoofPointsAtZeroAltitude() {
+        Plane plane = PathFinder.computeZeroRadPlane(new Coordinate(0, 40, -3.95), new Coordinate(0, 0, -2.5));
+        List<Coordinate> cut = PathFinder.cutRoofPointsWithPlane(plane, Arrays.asList(new Coordinate(-20, 10, 0),
+                new Coordinate(20, 10, 0), new Coordinate(-20, 10, 0)));
+        assertEquals(3, cut.size());
+        assertEquals(-2.8625, cut.getFirst().z, 1e-9);
+
+        Plane verticalPlane = PathFinder.computeZeroRadPlane(new Coordinate(0, 0, -1), new Coordinate(1e-11, 0, 1));
+        List<Coordinate> verticalCut = PathFinder.cutRoofPointsWithPlane(verticalPlane, Arrays.asList(
+                new Coordinate(-20, 10, 3), new Coordinate(20, 10, 3), new Coordinate(20, 10, -1),
+                new Coordinate(-20, 10, -1)));
+        for (Coordinate c : verticalCut) {
+            assertTrue(Math.abs(c.z) < 1e6, "Unexpected projected altitude " + c.z);
+        }
+    }
 
     /**
      * Test regression on https://github.com/Universite-Gustave-Eiffel/NoiseModelling/issues/1031
